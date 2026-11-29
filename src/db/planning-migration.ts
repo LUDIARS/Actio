@@ -2,12 +2,14 @@ import { implementationDdl, implementationSqliteTriggers } from "./implementatio
 import { sprintGateDdl } from "./sprint-gate-migration.js";
 import { autonomousSprintDdl } from "./autonomous-sprint-migration.js";
 import { scrumMasterDdl } from "./scrum-master-migration.js";
+import { sprintTransferDdl } from "./sprint-transfer-migration.js";
 import { chatDdl } from "./chat-migration.js";
 import type { SqliteDatabase } from "./dialects/sqlite.js";
 
 /** Shared by normal startup and db:init; inspect columns rather than swallowing DDL errors. */
 export function migratePlanning(sqlite: SqliteDatabase): void {
   sqlite.transaction(() => {
+    sqlite.exec(sprintTransferDdl);
     for (const ddl of [...implementationDdl, ...implementationSqliteTriggers]) sqlite.exec(ddl);
     for (const ddl of [...sprintGateDdl, ...chatDdl, ...autonomousSprintDdl, ...scrumMasterDdl]) sqlite.exec(ddl);
     sqlite.exec(`

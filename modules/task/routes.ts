@@ -12,6 +12,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { v4 as uuidv4 } from "uuid";
+import { parseTaskDeadline } from "./validation/deadline.js";
 import { projectRefRepo, taskRepo, taskCategoryRepo, taskListPageRepo, teamRefRepo, type TaskListFilter } from "../../src/db/repository.js";
 import { getUserId, getUserRole } from "../../src/middleware/getUserId.js";
 import { canViewTask, resolveTaskViewer } from "../../src/auth/task-visibility.js";
@@ -286,8 +287,8 @@ taskRoutes.post("/", async (c) => {
   // deadline: deadline / due_at(Memoria 互換) を受理
   const deadlineInput = body.deadline ?? body.due_at ?? null;
   let deadline: Date | null = null;
-  if (deadlineInput) {
-    const d = parseDate(deadlineInput);
+  if (deadlineInput !== null) {
+    const d = parseTaskDeadline(deadlineInput);
     if (!d) return c.json({ error: "Invalid deadline" }, 400);
     deadline = d;
   }
@@ -471,7 +472,7 @@ taskRoutes.on(["PUT", "PATCH"], "/:id", async (c) => {
     if (deadlineInput === null) {
       updates.deadline = null;
     } else {
-      const d = parseDate(deadlineInput);
+      const d = parseTaskDeadline(deadlineInput);
       if (!d) return c.json({ error: "Invalid deadline" }, 400);
       updates.deadline = d;
     }

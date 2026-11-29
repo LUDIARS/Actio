@@ -507,9 +507,10 @@ export interface CreateTaskInput {
   /** カテゴリ (カンマ区切り複数可) */
   category?: string | null;
   priority?: TaskPriority;
-  deadline?: string | Date;
+  /** 数値の場合は整数の Unix 秒。 */
+  deadline?: string | Date | number | null;
   /** Memoria 互換エイリアス: due_at → deadline */
-  due_at?: string | null;
+  due_at?: string | number | null;
   estimatedMinutes?: number;
   pluginId?: string;
   pluginRef?: string;

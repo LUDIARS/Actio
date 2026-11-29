@@ -26,6 +26,13 @@ it("uses one transaction connection for advisory locks and task row locks", asyn
   expect(statements[1].sql).toBe('SELECT id AS "taskId" FROM tasks WHERE id = $1 FOR UPDATE');
   expect(statements.at(-1)?.sql).toBe("COMMIT");
 });
+it("locks both planning teams in deterministic order before writing", async () => {
+  const { store, statements } = fixture();
+  await store.transaction(async () => { await store.prepare("UPDATE sprints SET team_id=?").run("a"); }, "z", ["a"]);
+  expect(statements.slice(0, 2).map(statement => statement.args))
+    .toEqual([["actio-planning:a"], ["actio-planning:z"]]);
+  expect(statements.at(-1)?.sql).toBe("COMMIT");
+});
 it("propagates failures for rollback and does not retain the transaction connection", async () => {
   const { store, statements } = fixture();
   await expect(store.transaction(async () => { throw new Error("conflict"); }, "team")).rejects.toThrow("conflict");

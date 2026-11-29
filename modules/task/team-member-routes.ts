@@ -20,6 +20,7 @@ import { teamMemberRepo, teamRefRepo } from "../../src/db/repository.js";
 import { TeamSettingsSchema } from "./team/settings.js";
 import { isAiMemberId } from "../../src/auth/ai-member-id.js";
 import { toTeamMemberView } from "./team/ai-member.js";
+import { sprintTransferRoutes } from "./planning/sprint-transfer-routes.js";
 import { aiMemberRoutes } from "./team/ai-member-routes.js";
 
 const TEAM_ROLES = ["leader", "member"] as const;
@@ -119,3 +120,4 @@ teamMemberRoutes.patch("/:teamId/settings", requireTeamRole("leader"), async (c)
 });
 
 teamMemberRoutes.route("/", aiMemberRoutes);
+teamMemberRoutes.route("/", sprintTransferRoutes);

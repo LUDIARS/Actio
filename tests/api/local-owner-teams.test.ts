@@ -92,6 +92,35 @@ describe("local mode owner — teams synced from Cc", () => {
     expect((await call("GET", "/api/teams/team-1/members")).json.members).toEqual([]);
   });
 
+  it("returns planning when a legacy task has a millisecond deadline", async () => {
+    const task = await call("POST", "/api/tasks", { body: { title: "Legacy", teamId: "team-1", assigneeId: "actio-local", lane: "backlog" } });
+    const created = await call("POST", "/api/teams/team-1/planning/sprints", { body: sprint });
+    const id = created.json.sprint.id;
+    const assigned = await call("PATCH", `/api/teams/team-1/planning/sprints/${id}`,
+      { body: { action: "assign", revision: 0, taskId: task.json.task.id, reason: "legacy" } });
+    expect(assigned.status).toBe(200);
+    const sqlite = new Database(process.env.DATABASE_PATH || resolve("data", "test.db"));
+    try {
+      sqlite.prepare("UPDATE tasks SET deadline=? WHERE id=?").run(Date.parse("2026-09-12"), task.json.task.id);
+    } finally {
+      sqlite.close();
+    }
+    const result = await call("GET", "/api/teams/team-1/planning");
+    expect(result.status).toBe(200);
+    expect(result.json.sprints[0].impact.overdueTaskIds).toEqual([]);
+  });
+
+  it("defaults sprint transfer to dry-run on the admin route", async () => {
+    const path = "/api/teams/planning/sprint-transfers";
+    const body = { fromTeamId: "team-1", toTeamId: "team-2" };
+    const created = await call("POST", "/api/teams/team-1/planning/sprints", { body: sprint });
+    expect((await call("POST", path, { body, fromThisPc: false })).status).toBe(403);
+    const attempted = await call("POST", path, { body });
+    expect(attempted.status).toBe(200);
+    expect(attempted.json).toMatchObject({ dryRun: true, transferId: null, sprintIds: [created.json.sprint.id] });
+    expect((await call("GET", "/api/teams/team-2/planning")).json.sprints).toEqual([]);
+  });
+
   it("still requires membership for an assignee other than the owner", async () => {
     const task = await call("POST", "/api/tasks", { body: { title: "Bug candidate", teamId: "team-1", assigneeId: "actio-local", lane: "backlog" } });
     const sqlite = new Database(process.env.DATABASE_PATH || resolve("data", "test.db"));

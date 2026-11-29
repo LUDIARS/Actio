@@ -13,6 +13,7 @@ export interface GateDatabase {
     rowShareLock?: " FOR SHARE";
     transaction<T>(teamId: string, work: () => Program<T>, options?: {
         lockTasks: boolean;
+        additionalTeamIds?: readonly string[];
     }): Promise<T>;
     timestamp(date: Date): number | string;
 }

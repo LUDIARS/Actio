@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearTestDatabase, initTestDatabase, insertTestTeamRef } from "../helpers.js";
 
 let parseCcTeams: typeof import("../../modules/task/team/cc-sync.js").parseCcTeams;
@@ -45,7 +45,49 @@ describe("parseCcTeams", () => {
 describe("syncTeamsFromCc", () => {
   beforeEach(() => {
     clearTestDatabase();
-    process.env.CONCORDIA_URL = "http://concordia.test";
+    vi.stubEnv("CONCORDIA_URL", "http://concordia.test");
+    vi.stubEnv("ACTIO_CC_SUBSIDIARY_IDS", undefined);
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    { config: undefined, expected: [null] },
+    { config: " sub-one, sub-two, sub-one, ", expected: [null, "sub-one", "sub-two"] },
+  ])("syncs headquarters and each configured subsidiary once", async ({ config, expected }) => {
+    vi.stubEnv("ACTIO_CC_SUBSIDIARY_IDS", config);
+    const calls: (string | null)[] = [];
+    const fetchTeams: typeof fetch = async input => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/v1/teams");
+      const scope = url.searchParams.get("subsidiary_id");
+      calls.push(scope);
+      const id = scope ?? "hq";
+      return Response.json({ teams: [{ id, slug: "clicker", name: "Clicker", settings: { subsidiary_id: "unexpected" } }] });
+    };
+    expect(await syncTeamsFromCc(fetchTeams)).toEqual({ ok: true, synced: expected.length });
+    expect(calls).toEqual(expected);
+    for (const scope of expected) {
+      const ref = await teamRefRepo.findById(scope ?? "hq");
+      expect(ref?.ccSettings).toEqual(scope === null ? { repo_ids: [] } : { repo_ids: [], subsidiary_id: scope });
+    }
+  });
+
+  it("continues after a subsidiary returns an error", async () => {
+    vi.stubEnv("ACTIO_CC_SUBSIDIARY_IDS", "broken,healthy");
+    insertTestTeamRef({ id: "broken", name: "Cached subsidiary team" });
+    const fetchTeams: typeof fetch = async input => {
+      const scope = new URL(String(input)).searchParams.get("subsidiary_id");
+      if (scope === "broken") return new Response(null, { status: 503 });
+      const id = scope ?? "hq";
+      return Response.json({ teams: [{ id, slug: id, name: id }] });
+    };
+    expect(await syncTeamsFromCc(fetchTeams)).toEqual({
+      ok: true, synced: 2, failedScopes: [{ scope: "broken", reason: "unreachable" }],
+    });
+    expect(await teamRefRepo.findById("healthy")).toBeDefined();
+    expect(await teamRefRepo.findById("hq")).toBeDefined();
+    expect((await teamRefRepo.findById("broken"))?.name).toBe("Cached subsidiary team");
   });
 
   it("skips with a warning result when CONCORDIA_URL is unset", async () => {

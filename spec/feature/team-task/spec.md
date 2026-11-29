@@ -449,12 +449,36 @@ score = clamp( w_pr * has_merged_pr
 
 ### 8.2 チーム同期 (Cc → Actio)
 
-- Actio は起動時と 10 分 tick で Cc `GET /v1/teams` を読み `team_refs` を upsert する
-  (id / slug / name / cc_settings。`repo_ids` を含む)。 Cc 由来フィールドは読み取り専用で、
-  Actio 固有の `settings` は保持する。
+- Actio は起動時と 10 分 tick で Cc `GET /v1/teams` を読み、本社チームを ID で `team_refs` に upsert する。
+  Excubitor の `ACTIO_CC_SUBSIDIARY_IDS` にカンマ区切りで ID を指定すると、各子会社を
+  `GET /v1/teams?subsidiary_id=<id>` で追加取得する。各スコープは独立しており、取得・保存に失敗した範囲は
+  次の tick で再試行する。同名チームは別 ID として扱う。子会社 ID は `cc_settings.subsidiary_id`、
+  リポジトリ ID は `cc_settings.repo_ids` に保存し、Actio 固有の `settings` を保持する。
+  既定値は空。設定を空に戻すと以降の取得は本社分だけになり、参照中のキャッシュ行は保持する。
+- Cc の `GET /v1/project-codes/admin` は全チームのリポジトリ割当からプロジェクトの `team_ids` を返す。
+  プロジェクト同期はチーム同期の後に従来の API を一度呼ぶ。
 - メンバーとロールは Actio 正本 (`team_members`)。 Cc participants (Discord handle) と Actio user の
   対応は Cernere の identity API で解決し、必要なら Redis の揮発キャッシュだけに置く。
   `user_preferences` は個人識別情報の保管に使わない。Cc からの裁定 (`decided_by`) はこの経路で解決する。
+  同期時に `team_members` への自動登録は行わない。Actio 管理者とローカルモードの持ち主は §3 の権限に従う。
+
+#### スプリント移管
+
+対象タスクは `actio:ccd996e5-d555-470a-99f5-b693fbb5f3e2`。Actio 管理者またはローカルモードの持ち主は
+`POST /api/teams/planning/sprint-transfers` に `{ "fromTeamId": "<元>", "toTeamId": "<先>" }` を送って確認する。
+既定の dry-run は `sprintIds`、`taskIds`、`groupIds` を返す。実行は承認後に `"apply": true` を指定する。
+
+- PostgreSQL と SQLite で動作する。両チームが `team_refs` に必要。スプリント、割付済みタスク、そのタスクだけを
+  含むバックロググループと配置、およびフェーズ状態を、同じ ID のまま一つのトランザクションで移す。
+  共有グループ、未終了スプリントの期間重複、移管をまたぐ次スプリント参照、対象スプリントを参照する自律実行があれば拒否する。
+- `sprint_transfers` に元・先・実行者・対象 ID を記録し、`transferId` を返す。再実行で対象が空なら変更も監査行も作らない。
+  復旧はチーム ID を逆に指定し、元の `transferId` を `reverseTransferId` に渡す。記録対象の所属・構成が変わっていれば拒否する。
+  メンバーとロール、担当者、チーム設定は従来の管理手順で扱う。
+- 移管元で配信済みの Cc `sprint_dialogues` と Discord スレッドは旧キーで残る。移管後の Actio フェーズ通知は移管先の
+  チーム ID を含むキーを使用する。旧チームの Actio outbox 行は配信対象から外す。
+
+計画一覧は無効な期限を期限超過判定から除外する。期限の数値入力は整数の Unix 秒とし、日時文字列も秒単位にそろえる。
+不具合タスクは `actio:8eaa8fae-0285-4514-89db-27699dad6198`。
 
 ### 8.3 報告の出口 (Actio → Cc)
 

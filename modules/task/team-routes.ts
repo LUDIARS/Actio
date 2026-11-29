@@ -3,6 +3,7 @@ import { taskRepo, teamRefRepo } from "../../src/db/repository.js";
 import { getUserRole } from "../../src/middleware/getUserId.js";
 import { resolveUserId } from "./personal.js";
 import { readTeamInputMode } from "./team/settings.js";
+import { parseTaskDeadline } from "./validation/deadline.js";
 import { validateLaneTransition, validateTeamTask } from "./validation/team-task.js";
 
 export const teamTaskRoutes = new Hono();
@@ -15,12 +16,12 @@ teamTaskRoutes.patch("/:id/lane", async (c) => {
   const isAdmin = getUserRole(c) === "admin";
   if (task.ownerId !== userId && task.assigneeId !== userId && !isAdmin) return c.json({ error: "Forbidden" }, 403);
   if (!isAdmin && !await taskRepo.isTeamMember(task.teamId, userId)) return c.json({ error: "Forbidden" }, 403);
-  const body = await c.req.json<{ lane?: "daily" | "backlog"; deadline?: string | null; duration_days?: number | null; durationDays?: number | null }>()
+  const body = await c.req.json<{ lane?: "daily" | "backlog"; deadline?: string | number | null; duration_days?: number | null; durationDays?: number | null }>()
     .catch(() => null);
   if (!body) return c.json({ error: "Invalid JSON body" }, 400);
   if (body.lane !== "daily" && body.lane !== "backlog") return c.json({ error: "lane must be daily or backlog" }, 400);
-  const deadline = body.deadline === undefined || body.deadline === null ? body.deadline : new Date(body.deadline);
-  if (deadline instanceof Date && Number.isNaN(deadline.getTime())) return c.json({ error: "Invalid deadline" }, 400);
+  const deadline = body.deadline == null ? body.deadline : parseTaskDeadline(body.deadline);
+  if (body.deadline != null && deadline === null) return c.json({ error: "Invalid deadline" }, 400);
   const durationDays = body.durationDays !== undefined ? body.durationDays : body.duration_days;
   const result = validateLaneTransition(task, { lane: body.lane, deadline, durationDays });
   if (result.error) return c.json({ error: result.error }, 400);

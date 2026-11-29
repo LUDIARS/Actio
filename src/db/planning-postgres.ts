@@ -8,11 +8,13 @@ export class PlanningPostgres {
 
   timestamp(date: Date): string { return date.toISOString(); }
 
-  async transaction<T>(work: () => Promise<T>, teamId: string): Promise<T> {
+  async transaction<T>(work: () => Promise<T>, teamId: string, additionalTeamIds: readonly string[] = []): Promise<T> {
     let result: T | undefined;
     await this.pool.begin(async sql => {
       // Serializes planning mutations even when no sprint/task exists yet.
-      await sql.unsafe("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`actio-planning:${teamId}`]);
+      for (const id of [...new Set([teamId, ...additionalTeamIds])].sort()) {
+        await sql.unsafe("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`actio-planning:${id}`]);
+      }
       result = await this.scope.run(sql, work);
     });
     return result as T;

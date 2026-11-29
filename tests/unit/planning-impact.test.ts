@@ -19,6 +19,15 @@ describe("buffer impact", () => {
     expect(sprintImpact(sprint, [task(null)]).state).toBe("unknown");
     expect(sprintImpact({ ...sprint, capacityMinutes: null }, [task(100)]).projectedEndsOn).toBeNull();
   });
+  it("ignores NaN and millisecond deadlines while keeping valid overdue work", () => {
+    const seconds = Date.parse("2026-09-13T00:00:00Z") / 1000;
+    expect(sprintImpact(sprint, [
+      { ...task(200), id: "seconds", deadline: seconds },
+      { ...task(200), id: "milliseconds", deadline: seconds * 1000 },
+      { ...task(200), id: "invalid", deadline: NaN },
+      { ...task(200), id: "infinite", deadline: Infinity },
+    ]).overdueTaskIds).toEqual(["seconds"]);
+  });
   it("counts only pending work assigned to this sprint", () => {
     expect(sprintImpact(sprint, [task(200), { ...task(500), id: "done", status: "done" },
       { ...task(1000), id: "backlog", sprintId: null }]).estimatedMinutes).toBe(200);

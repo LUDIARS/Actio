@@ -4,6 +4,42 @@
   "importFrom": "../contract-runtime.js",
   "contracts": [
     {
+      "id": "C-51",
+      "criterion": "C-51 syncTeamScopes(scopes): 本社と指定子会社を順に試し、失敗したスコープが他の結果を妨げない",
+      "symbol": "syncTeamScopes",
+      "file": "modules/task/team/cc-sync.ts",
+      "module": "contracts/team-sync-scopes.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-52",
+      "criterion": "C-52 transferTeamSprints(db, input, actor): 元・先と移管対象の ID を一意に返し、dry-run と空の移管に監査 ID を発行しない",
+      "symbol": "transferTeamSprints",
+      "file": "modules/task/planning/sprint-transfer.ts",
+      "module": "contracts/sprint-transfer.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-53",
+      "criterion": "C-53 sprintImpact(sprint, tasks): 無効な期限を除外し、有効な整数秒の期限だけを UTC 日付で比較する",
+      "symbol": "sprintImpact",
+      "file": "modules/task/planning/impact.ts",
+      "module": "contracts/sprint-impact-deadline.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-54",
+      "criterion": "C-54 parseTaskDeadline(value): 許容範囲の整数秒と有効な日時文字列を解析し、ミリ秒の数値を拒否する",
+      "symbol": "parseTaskDeadline",
+      "file": "modules/task/validation/deadline.ts",
+      "module": "contracts/task-deadline.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
       "id": "C-5",
       "criterion": "C-5 parseCcProjects(payload): renamed_from が無い・崩れた値なら従来どおり code/name/team_ids を返し、文字列か文字列配列なら自分以外の旧 code を renamedFrom に入れる",
       "symbol": "parseCcProjects",

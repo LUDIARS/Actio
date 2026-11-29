@@ -20,6 +20,7 @@ export function sqliteGateDatabase(db: SqliteDatabase): GateDatabase {
 export function postgresGateDatabase(db: PlanningPostgres): GateDatabase {
     return { rowShareLock: " FOR SHARE", timestamp: now => db.timestamp(now), transaction<T>(teamId: string, work: () => Program<T>, options?: {
             lockTasks: boolean;
+            additionalTeamIds?: readonly string[];
         }): Promise<T> {
             return db.transaction(async () => {
                 // Full-scope evidence must exclude task insert/move phantoms as well as row edits.
@@ -34,6 +35,6 @@ export function postgresGateDatabase(db: PlanningPostgres): GateDatabase {
                     step = program.next(await (q.mode === "one" ? statement.get(...q.args) : q.mode === "all" ? statement.all(...q.args) : statement.run(...q.args)));
                 }
                 return step.value;
-            }, teamId);
+            }, teamId, options?.additionalTeamIds);
         } };
 }

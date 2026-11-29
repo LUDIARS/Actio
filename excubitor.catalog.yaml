@@ -29,6 +29,8 @@ services:
       SECRETS_PROVIDER: env
       SSM_PATH_PREFIX: ""
       ACTIO_LOCAL_MODE: "1"
+      # Comma-separated Concordia subsidiary IDs. Empty syncs headquarters only.
+      ACTIO_CC_SUBSIDIARY_IDS: ""
       # Access policy decides who passes; Actio verifies the assertion signature for this team.
       ACTIO_CLOUDFLARE_ENABLED: "1"
       ACTIO_CF_ACCESS_TEAM_DOMAIN: nyangame.cloudflareaccess.com

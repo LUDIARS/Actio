@@ -137,7 +137,7 @@ export class SprintGateStore {
                 ORDER BY team_id,id`);
         }, { lockTasks: false });
     }
-    async pending(): Promise<OutboxRow[]> { return this.db.transaction("outbox", function* () { return yield* all<OutboxRow>("SELECT team_id AS teamId,sprint_id AS sprintId,revision,payload_json AS payloadJson,status,thread_url AS threadUrl,last_error AS lastError FROM sprint_gate_outbox ORDER BY team_id,sprint_id"); }, { lockTasks: false }); }
+    async pending(): Promise<OutboxRow[]> { return this.db.transaction("outbox", function* () { return yield* all<OutboxRow>("SELECT o.team_id AS teamId,o.sprint_id AS sprintId,o.revision,o.payload_json AS payloadJson,o.status,o.thread_url AS threadUrl,o.last_error AS lastError FROM sprint_gate_outbox o JOIN sprints s ON s.id=o.sprint_id AND s.team_id=o.team_id ORDER BY o.team_id,o.sprint_id"); }, { lockTasks: false }); }
     async delivery(row: OutboxRow, value: Delivery): Promise<void> { return this.db.transaction(row.teamId, function* () { yield* exec("UPDATE sprint_gate_outbox SET status=?,thread_url=?,last_error=? WHERE team_id=? AND sprint_id=? AND revision=?", value.status, value.threadUrl, value.lastError, row.teamId, row.sprintId, row.revision); }, { lockTasks: false }); }
     async eventOutcome(eventId: string): Promise<DecisionOutcome | undefined> { return this.db.transaction("events", function* () { return yield* one<DecisionOutcome>("SELECT outcome,reason FROM sprint_gate_events WHERE event_id=?", eventId); }, { lockTasks: false }); }
     async rejectExternal(teamId: string, id: string, eventId: string, reason: string, now: Date): Promise<DecisionOutcome> {
