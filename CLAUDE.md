@@ -155,7 +155,7 @@ Composeは単体運用向けの互換構成として保持する。通常のEx�
 
 ## CI テスト必須ルール
 
-**コードを変更したら、push する前に必ず CI と同じテストを全て実行し、全て通ることを確認してください。** テストが失敗する場合は、通るまで修正してから push してください。
+**コードを変更したら、Revisor local PR を提出する前に必ず CI と同じテストを全て実行し、全て通ることを確認してください。** テストが失敗する場合は、通るまで修正してから提出してください。
 
 ### CI で実行されるチェック
 
@@ -170,8 +170,8 @@ Composeは単体運用向けの互換構成として保持する。通常のEx�
 
 1. 変更が完了したら `bash scripts/ci-check.sh` を実行する (上記 4 つのチェックが順番に走る)
 2. 失敗があれば修正して再実行する
-3. 全て通過してから `git push` する
-4. テストが通らない状態のコードを push してはいけない
+3. 全て通過してから、worktree のブランチで commit し、Revisor の local PR で提出する (`node <LUDIARS_ROOT>/Revisor/src/cli.mjs pr submit ...`、または Concordia の `POST /v1/prs/local`)。審査 (登録テスト・情報漏洩・Anatomia・セキュリティ) に通れば自動でマージされ、GitHub への公開は Revisor の GitHub App が行う。`gh pr create` / `gh pr merge` など GitHub フローは使わず、main 以外のブランチを GitHub へ直接送らない
+4. テストが通らない状態のコードを Revisor local PR として提出してはいけない
 5. CI チェックの内容を変更する場合は `scripts/ci-check.sh` を編集する (GitHub CI とローカルの両方に反映される)
 
 ## データベースアクセス
