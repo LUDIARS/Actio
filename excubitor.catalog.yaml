@@ -30,7 +30,8 @@ services:
       SSM_PATH_PREFIX: ""
       ACTIO_LOCAL_MODE: "1"
       # Comma-separated Concordia subsidiary IDs. Empty syncs headquarters only.
-      ACTIO_CC_SUBSIDIARY_IDS: ""
+      # be9848ab-...: GLab subsidiary teams are planned in Actio.
+      ACTIO_CC_SUBSIDIARY_IDS: "be9848ab-06ae-46ce-b2dc-8769ae72751b"
       # Access policy decides who passes; Actio verifies the assertion signature for this team.
       ACTIO_CLOUDFLARE_ENABLED: "1"
       ACTIO_CF_ACCESS_TEAM_DOMAIN: nyangame.cloudflareaccess.com

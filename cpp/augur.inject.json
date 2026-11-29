@@ -1,6 +1,6 @@
 {
   "service": "actio",
-  "include": ["src/**/*.cpp"],
+  "include": ["src/**/*.cpp", "tests/task_read.cpp"],
   "rules": { "contract-wrap": true },
   "importFrom": "augur/contract_runtime.hpp"
 }

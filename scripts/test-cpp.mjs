@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,16 @@ const workspace = process.env.LUDIARS_WORKSPACE ?? (process.platform === "win32"
 const portus = process.env.PORTUS_SOURCE_DIR ?? join(workspace, "Portus", "cpp");
 const build = mkdtempSync(join(tmpdir(), "actio-ctest-"));
 const generator = process.platform === "win32" ? ["-G", "Visual Studio 18 2026", "-A", "x64"] : [];
+// CMake's FindPostgreSQL does not search every installed version on Windows; point it at the newest one.
+const findPostgresRoot = () => {
+  if (process.env.PostgreSQL_ROOT || process.platform !== "win32") return null;
+  const base = join(process.env.ProgramFiles ?? "C:/Program Files", "PostgreSQL");
+  if (!existsSync(base)) return null;
+  const versions = readdirSync(base).filter(name => existsSync(join(base, name, "include", "libpq-fe.h")))
+    .sort((a, b) => Number.parseFloat(b) - Number.parseFloat(a));
+  return versions.length ? join(base, versions[0]) : null;
+};
+const postgresRoot = findPostgresRoot();
 const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: "inherit", windowsHide: true });
 try {
   let loricaOption;
@@ -25,7 +35,8 @@ try {
   }
   const backend = join(build, "backend");
   run("cmake", ["-S", "cpp", "-B", backend, ...generator, "-DBUILD_TESTING=ON",
-    "-DCMAKE_BUILD_TYPE=Release", `-DPORTUS_SOURCE_DIR=${portus}`, loricaOption]);
+    "-DCMAKE_BUILD_TYPE=Release", `-DPORTUS_SOURCE_DIR=${portus}`, loricaOption,
+    ...(postgresRoot ? [`-DPostgreSQL_ROOT=${postgresRoot}`] : [])]);
   run("cmake", ["--build", backend, "--config", "Release"]);
   run("ctest", ["--test-dir", backend, "-C", "Release", "--no-tests=error", "--output-on-failure"]);
 } finally {

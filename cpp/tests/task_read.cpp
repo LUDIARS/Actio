@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <string_view>
 #include "portus/crypto.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:e4b5910b */
+#include "../contracts/task_page_order_contract.hpp" /* augur-inject:contract-predicate:6ca7c7e6 */
 
 namespace {
 constexpr std::string_view defaultKey = R"({"v":1,"sort":"default","updatedAt":1760000000000,"id":"task-b"})";
@@ -13,10 +15,23 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
+bool matchesTaskPageOrder(std::string_view sql, std::string_view sort) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "d863cf3b", "tests/task_read.cpp:16"}, actio::contracts::task_page_order, [&]() -> bool { /* augur-inject:contract-wrap:d863cf3b */
+    if (sort == "priority") {
+        return sql.contains(" ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
+            "WHEN 'low' THEN 3 ELSE 2 END, id ASC LIMIT ");
+    }
+    if (sort == "personal") {
+        return sql.contains(" ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'todo' THEN 0 "
+            "WHEN 'in_progress' THEN 1 WHEN 'doing' THEN 1 WHEN 'done' THEN 2 ELSE 3 END, "
+            "deadline ASC NULLS LAST, created_at DESC, id DESC LIMIT ");
+    }
+    return sort == "default" && sql.contains(" ORDER BY updated_at DESC, id DESC LIMIT ");
+}, sql, sort); /* augur-inject:contract-end:d863cf3b */ }
+
 struct FixturePool final : portus::DbPool {
     std::size_t calls = 0;
     bool timeout = false;
-    std::string_view expectedSort;
+    std::string_view expectedSort = "default";
 
     class Connection final : public portus::DbConnection {
     public:
@@ -42,13 +57,11 @@ struct FixturePool final : portus::DbPool {
         }
 
         void page(const portus::DbQuery& query, portus::DbResult& result) const {
-            require(query.max_rows == 2 && query.params.front() == "team-1" && query.params.back() == "2"
+            require(query.max_rows == 2 && query.params.size() >= 2
+                && query.params.front() == "team-1" && query.params.back() == "2"
                 && query.sql.find("team_id = $1") < query.sql.find(" ORDER BY ")
                 && !query.sql.contains("'requirements', requirements"), "missing pre-page scope or limit");
-            if (owner_.expectedSort == "personal")
-                require(query.sql.contains("deadline ASC NULLS LAST"), "incorrect personal ordering");
-            if (owner_.expectedSort == "priority")
-                require(query.sql.contains("id ASC"), "incorrect priority ordering");
+            require(matchesTaskPageOrder(query.sql, owner_.expectedSort), "incorrect task page ordering");
             if (query.params.size() > 2) {
                 checkContinuation(query);
             } else {
@@ -128,6 +141,8 @@ void checkPages(const portus::Router& router, FixturePool& pool) {
         require(last.status == 200 && lastPage.at("tasks").items().at(0).at("id") == "task-a"
             && lastPage.at("nextCursor").is_null(), "last page changed");
     }
+    // Omitting sort must use the default even after an explicit priority request.
+    pool.expectedSort = "default";
     const auto withBody = get(router, "/api/tasks?limit=1&team_id=team-1&include=description");
     require(withBody.status == 200 && portus::Json::parse(withBody.body).at("tasks").items().at(0).at("description") == "body",
         "explicit description was dropped");

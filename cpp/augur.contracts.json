@@ -4,6 +4,15 @@
   "importFrom": "augur/contract_runtime.hpp",
   "contracts": [
     {
+      "id": "C-55",
+      "criterion": "C-55 matchesTaskPageOrder(sql, sort): タスク一覧の SQL に要求ごとの順位と同順位の並びが含まれ、sort 省略時は updated_at と id の降順になる",
+      "symbol": "matchesTaskPageOrder",
+      "file": "tests/task_read.cpp",
+      "module": "contracts/task_page_order_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
       "id": "C-28",
       "criterion": "C-28 liveStatus(version, epochMs): DB 非依存の死活応答にサービス名、稼働版、ok 状態、要求時刻の UTC 表記を含める",
       "symbol": "liveStatus",
