@@ -290,6 +290,15 @@
       "module": "contracts/mysql2-lock-resolution.contract.ts",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-56",
+      "criterion": "C-56 readViteLockResolution(): Vestigium と Vitest がそれぞれ既存の依存範囲で Vite 6.4.6 と 8.1.7 に解決される",
+      "symbol": "readViteLockResolution",
+      "file": "contracts/vite-lock-resolution.ts",
+      "module": "contracts/vite-lock-resolution.contract.ts",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }
