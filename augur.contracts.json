@@ -281,6 +281,15 @@
       "module": "contracts/cc-template-lookup.contract.ts",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-55",
+      "criterion": "C-55 readMysql2LockResolution(): mysql2 の直接依存は ^3.20.0 を保ち、ロックファイルは 3.25.0 以上の安定 3.x を指す",
+      "symbol": "readMysql2LockResolution",
+      "file": "contracts/mysql2-lock-resolution.ts",
+      "module": "contracts/mysql2-lock-resolution.contract.ts",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }
