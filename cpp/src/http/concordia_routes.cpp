@@ -10,6 +10,9 @@
 #include "concordia_catalog.hpp"
 #include "group_events.hpp"
 #include "group_schedule.hpp"
+#include "issue_comments.hpp"
+#include "issue_field_values.hpp"
+#include "issue_links.hpp"
 #include "pm_conflict_write.hpp"
 #include "pm_critical_path.hpp"
 #include "pm_decomposition_read.hpp"
@@ -84,6 +87,19 @@ struct LocalRoutes {
         return run([operation](portus::DbConnection& connection, portus::DbDeadline deadline) {
             return privateJson(operation ? operation(connection, deadline) : localOwnerProfile());
         });
+    }
+
+    template<class Operation>
+    portus::Reply localJson(const portus::RequestContext& request, Operation operation) {
+        const auto access = authorize(request, "Authentication required");
+        if (access.status != 204) return access;
+        try {
+            return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
+                return privateJson(operation(connection, deadline));
+            });
+        } catch (const WriteError& invalid) {
+            return error(invalid.what(), invalid.status);
+        }
     }
 
     portus::Reply list(const portus::RequestContext& request) {
@@ -424,6 +440,77 @@ void addGroupEventRoutes(portus::HttpServerOptions& options, const std::shared_p
 }
 
 // Sprint creation and changes used by the planning screen.
+IssueTarget extensionTarget(const portus::RequestContext& request) {
+    return parseIssueTarget(request.params.at("type").as_string(), request.params.at("id").as_string());
+}
+
+void addIssueExtensionRoutes(portus::HttpServerOptions& options, const std::shared_ptr<LocalRoutes>& routes,
+                             const std::shared_ptr<IssueFields>& fields,
+                             const std::shared_ptr<CommentEvents>& events) {
+    using portus::RequestContext;
+    const auto list = [&options, &routes](std::string_view path, auto operation) {
+        options.routes.emplace_back("GET", std::string(path), [routes, operation](RequestContext& request) {
+            return routes->localJson(request, [&](auto& connection, auto deadline) {
+                return operation(connection, deadline, extensionTarget(request));
+            });
+        });
+    };
+    list("/api/links/{type}/{id}", readIssueLinks);
+    list("/api/comments/{type}/{id}", readIssueComments);
+    list("/api/custom-fields/{type}/{id}", readIssueFieldValues);
+    options.routes.emplace_back("POST", "/api/links", [routes](RequestContext& request) {
+        return routes->write(request, "Authentication required", [](auto& connection, auto deadline, const auto& input) {
+            return privateJson(createIssueLink(connection, deadline, input));
+        });
+    });
+    options.routes.emplace_back("DELETE", "/api/links/{id}", [routes](RequestContext& request) {
+        return routes->localJson(request, [&](auto& connection, auto deadline) {
+            return deleteIssueLink(connection, deadline, request.params.at("id").as_string());
+        });
+    });
+    options.routes.emplace_back("POST", "/api/comments", [routes, events](RequestContext& request) {
+        portus::Json event;
+        auto result = routes->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
+            auto created = createIssueComment(connection, deadline, input);
+            event = issueCommentCreated(created.at("id").as_string(), input);
+            return privateJson(created);
+        });
+        if (result.status == 200) events->created(event, request.log);
+        return result;
+    });
+    options.routes.emplace_back("PATCH", "/api/comments/{id}", [routes](RequestContext& request) {
+        return routes->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
+            return privateJson(updateIssueComment(connection, deadline, request.params.at("id").as_string(), input));
+        });
+    });
+    options.routes.emplace_back("DELETE", "/api/comments/{id}", [routes](RequestContext& request) {
+        return routes->localJson(request, [&](auto& connection, auto deadline) {
+            return deleteIssueComment(connection, deadline, request.params.at("id").as_string());
+        });
+    });
+    options.routes.emplace_back("DELETE", "/api/custom-fields/{moduleId}/{fieldId}/{type}/{id}",
+        [routes](RequestContext& request) {
+            return routes->localJson(request, [&](auto& connection, auto deadline) {
+                return deleteIssueFieldValue(connection, deadline, extensionTarget(request),
+                    request.params.at("moduleId").as_string(), request.params.at("fieldId").as_string());
+            });
+        });
+    options.routes.emplace_back("GET", "/api/custom-fields/definitions", [routes, fields](RequestContext& request) {
+        const auto access = routes->authorize(request, "Authentication required");
+        if (access.status != 204) return access;
+        return privateJson(portus::Json::object({{"fields", fields->list()}}));
+    });
+    options.routes.emplace_back("PUT", "/api/custom-fields/{moduleId}/{fieldId}/{type}/{id}",
+        [routes, fields](RequestContext& request) {
+            return routes->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
+                const auto& module = request.params.at("moduleId").as_string();
+                const auto& field = request.params.at("fieldId").as_string();
+                return privateJson(putIssueFieldValue(connection, deadline, extensionTarget(request),
+                    module, field, fields->find(module, field), input));
+            });
+        });
+}
+
 void addSprintWriteRoutes(portus::HttpServerOptions& options, const std::shared_ptr<LocalRoutes>& reader) {
     options.routes.emplace_back("POST", "/api/teams/{teamId}/planning/sprints", [reader](portus::RequestContext& request) {
         return reader->write(request, "Forbidden", [&](auto& connection, auto deadline, const auto& input) {
@@ -487,7 +574,8 @@ void addPmRoutes(portus::HttpServerOptions& options, const std::shared_ptr<Local
 }
 
 void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
-                            std::shared_ptr<portus::DbPool> pool) {
+                            std::shared_ptr<portus::DbPool> pool, std::shared_ptr<IssueFields> fields,
+                            std::shared_ptr<CommentEvents> events) {
     auto reader = std::make_shared<LocalRoutes>(localMode, std::move(pool));
     options.routes.emplace_back("GET", "/api/auth/me", [reader](portus::RequestContext& request) {
         return reader->read(request, nullptr, "No token provided");
@@ -498,6 +586,7 @@ void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
     addTeamAdminRoutes(options, reader);
     addBacklogPlanRoutes(options, reader);
     addGroupEventRoutes(options, reader);
+    addIssueExtensionRoutes(options, reader, fields, events);
     options.routes.emplace_back("GET", "/api/projects/cc",[reader](portus::RequestContext& request) {
         return reader->read(request, listCcProjects, "Authentication required");
     });

@@ -8,6 +8,7 @@
 #include "actio/local_access.hpp"
 #include "actio/pm_operations.hpp"
 #include "actio/postgres.hpp"
+#include "actio/public_issues.hpp"
 #include "actio/timetable.hpp"
 #include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
@@ -45,11 +46,22 @@ int main() try {
         });
     const bool localMode = actio::readLocalMode();
     std::shared_ptr<portus::DbPool> pool;
-    if (localMode) {
+    auto cc = actio::makeConcordiaPublicGet(portus::get_env("CONCORDIA_URL"));
+    if (localMode || cc) {
         auto databaseUrl = portus::get_env("DATABASE_URL");
         if (!databaseUrl.empty()) pool = actio::makePostgresPool(std::move(databaseUrl));
     }
-    actio::addConcordiaReadRoutes(options, localMode, pool);
+    auto fields = std::make_shared<actio::IssueFields>();
+    const auto declarations = portus::get_env("ACTIO_ISSUE_CUSTOM_FIELDS");
+    if (!declarations.empty()) {
+        const auto modules = portus::Json::parse(declarations, 32);
+        if (!modules.is_object()) throw std::invalid_argument("ACTIO_ISSUE_CUSTOM_FIELDS must be an object");
+        for (const auto& [module, definitions] : modules.members()) fields->replace(module, definitions);
+    }
+    actio::addPublicIssueRoutes(options, pool, std::move(cc));
+    actio::addConcordiaReadRoutes(options, localMode, pool, std::move(fields));
+    // 公開イシューのために開いた接続は、ローカル限定の外部 API と WebSocket に渡さない。
+    if (!localMode) pool.reset();
     actio::addExternalScheduleRoutes(options, pool);
     actio::addTimetableRoute(options);
     const int port = listenPort(portus::get_env("ACTIO_PORT"));

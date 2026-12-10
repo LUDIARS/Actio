@@ -488,6 +488,69 @@
       "module": "contracts/backlog_group_create_contract.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-85",
+      "criterion": "C-85 readIssueLinks(connection, deadline, target): 対象を起点・終点に持つリンクをそれぞれ返す",
+      "symbol": "readIssueLinks",
+      "file": "src/db/issue_links.cpp",
+      "module": "contracts/issue_links_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-86",
+      "criterion": "C-86 readIssueComments(connection, deadline, target): 指定された対象のコメントだけを返す",
+      "symbol": "readIssueComments",
+      "file": "src/db/issue_comments.cpp",
+      "module": "contracts/issue_comments_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-87",
+      "criterion": "C-87 readIssueFieldValues(connection, deadline, target): 指定された対象のカスタム項目値だけを返す",
+      "symbol": "readIssueFieldValues",
+      "file": "src/db/issue_field_values.cpp",
+      "module": "contracts/issue_field_values_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-81",
+      "criterion": "C-81 issueCommentCreated(id, input): 保存されたコメント ID・対象・作成者・本文から comments.created のペイロードを作る",
+      "symbol": "issueCommentCreated",
+      "file": "src/db/issue_comments.cpp",
+      "module": "contracts/issue_comment_created.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-82",
+      "criterion": "C-82 validateIssueField(definition, target, value): 宣言の対象・必須条件・型・選択肢に合う値だけを受け付ける",
+      "symbol": "validateIssueField",
+      "file": "src/db/issue_fields.cpp",
+      "module": "contracts/issue_field_validation.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-83",
+      "criterion": "C-83 selectPublicProjects(payload, project): Cc の公開コード一覧で許可されたプロジェクトだけを重複なしで返す",
+      "symbol": "selectPublicProjects",
+      "file": "src/http/public_issue_view.cpp",
+      "module": "contracts/public_issue_projects.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-84",
+      "criterion": "C-84 publicBountyRows(payload, project): Cc の報告を公開項目だけに絞り、不正な形式は取得不可とする",
+      "symbol": "publicBountyRows",
+      "file": "src/http/public_issue_view.cpp",
+      "module": "contracts/public_issue_bounties.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

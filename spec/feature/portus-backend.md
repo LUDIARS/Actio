@@ -68,7 +68,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | Terpsichore `/api/teams/:teamId/planning/terpsichore` | GET・PUT `/plan`。POST `/assess`、`/advice`。GET・POST `/execution`。GET `/execution/{templates,preview,:id/manifest}` | フロントの計画と Cc への実行委託。未移行 |
 | チャット `/api/teams`・`/api/chat/commands` | POST `/api/teams/chat/{local-team,local-project}`。 `/api/teams/:teamId/chat` 配下で GET `/{state,logs/:channel}`、PUT `/{connection,destination,discussion/:channel}`、POST `/{commands,intakes/:id/confirm,outbox/:id/retry}`。POST `/api/chat/commands/{access,discord/:team/interactions}` | フロントのチャット計画と外部コマンド。未移行 |
 | PM `/api/pm` | GET・POST `/projects`。GET・PUT・DELETE `/projects/:id`。POST `/projects/:id/sync`、`/projects/:id/reminders/test`。GET `/projects/:id/{sync/status,tasks,conflicts,analytics/progress,analytics/critical-path,analytics/decomposition,analytics/gompertz,analytics/report}`。GET・PUT `/projects/:id/reminders`、`/tasks/:taskId`。GET `/tasks/:taskId/{history,validation,related-commits,test-coverage}`。POST `/tasks/:taskId/validate`、`/conflicts/:conflictId/{resolve,auto-merge}` | 直接接続候補の範囲と残件は下記の PM HTTP 移行を参照。同期実行・状態照会・削除は候補から Node に委譲 |
-| 課題の共通基盤 | GET `/api/{links,comments}/:type/:id`。POST `/api/{links,comments}`。DELETE `/api/{links,comments}/:id`。PATCH `/api/comments/:id`。GET `/api/custom-fields/{definitions,:type/:id}`。PUT・DELETE `/api/custom-fields/:moduleId/:fieldId/:type/:id`。GET `/api/public/issues` | プラグイン基盤・公開課題フロント。未移行 |
+| 課題の共通基盤 | GET `/api/{links,comments}/:type/:id`。POST `/api/{links,comments}`。DELETE `/api/{links,comments}/:id`。PATCH `/api/comments/:id`。GET `/api/custom-fields/{definitions,:type/:id}`。PUT・DELETE `/api/custom-fields/:moduleId/:fieldId/:type/:id`。GET・HEAD `/api/public/issues` | 拡張 API は直接接続の持ち主向けに移行。公開イシューは [公開仕様](public-issues.md) の匿名経路を追加 |
 | 認証とプロフィール | GET `/api/auth/{login-url,ws-token,users,users/list}`。POST `/api/auth/{exchange,logout}`。PUT `/api/auth/users/:id/role`。GET・PUT `/api/profile/me`。GET `/api/profile/{users/:id,me/roles,groups/:groupId/roles}`。PUT `/api/profile/me/roles/:groupId` | フロントの公開・ユーザー経路。トークンと個人情報は Cernere で扱う。未移行 |
 | 管理・設定 | GET・PUT `/api/settings`、GET `/api/settings/export`。GET・PUT `/api/user-prefs`、GET・DELETE `/api/user-prefs/:key`。GET `/api/secrets/{status,keys,value/:key}`、POST `/api/secrets/refresh`、PUT・DELETE `/api/secrets/:key`。GET `/api/admin/{activity-logs,db/tables,db/tables/:tableName,modules,modules/manifests}`、POST `/api/admin/modules/:id/{enable,disable,uninstall}` | フロントの管理と SDK 管理。未移行 |
 | グループ `/api/groups` | GET `/my`、`/:id`、`/users/search`。POST 接頭辞直下、`/:id/{join,leave,invite}`。PUT `/:id/members/:memberId/role`。GET・PUT `/:id/modules` | フロントのグループ画面。タスクで使う共通基盤として未移行 |
@@ -76,6 +76,16 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | 外部タスク API `/api/external` | GET `/docs`、GET・POST `/clients`、POST `/clients/:id/regenerate`、PUT・DELETE `/clients/:id`。GET・POST `/tasks`、GET・PUT `/tasks/:id` | フロントのクライアント管理、外部 API キー経路。未移行 |
 | 共通入口 | GET `/`、`/api/ready`、`/api/health`、`/api/setup/status`、`/.well-known/corpus-service.json`、`/api/example/hello`、`/api/example/hello/me`。POST `/api/setup/local-config`、`/api/admin/modules/install-package` | actio-web のプロキシ対象に corpus を含む。設定保存は初回設定専用の入口。ヘルスチェックは `/api/health/live` のみ移行済み |
 | WebSocket | GET `/ws` Upgrade。受信 `pong` と `module_request` | 直接接続候補に持ち主の認証、購読、再接続とグループ予定の 4 コマンドを移行済み。公開接続の `GET /api/auth/ws-token`、PM、グループ管理、admin の各コマンドは Node を使用する |
+
+### 課題拡張の移送
+
+対象タスクは `actio:20dc6124-1265-4ebe-afad-9efb0689f116`。保存 API は既存の直接接続の持ち主判定を使う。リンクとコメントのタスク対象は存在を確認し、イベント ID は参照値として扱う。コメントの更新と削除は作成者に限る。新規作成が PostgreSQL に確定してから `comments.created` をプロセス内の購読先に非同期で通知する。購読先の例外と配信キューの上限超過はログへ記録する。
+
+カスタム項目はプロセス内の `IssueFields::replace` でモジュール単位に定義を更新する。初期値は `ACTIO_ISSUE_CUSTOM_FIELDS` に `{ "<moduleId>": { "<fieldId>": {...} } }` の JSON として注入できる。値の PUT は定義と対象、必須条件、型、選択肢を検査し、同じモジュール・項目・対象の行を更新する。定義を解除しても保存済みの値は参照・削除できる。
+
+SQLite にある `issue_links`、`comments`、`custom_field_values` は、Node.js 24 で `node cpp/migrate-issue-extensions.mjs <sqlite-backup>` を実行すると件数と入力形式を確認できる。取り込み時は PostgreSQL の `users` と参照先のタスクを先に準備し、接続先の `DATABASE_URL` を注入して `--apply` を付ける。移送元のスナップショットは読み取り専用で開く。スキーマと行を単一トランザクションで適用し、既存の主キーまたは一意キーに当たる行は PostgreSQL の値を保持して集計する。移送が失敗した場合はトランザクションを戻す。切り替え前にテーブル別の件数、既存扱いになった行、参照先を照合する。
+
+回帰確認は `actio_issue_extensions_boundary` と `node --test cpp/tests/issue_extension_import.test.mjs` で行う。
 
 ### 予定・カレンダーの切り替え判断
 

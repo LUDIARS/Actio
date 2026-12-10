@@ -71,6 +71,12 @@ Cc 側の API は別の委託で実装中のため、次の形を前提にし、
 - `GET /v1/bounty/public-reports?project=<code>` → `{ "reports": [{ "id", "public_title", "public_summary", "severity",
   "status", "public_name", "reward_tokens", "received_at", "deployed_at" }] }` (`id` は `report_id` でもよい)
 
+### 5.2 Portus 候補の接続
+
+`actio:20dc6124-1265-4ebe-afad-9efb0689f116` で C++ 候補にも公開経路を設ける。`CONCORDIA_URL` に設定された接続先へ Portus の HTTP クライアントで要求時だけ GET する。URL の認証情報、リダイレクト、Cookie、受信した要求の認証ヘッダーは使用しない。
+
+Cc の実装が返す `report_id`、`title`、`summary`、`reporter` と Unix ミリ秒の時刻を公開形に変換する。タスク本文・所有者を SQL で読み出さず、バウンティのタスク状態も同じ公開プロジェクトで `public_hidden = false` の行から取得する。
+
 ## 6. 実装の配置
 
 | 責務 | ファイル |

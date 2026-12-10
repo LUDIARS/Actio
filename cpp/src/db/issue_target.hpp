@@ -1,0 +1,23 @@
+#pragma once
+#include "portus/db.hpp"
+#include "portus/json.hpp"
+
+namespace actio {
+struct IssueTarget {
+    std::string_view type;
+    std::string_view id;
+    bool operator==(const IssueTarget&) const = default;
+};
+
+IssueTarget parseIssueTarget(std::string_view type, std::string_view id);
+bool issueTargetExists(portus::DbConnection&, portus::DbDeadline, const IssueTarget&);
+void requireIssueTarget(portus::DbConnection&, portus::DbDeadline, const IssueTarget&);
+
+inline bool issueRowsMatchTarget(const portus::Json& list, const IssueTarget& target) {
+    if (!list.is_array()) return false;
+    for (const auto& row : list.items())
+        if (row.at("targetType") != portus::Json(target.type) || row.at("targetId") != portus::Json(target.id))
+            return false;
+    return true;
+}
+}

@@ -47,10 +47,16 @@ add_library(actio_concordia_http STATIC
     src/db/group_event_input.cpp
     src/db/group_events.cpp
     src/db/group_schedule.cpp
+    src/db/issue_comments.cpp
+    src/db/issue_fields.cpp
+    src/db/issue_field_values.cpp
+    src/db/issue_links.cpp
+    src/db/issue_target.cpp
     src/db/pm_conflict_write.cpp
     src/db/pm_critical_path.cpp
     src/db/pm_decomposition.cpp
     src/db/pm_project_read.cpp
+    src/db/public_issue_tasks.cpp
     src/db/planning_read.cpp
     src/db/planning_unicode.cpp
     src/db/sprint_impact.cpp
@@ -84,7 +90,11 @@ add_library(actio_concordia_http STATIC
     src/http/local_access.cpp
     src/http/local_owner.cpp
     src/http/concordia_catalog.cpp
+    src/http/concordia_public_get.cpp
     src/http/concordia_routes.cpp
+    src/http/comment_events.cpp
+    src/http/public_issue_routes.cpp
+    src/http/public_issue_view.cpp
     src/http/pm_operations.cpp
     src/http/timetable.cpp
     src/http/write_body.cpp
@@ -186,6 +196,10 @@ if(BUILD_TESTING)
     target_link_libraries(actio_pm_operations_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_pm_operations_test)
     add_test(NAME actio_pm_operations_boundary COMMAND actio_pm_operations_test)
+    add_executable(actio_issue_extensions_test tests/issue_extensions.cpp)
+    target_link_libraries(actio_issue_extensions_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_issue_extensions_test)
+    add_test(NAME actio_issue_extensions_boundary COMMAND actio_issue_extensions_test)
     if(WIN32)
         find_path(ACTIO_LIBPQ_DLL_DIR NAMES libpq.dll HINTS "${PostgreSQL_LIBRARY_DIRS}/../bin" REQUIRED)
         set_tests_properties(actio_postgres_boundary PROPERTIES

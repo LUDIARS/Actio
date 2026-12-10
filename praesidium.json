@@ -474,6 +474,72 @@
       "standard": "c++23",
       "includes": ["cpp/include"],
       "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/issue_comments.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/issue_field_values.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/issue_fields.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/issue_links.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/issue_target.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/public_issue_tasks.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/http/comment_events.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/http/concordia_public_get.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/http/public_issue_routes.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046", "lorica-5e8281b"]
+    },
+    {
+      "file": "cpp/src/http/public_issue_view.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/tests/issue_extensions.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include"],
+      "packages": ["portus-a3cf046"]
     }
   ]
 }
