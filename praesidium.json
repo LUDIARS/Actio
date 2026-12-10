@@ -426,6 +426,54 @@
       "standard": "c++23",
       "includes": ["cpp/include"],
       "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/backlog_fingerprint.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/backlog_group_create.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/backlog_rows.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/backlog_suggestions.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/planning_read.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/planning_unicode.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/db/sprint_impact.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/tests/planning_read_group.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include"],
+      "packages": ["portus-a3cf046"]
     }
   ]
 }

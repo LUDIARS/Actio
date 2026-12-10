@@ -461,6 +461,33 @@
       "module": "contracts/pm_operations_contract.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-78",
+      "criterion": "C-78 backlogFingerprint(row): Node の列順・数値・文字列でシリアライズした行の SHA-256 を小文字 16 進で返す",
+      "symbol": "backlogFingerprint",
+      "file": "src/db/backlog_fingerprint.cpp",
+      "module": "contracts/backlog_fingerprint_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-79",
+      "criterion": "C-79 suggestBacklogGroups(tasks): 対象タスクの順序を保ち、NFKC 正規化した共通語のあるペアと理由を最大 20 件返す",
+      "symbol": "suggestBacklogGroups",
+      "file": "src/db/backlog_suggestions.cpp",
+      "module": "contracts/backlog_suggestions_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-80",
+      "criterion": "C-80 createBacklogGroup(connection, deadline, team, input): 同じプロジェクトの最新指紋を照合してグループを保存し、新規 ID を返す",
+      "symbol": "createBacklogGroup",
+      "file": "src/db/backlog_group_create.cpp",
+      "module": "contracts/backlog_group_create_contract.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

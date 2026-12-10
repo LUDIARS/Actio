@@ -35,7 +35,11 @@ endif()
 lorica_harden_target(actio_postgres)
 
 add_library(actio_concordia_http STATIC
+    src/db/backlog_fingerprint.cpp
+    src/db/backlog_group_create.cpp
     src/db/backlog_plan.cpp
+    src/db/backlog_rows.cpp
+    src/db/backlog_suggestions.cpp
     src/db/external_calendar.cpp
     src/db/external_input.cpp
     src/db/external_reminders.cpp
@@ -47,6 +51,9 @@ add_library(actio_concordia_http STATIC
     src/db/pm_critical_path.cpp
     src/db/pm_decomposition.cpp
     src/db/pm_project_read.cpp
+    src/db/planning_read.cpp
+    src/db/planning_unicode.cpp
+    src/db/sprint_impact.cpp
     src/db/pm_project_write.cpp
     src/db/pm_reminders.cpp
     src/db/pm_resource_read.cpp
@@ -92,6 +99,12 @@ endif()
 target_compile_features(actio_concordia_http PUBLIC cxx_std_23)
 target_include_directories(actio_concordia_http PUBLIC include PRIVATE contracts src/db src/http)
 target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE Lorica::boundary OpenSSL::Crypto)
+if(WIN32)
+    target_link_libraries(actio_concordia_http PRIVATE icu)
+else()
+    find_package(ICU REQUIRED COMPONENTS uc i18n)
+    target_link_libraries(actio_concordia_http PRIVATE ICU::uc ICU::i18n)
+endif()
 lorica_harden_target(actio_concordia_http)
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../package.json" package_json)
@@ -146,6 +159,14 @@ if(BUILD_TESTING)
     target_link_libraries(actio_backlog_plan_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_backlog_plan_test)
     add_test(NAME actio_backlog_plan_boundary COMMAND actio_backlog_plan_test)
+    add_executable(actio_planning_read_group_test tests/planning_read_group.cpp)
+    if(MSVC)
+        target_compile_options(actio_planning_read_group_test PRIVATE /utf-8)
+    endif()
+    target_link_libraries(actio_planning_read_group_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_planning_read_group_test)
+    add_test(NAME actio_planning_read_group_boundary COMMAND actio_planning_read_group_test)
+    set_tests_properties(actio_planning_read_group_boundary PROPERTIES ENVIRONMENT "TZ=UTC")
     add_executable(actio_group_events_test tests/group_events.cpp)
     target_include_directories(actio_group_events_test PRIVATE src/ws src/db)
     target_link_libraries(actio_group_events_test PRIVATE actio_concordia_http)

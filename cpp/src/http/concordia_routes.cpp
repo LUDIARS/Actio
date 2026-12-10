@@ -5,6 +5,7 @@
 #include <string_view>
 #include "actio/local_access.hpp"
 #include "actio/local_owner.hpp"
+#include "backlog_group_create.hpp"
 #include "backlog_plan.hpp"
 #include "concordia_catalog.hpp"
 #include "group_events.hpp"
@@ -13,6 +14,7 @@
 #include "pm_critical_path.hpp"
 #include "pm_decomposition_read.hpp"
 #include "pm_project_read.hpp"
+#include "planning_read.hpp"
 #include "pm_project_write.hpp"
 #include "pm_reminders.hpp"
 #include "pm_resource_read.hpp"
@@ -352,11 +354,23 @@ void addTeamAdminRoutes(portus::HttpServerOptions& options, const std::shared_pt
         [routes](Request& request) { return routes->teamRead(request, listTeamProjects); });
 }
 
-// Sprint history and backlog grouping and ordering used by the planning screen.
+// Planning screen reads and backlog mutations.
 void addBacklogPlanRoutes(portus::HttpServerOptions& options, const std::shared_ptr<LocalRoutes>& routes) {
     using Request = portus::RequestContext;
     using portus::DbConnection;
     using portus::DbDeadline;
+    options.routes.emplace_back("GET", "/api/teams/{teamId}/planning", [routes](Request& request) {
+        return routes->planning(request, [](DbConnection& connection, DbDeadline deadline, std::string_view team) {
+            return portus::Reply(200, readPlanning(connection, deadline, team),
+                {{"Content-Type", "application/json; charset=utf-8"}, {"Cache-Control", "no-store"}});
+        });
+    });
+    options.routes.emplace_back("POST", "/api/teams/{teamId}/planning/groups", [routes](Request& request) {
+        return routes->planning(request, [&](DbConnection& connection, DbDeadline deadline, std::string_view team) {
+            const auto id = createBacklogGroup(connection, deadline, team, parseWriteBody(request.body));
+            return privateJson(portus::Json::object({{"id", id}}), 201);
+        });
+    });
     options.routes.emplace_back("GET", "/api/teams/{teamId}/planning/sprints/{id}/history", [routes](Request& request) {
         return routes->planning(request, [&](DbConnection& connection, DbDeadline deadline, std::string_view team) {
             return privateJson(readSprintHistory(connection, deadline, team, request.params.at("id").as_string()));
