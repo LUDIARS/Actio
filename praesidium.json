@@ -41,7 +41,7 @@
       "standard": "c++23",
       "includes": ["cpp/include"],
       "defines": ["ACTIO_PACKAGE_VERSION=inspection"],
-      "packages": ["portus-142d69e", "lorica-5e8281b"]
+      "packages": ["portus-a3cf046", "lorica-5e8281b"]
     },
     {
       "file": "cpp/src/http/local_owner.cpp",
@@ -274,7 +274,43 @@
     {
       "file": "cpp/tests/group_events.cpp",
       "standard": "c++23",
-      "includes": ["cpp/include"],
+      "includes": ["cpp/include", "cpp/src/ws", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/ws/group_commands.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http", "cpp/src/ws"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/ws/protocol.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http", "cpp/src/ws"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/ws/service.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http", "cpp/src/ws"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/ws/sessions.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/ws"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/ws/upgrade.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http", "cpp/src/ws"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/tests/websocket.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/src/ws", "cpp/src/db", "cpp/src/http"],
       "packages": ["portus-a3cf046"]
     },
     {

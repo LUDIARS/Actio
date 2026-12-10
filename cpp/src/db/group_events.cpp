@@ -98,11 +98,17 @@ Json updateGroupEvent(DbConnection& connection, DbDeadline deadline, std::string
     return single(connection.query({sql, bind(values), 1}, deadline));
 }, connection, deadline, group, event, input); /* augur-inject:contract-end:697edc74 */ }
 
+std::string deleteGroupEventTitle(DbConnection& connection, DbDeadline deadline, std::string_view group,
+                                  std::string_view event) {
+    if (event.empty() || event.contains('\0')) throw WriteError("Event not found", 404);
+    auto rows = connection.query({"DELETE FROM group_events WHERE id = $1 AND group_id = $2 RETURNING title",
+                                  {event, group}, 1}, deadline);
+    if (rows.empty()) throw WriteError("Event not found", 404);
+    return std::move(rows.front().at(0).value());
+}
+
 Json deleteGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view event) { return ::augur::invoke_observed(::augur::ContractSpec{"C-52", "4cde0529", "src/db/group_events.cpp:96"}, actio::contracts::group_event_delete, [&]() -> Json { /* augur-inject:contract-wrap:4cde0529 */
-    if (event.contains('\0')
-        || connection.query({"DELETE FROM group_events WHERE id = $1 AND group_id = $2 RETURNING id",
-                             {event, group}, 1}, deadline).empty())
-        throw WriteError("Event not found", 404);
+    deleteGroupEventTitle(connection, deadline, group, event);
     return Json::object({{"deleted", event}});
 }, connection, deadline, group, event); /* augur-inject:contract-end:4cde0529 */ }
 }

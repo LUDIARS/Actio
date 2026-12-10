@@ -43,7 +43,7 @@ Cloudflare Access と Cernere のトークン処理は、Portus の共通認証�
 
 段階 4 の受け入れ確認では、この回帰テストと既存の死活、PostgreSQL ポリシー、認証、ページ読みテストを審査環境で実行し、C-28〜C-36 の観測を集計する。隔離 PostgreSQL 上での Node 版との応答・更新行・通知の比較は切り替え前に行う。
 
-Portus の HTTP と WebSocket には独立した listen がある。現行の actio-web は同一 backend に Upgrade を送るため、切り替えまでに同一ポートで /ws を引き渡せる実装が必要になる。Portus 側で共有 listener を追加する場合は、独立した Portus PR で認証コンテキストと接続の所有権移譲を検証する。
+Portus `a3cf046` の `HttpServerOptions::websocket_upgrade` により、HTTP と `/ws` の Upgrade を同一ポートで受ける。直接接続候補の認証・購読・配信は [WebSocket 移行仕様](portus-websocket.md) を参照。
 
 ## 段階 5 のルート突合
 
@@ -75,7 +75,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | 通知 `/api/m5`・`/api/webhooks` | GET・POST `/webhooks`、PUT・DELETE `/webhooks/:id`、POST `/webhooks/:id/{test,rotate-secret}`、GET `/webhooks/:id/logs`。GET・PUT `/notifications/preferences`、GET `/notifications/history`、POST `/notifications/:id/read`、DELETE `/notifications/:id`。GET・POST `/templates`、GET・PUT・DELETE `/templates/:id`、POST `/templates/preview` と `/test-send` | フロントの通知管理が `/api/m5` を使用。既存通知送信箱への書き込みは段階 4。HTTP の管理経路は未移行 |
 | 外部タスク API `/api/external` | GET `/docs`、GET・POST `/clients`、POST `/clients/:id/regenerate`、PUT・DELETE `/clients/:id`。GET・POST `/tasks`、GET・PUT `/tasks/:id` | フロントのクライアント管理、外部 API キー経路。未移行 |
 | 共通入口 | GET `/`、`/api/ready`、`/api/health`、`/api/setup/status`、`/.well-known/corpus-service.json`、`/api/example/hello`、`/api/example/hello/me`。POST `/api/setup/local-config`、`/api/admin/modules/install-package` | actio-web のプロキシ対象に corpus を含む。設定保存は初回設定専用の入口。ヘルスチェックは `/api/health/live` のみ移行済み |
-| WebSocket | GET `/ws` Upgrade、GET `/api/auth/ws-token`。受信 `pong` と `module_request`。PM の `create_project,update_project,delete_project,sync,update_task,resolve_conflict,validate_task`、group の `create,join,leave,invite,update_member_role,update_modules`、admin の `update_settings,update_user_role` | フロントの接続、PM・グループ画面の購読。未移行。Portus の共有 listener を先行 PR とし、再接続時の再認証・購読の復元とユーザー／グループ単位の配信を確認する |
+| WebSocket | GET `/ws` Upgrade。受信 `pong` と `module_request` | 直接接続候補に持ち主の認証、購読、再接続とグループ予定の 4 コマンドを移行済み。公開接続の `GET /api/auth/ws-token`、PM、グループ管理、admin の各コマンドは Node を使用する |
 
 ### 予定・カレンダーの切り替え判断
 
@@ -87,7 +87,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | GET `/api/timetable` | Node の共通時間割 | C++ 候補へ移行済み |
 | POST `/api/groups/:id/schedules`、GET・POST `/api/groups/:id/events`、PUT・DELETE `/api/groups/:id/events/:eventId` | Node のグループ画面が使う | C++ 候補へ移行済み。Node が書く活動ログ (`logActivity` のファイル) は未移行 |
 | `/api/external` 配下で GET・POST `/calendar/events`、GET・PUT・DELETE `/calendar/events/:id`、GET・POST `/schedules/{plans,myplans}`、DELETE `/schedules/{plans,myplans}/:id`、GET `/reminders/reminders` | 外部 API キーの利用者が使う | C++ 候補へ移行済み。リマインダーの `/preferences`・`/notifications`・`/webhooks` は突合表の対象外で未移行 |
-| group WS の `create_schedule,create_event,update_event,delete_event` | Node に稼働経路が残る。フロントのグループ画面が利用し得る | C++ へ移す。予定操作後の配信を切り替え前に確認する |
+| group WS の `create_schedule,create_event,update_event,delete_event` | フロントのグループ画面が使う | 直接接続候補に移行済み。グループ権限と予定操作後の配信は [WebSocket 移行仕様](portus-websocket.md) を参照 |
 | `/api/school/facility-booking`、`/api/reservations`、`/api/cocoiru` | フロントに旧経路が残り、Node のマウント表では解除済み | 旧経路は削除予定。施設予約は Aedilis が担当する |
 
 チームのクリティカルパスは認可済みの直接接続について `taskIds`、`totalDays`、`cycles`、`tasks` を返す。既存の書き込み後の再計算と同じグラフ処理を使い、読み取りでは保存済みの派生値を更新しない。取得行数は既存の PostgreSQL 接続層の制限に従う。回帰テストは依存鎖、余裕日数、所要日数の出典、循環と自己参照、空のチーム、未登録チーム、転送経路の拒否を検査する。

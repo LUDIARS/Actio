@@ -344,6 +344,33 @@
       "module": "contracts/external_reminder_list_contract.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-65",
+      "criterion": "C-65 authorizeWebSocket(localMode, request, peer): 直接ループバックの持ち主だけを Upgrade ごとに認証する",
+      "symbol": "authorizeWebSocket",
+      "file": "src/ws/upgrade.cpp",
+      "module": "contracts/ws_upgrade_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-66",
+      "criterion": "C-66 connectedMessage(session, user): 接続ごとに発行したセッション ID と認証済みの公開プロフィールを返す",
+      "symbol": "connectedMessage",
+      "file": "src/ws/protocol.cpp",
+      "module": "contracts/ws_connected_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-67",
+      "criterion": "C-67 groupPushRecipients(members, actor): グループ所属者のうち操作者を除いたユーザーに一度ずつ配信する",
+      "symbol": "groupPushRecipients",
+      "file": "src/ws/group_commands.cpp",
+      "module": "contracts/ws_recipients_contract.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

@@ -5,8 +5,9 @@ find_package(PostgreSQL REQUIRED)
 find_package(Threads REQUIRED)
 
 set(PORTUS_SOURCE_DIR "" CACHE PATH "Path to the Portus cpp source distribution")
-if(NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/db.hpp")
-    message(FATAL_ERROR "Set PORTUS_SOURCE_DIR to the Portus cpp directory with portus/db.hpp")
+if(NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/db.hpp"
+        OR NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/http_websocket.hpp")
+    message(FATAL_ERROR "Set PORTUS_SOURCE_DIR to the Portus cpp directory from a3cf046 or later")
 endif()
 set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -68,7 +69,12 @@ add_library(actio_concordia_http STATIC
     src/http/concordia_catalog.cpp
     src/http/concordia_routes.cpp
     src/http/timetable.cpp
-    src/http/write_body.cpp)
+    src/http/write_body.cpp
+    src/ws/group_commands.cpp
+    src/ws/protocol.cpp
+    src/ws/service.cpp
+    src/ws/sessions.cpp
+    src/ws/upgrade.cpp)
 if(MSVC)
     target_compile_options(actio_concordia_http PRIVATE /utf-8)
 endif()
@@ -129,9 +135,15 @@ if(BUILD_TESTING)
     lorica_harden_target(actio_backlog_plan_test)
     add_test(NAME actio_backlog_plan_boundary COMMAND actio_backlog_plan_test)
     add_executable(actio_group_events_test tests/group_events.cpp)
+    target_include_directories(actio_group_events_test PRIVATE src/ws src/db)
     target_link_libraries(actio_group_events_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_group_events_test)
     add_test(NAME actio_group_events_boundary COMMAND actio_group_events_test)
+    add_executable(actio_websocket_test tests/websocket.cpp)
+    target_include_directories(actio_websocket_test PRIVATE src/ws)
+    target_link_libraries(actio_websocket_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_websocket_test)
+    add_test(NAME actio_websocket_boundary COMMAND actio_websocket_test)
     add_executable(actio_external_api_test tests/external_api.cpp)
     target_include_directories(actio_external_api_test PRIVATE src/http)
     target_link_libraries(actio_external_api_test PRIVATE actio_concordia_http)

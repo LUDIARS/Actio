@@ -19,4 +19,7 @@ portus::Json updateGroupEvent(portus::DbConnection& connection, portus::DbDeadli
 // Delete the group's event and return {deleted: eventId}.
 portus::Json deleteGroupEvent(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view group,
                               std::string_view event);
+// Return the deleted title from the same statement for the WebSocket notification.
+std::string deleteGroupEventTitle(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                  std::string_view group, std::string_view event);
 }

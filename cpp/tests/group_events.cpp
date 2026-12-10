@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <string>
 #include "actio/concordia_routes.hpp"
+#include "group_commands.hpp"
+#include "write_input.hpp"
 
 namespace {
 using portus::Json;
@@ -94,6 +96,10 @@ struct FixturePool final : portus::DbPool {
             const auto& sql = query.sql;
             if (sql.starts_with("SELECT 1 FROM group_members")) {
                 if (query.params.at(0) == "g1" && query.params.at(1) == "actio-local") result.append({"1"});
+            } else if (sql.starts_with("SELECT DISTINCT user_id FROM group_members")) {
+                require(query.params.at(0) == "g1", "wrong notification group");
+                result.append({"actio-local"});
+                result.append({"g1-peer"});
             } else if (sql.starts_with("SELECT 1 FROM group_events")) {
                 if (eventInGroup(query)) result.append({"1"});
             } else if (sql.starts_with("SELECT json_build_object")) {
@@ -109,8 +115,8 @@ struct FixturePool final : portus::DbPool {
 
         void removeEvent(const portus::DbQuery& query, portus::DbResult& result) {
             if (!eventInGroup(query)) return;
-            pool_.events.erase(std::string(*query.params.at(0)));
-            result.append({"1"});
+            const auto removed = pool_.events.extract(std::string(*query.params.at(0)));
+            result.append({removed.mapped().at("title").as_string()});
         }
 
         void execute(const portus::DbQuery& query, portus::DbDeadline deadline, portus::DbResult& result) override {
@@ -234,6 +240,57 @@ void checkSchedule(const portus::Router& router, const FixturePool& pool) {
         && schedule.at("duration") == 1.0 && schedule.at("scheduleType") == "recurring"
         && schedule.at("date").is_null() && schedule.at("createdBy") == "actio-local", "schedule defaults differ");
 }
+
+void checkWebSocketCommands(FixturePool& pool) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    auto connection = pool.acquire(deadline);
+    const auto run = [&](std::string_view action, const Json& payload) {
+        auto result = actio::runLocalGroupCommand(*connection, deadline, action, payload);
+        require(result.recipients == std::vector<std::string>{"g1-peer"}, "wrong group push recipients");
+        require(result.notification.at("type") == "notification"
+            && result.notification.at("payload").at("groupId") == "g1"
+            && !result.notification.at("timestamp").as_string().empty(), "wrong notification envelope");
+        return result;
+    };
+
+    const auto schedule = run("create_schedule", Json::parse(R"({"groupId":"g1","title":"Seminar","day":1,"period":2})"));
+    require(schedule.notification.at("event") == "group.schedule_created"
+        && schedule.notification.at("payload").at("schedule") == schedule.response.at("schedule"),
+        "wrong schedule notification");
+    const auto created = run("create_event", Json::parse(R"({"groupId":"g1","title":"Meeting","date":"2026-12-05"})"));
+    const auto id = created.response.at("event").at("id").as_string();
+    require(!id.empty() && created.notification.at("event") == "group.event_created"
+        && created.notification.at("payload").at("event") == created.response.at("event"), "wrong created event");
+
+    const auto updated = run("update_event", Json::object({{"groupId", "g1"}, {"eventId", id}, {"title", "New title"}}));
+    require(updated.response.at("event").at("title") == "New title"
+        && updated.notification.at("event") == "group.event_updated"
+        && updated.notification.at("payload").at("event") == updated.response.at("event"), "wrong updated event");
+
+    try {
+        actio::runLocalGroupCommand(*connection, deadline, "delete_event",
+                                    Json::object({{"groupId", "g2"}, {"eventId", id}}));
+        require(false, "non-member command was accepted");
+    } catch (const actio::WriteError& error) {
+        require(error.status == 403 && pool.events.contains(id), "non-member command changed the event");
+    }
+
+    pool.events.emplace("other-event", Json::object({{"groupId", "g2"}, {"title", "Other group"}}));
+    try {
+        actio::runLocalGroupCommand(*connection, deadline, "update_event",
+            Json::object({{"groupId", "g1"}, {"eventId", "other-event"}, {"title", "Wrong group"}}));
+        require(false, "cross-group event command was accepted");
+    } catch (const actio::WriteError& error) {
+        require(error.status == 404 && pool.events.at("other-event").at("title") == "Other group",
+            "cross-group command changed the event");
+    }
+
+    const auto deleted = run("delete_event", Json::object({{"groupId", "g1"}, {"eventId", id}}));
+    require(deleted.response.at("deleted") == id && !pool.events.contains(id)
+        && deleted.notification.at("event") == "group.event_deleted"
+        && deleted.notification.at("payload").at("eventId") == id
+        && deleted.notification.at("payload").at("title") == "New title", "wrong deleted event");
+}
 }
 
 int main() try {
@@ -254,6 +311,7 @@ int main() try {
     const auto id = checkCreate(router, *pool);
     checkUpdateAndDelete(router, *pool, id);
     checkSchedule(router, *pool);
+    checkWebSocketCommands(*pool);
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

@@ -8,6 +8,7 @@
 #include "actio/local_access.hpp"
 #include "actio/postgres.hpp"
 #include "actio/timetable.hpp"
+#include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
 #include "portus/env.hpp"
 #include "portus/http.hpp"
@@ -48,10 +49,11 @@ int main() try {
         if (!databaseUrl.empty()) pool = actio::makePostgresPool(std::move(databaseUrl));
     }
     actio::addConcordiaReadRoutes(options, localMode, pool);
-    actio::addExternalScheduleRoutes(options, std::move(pool));
+    actio::addExternalScheduleRoutes(options, pool);
     actio::addTimetableRoute(options);
     const int port = listenPort(portus::get_env("ACTIO_PORT"));
     portus::EventLoop loop;
+    actio::WebSocketService websocket(loop, options, localMode, std::move(pool));
     portus::HttpServer server(loop, std::move(options));
     server.listen(port, "127.0.0.1");
     loop.run();
