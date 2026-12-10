@@ -2,6 +2,10 @@
 #include <stdexcept>
 #include "actio/concordia_routes.hpp"
 #include "actio/timetable.hpp"
+#include "pm_reminders.hpp"
+#include "pm_source_config.hpp"
+#include "pm_task_validation_write.hpp"
+#include "pm_tracked_task.hpp"
 
 namespace {
 void require(bool condition, const char* message) {
@@ -14,6 +18,8 @@ struct FixturePool final : portus::DbPool {
     int rollbacks = 0;
     int deletes = 0;
     int refreshes = 0;
+    int pmProjectUpdates = 0;
+    std::string pmProjectName = "PM";
 
     class Connection final : public portus::DbConnection {
     public:
@@ -68,12 +74,35 @@ struct FixturePool final : portus::DbPool {
         void execute(const portus::DbQuery& query, portus::DbDeadline deadline, portus::DbResult& result) override {
             require(deadline > std::chrono::steady_clock::now(), "missing query deadline");
             if (query.sql.starts_with("INSERT INTO users") || handleTaskQuery(query, result)) return;
-            if (query.sql.contains("FROM pm_projects")) {
+            if (query.sql.contains("SELECT source, CASE")) {
+                require(transaction_ && query.sql.contains("FOR UPDATE"), "project update without row lock");
+                if (query.params.at(0) == "pm-1")
+                    result.append({"github", query.params.at(1) == "true"
+                        ? portus::DbText("enc:v1:retained") : std::nullopt});
+            } else if (query.sql.contains("UPDATE pm_projects SET name")) {
+                require(transaction_ && query.params.at(0) == "pm-1"
+                    && query.params.at(2).value().contains("enc:v1:retained"),
+                    "project update did not retain existing ciphertext");
+                pool_.pmProjectName = query.params.at(1).value();
+                ++pool_.pmProjectUpdates;
+            } else if (query.sql.contains("FROM pm_projects")) {
                 require(query.sql.contains("source_config - 'token'") && query.sql.contains("'hasToken'"),
                     "PM SQL must only project public config");
                 if (query.params.empty() || query.params.at(0) == "pm-1") {
-                    result.append({R"({"id":"pm-1","name":"PM","sourceConfig":{"owner":"org","hasToken":true}})"});
+                    const auto body = portus::Json::object({
+                        {"id", "pm-1"}, {"name", pool_.pmProjectName},
+                        {"sourceConfig", portus::Json::object({{"owner", "org"}, {"hasToken", true}})}
+                    }).dump();
+                    result.append({body});
                 }
+            } else if (query.sql.contains("FROM pm_conflicts")) {
+                require(query.sql.contains("project_id = $1 AND status = 'pending'"), "unscoped conflict list");
+                if (query.params.at(0) == "pm-1")
+                    result.append({R"({"id":"conflict-1","projectId":"pm-1","status":"pending"})"});
+            } else if (query.sql.contains("FROM pm_tasks") && query.sql.contains("json_build_object")) {
+                require(query.sql.contains("project_id = $1") || query.sql.contains("id = $1"), "unscoped task query");
+                if (query.params.at(0) == "pm-1" || query.params.at(0) == "b")
+                    result.append({R"({"id":"b","projectId":"pm-1","status":"open"})"});
             } else if (query.sql.contains("FROM pm_tasks")) {
                 if (query.params.at(0) == "pm-1") {
                     result.append({"a", "First", "closed", "8", "[]", "[]"});
@@ -93,7 +122,8 @@ struct FixturePool final : portus::DbPool {
     }
 };
 
-portus::Reply request(const portus::Router& router, const char* method, const char* path, bool forwarded = false) {
+portus::Reply request(const portus::Router& router, const char* method, const char* path, bool forwarded = false,
+                      std::string_view body = {}) {
     const auto route = router.match(method, path);
     require(route.has_value(), "route missing");
     portus::RequestContext request;
@@ -101,6 +131,7 @@ portus::Reply request(const portus::Router& router, const char* method, const ch
     request.path = path;
     request.params = route->params;
     request.query = route->query;
+    request.body = body;
     request.remote_addr = "127.0.0.1";
     request.headers.add("Host", "127.0.0.1:17880");
     if (forwarded) request.headers.add("X-Forwarded-For", "127.0.0.1");
@@ -119,7 +150,7 @@ void checkDelete(const portus::Router& router, const FixturePool& pool) {
         && pool.deletes == 1 && pool.refreshes == 1 && pool.commits == 2, "wrong delete result or side effect");
 }
 
-void checkPm(const portus::Router& router) {
+void checkPm(const portus::Router& router, const FixturePool& pool) {
     const auto list = request(router, "GET", "/api/pm/projects");
     const auto body = portus::Json::parse(list.body);
     const auto& config = body.at("projects").items().at(0).at("sourceConfig");
@@ -129,6 +160,11 @@ void checkPm(const portus::Router& router) {
     require(detail.status == 200 && portus::Json::parse(detail.body).at("id") == "pm-1",
         "wrong project detail");
     require(request(router, "GET", "/api/pm/projects/missing").status == 404, "missing PM project was accepted");
+    const auto updated = request(router, "PUT", "/api/pm/projects/pm-1", false,
+        R"({"name":"Renamed","sourceConfig":{"owner":"org","repo":"repo"}})");
+    const auto changed = portus::Json::parse(updated.body);
+    require(updated.status == 200 && changed.at("name") == "Renamed" && pool.pmProjectUpdates == 1
+        && !changed.at("sourceConfig").find("token"), "project update response exposed a token or omitted the update");
     const auto critical = request(router, "GET", "/api/pm/projects/pm-1/analytics/critical-path");
     const auto report = portus::Json::parse(critical.body);
     const auto& path = report.at("path").items();
@@ -139,6 +175,50 @@ void checkPm(const portus::Router& router) {
     const auto empty = request(router, "GET", "/api/pm/projects/empty/analytics/critical-path");
     require(empty.status == 200 && portus::Json::parse(empty.body).at("path") == portus::Json::array(),
         "wrong empty PM critical path");
+    const auto decomposition = request(router, "GET", "/api/pm/projects/pm-1/analytics/decomposition");
+    const auto candidates = portus::Json::parse(decomposition.body).at("recommendations");
+    require(decomposition.status == 200 && candidates.items().size() == 1
+        && candidates.items().front().at("taskId") == "b", "wrong PM decomposition");
+    const auto tasks = request(router, "GET", "/api/pm/projects/pm-1/tasks");
+    require(tasks.status == 200 && portus::Json::parse(tasks.body).at("tasks").items().at(0).at("id") == "b",
+        "wrong PM task list");
+    const auto conflicts = request(router, "GET", "/api/pm/projects/pm-1/conflicts");
+    require(conflicts.status == 200 && portus::Json::parse(conflicts.body).at("conflicts").items().at(0).at("status")
+        == "pending", "wrong PM conflict list");
+    require(request(router, "GET", "/api/pm/tasks/missing").status == 404, "missing PM task was accepted");
+    require(request(router, "POST", "/api/pm/conflicts/conflict-1/resolve", true).status == 403,
+        "unauthorized PM mutation reached the handler");
+}
+
+void checkPmInputs() {
+    using portus::Json;
+    const auto config = Json::object({{"owner", "team"}, {"repo", "work"}});
+    const auto legacy = Json::object({{"token", "legacy-plaintext"}});
+    constexpr std::string_view key = "test-only-key-at-least-32-bytes-long";
+    const auto sealed = actio::sealPmSourceConfig("github", config, legacy, key);
+    const auto& token = sealed.at("token").as_string();
+    require(token.starts_with("enc:v1:") && !token.contains("legacy-plaintext"),
+        "legacy PM token was not sealed");
+    require(actio::sealPmSourceConfig("github", config, sealed, {}).at("token") == token,
+        "omitted PM token lost the stored ciphertext");
+    require(actio::sealPmSourceConfig("github", config, legacy, key).at("token") != token,
+        "new PM token seal must use fresh randomness");
+    const auto reminders = actio::pmReminderSettings(Json::object({{"deadlineWarningDays", 0}}));
+    require(reminders.at("deadlineWarningDays") == Json(0) && reminders.at("dailyCheckTime") == "09:00",
+        "partial reminder settings dropped defaults");
+    require(actio::pmReminderSettings(Json::object({{"dailyCheckTime", "24:00"}})).at("dailyCheckTime") == "09:00",
+        "invalid reminder settings did not return defaults");
+    const auto base = actio::pmTrackedTask(Json::object({{"title", "Base title"}, {"status", "open"}}));
+    auto local = base;
+    local.set("title", "Local title");
+    auto external = base;
+    external.set("status", "closed");
+    const auto merged = actio::mergePmTrackedTask(base, local, external, Json::object());
+    require(merged.at("title") == "Local title" && merged.at("status") == "closed"
+        && actio::pmTrackedTaskDiffers(external, merged), "wrong three-way merge");
+    const auto score = actio::scorePmTask(Json::object({{"id", "b"}, {"title", "A"}}), "2026-12-03T00:00:00.000Z");
+    require(score.at("score") == Json(55) && score.at("issues").items().size() == 3,
+        "wrong score for a short task without description or estimate");
 }
 
 void checkTimetable(const portus::Router& router, const FixturePool& pool) {
@@ -160,7 +240,8 @@ int main() try {
     const portus::Router router(std::move(options.routes));
     checkTimetable(router, *pool);
     checkDelete(router, *pool);
-    checkPm(router);
+    checkPm(router, *pool);
+    checkPmInputs();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

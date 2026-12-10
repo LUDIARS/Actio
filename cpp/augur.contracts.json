@@ -371,6 +371,87 @@
       "module": "contracts/ws_recipients_contract.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-74",
+      "criterion": "C-74 createPmProject(connection, deadline, input): 接続トークンを応答に含めず、作成したプロジェクトの ID と設定を返す",
+      "symbol": "createPmProject",
+      "file": "src/db/pm_project_write.cpp",
+      "module": "contracts/pm_project_created.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-75",
+      "criterion": "C-75 updatePmProject(connection, deadline, id, input): 指定プロジェクトのみを更新し、トークンを伏せた現在の設定を返す",
+      "symbol": "updatePmProject",
+      "file": "src/db/pm_project_write.cpp",
+      "module": "contracts/pm_project_updated.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-76",
+      "criterion": "C-76 sealPmSourceConfig(source, input, previous, key): トークンを指定または更新した場合は Node と共通の enc:v1 形式を返し、省略時は保存済み暗号文を引き継ぐ",
+      "symbol": "sealPmSourceConfig",
+      "file": "src/db/pm_source_config.cpp",
+      "module": "contracts/pm_source_config.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-68",
+      "criterion": "C-68 listPmTasks(connection, deadline, project): 指定プロジェクトのタスクだけを tasks に格納して返す",
+      "symbol": "listPmTasks",
+      "file": "src/db/pm_resource_read.cpp",
+      "module": "contracts/pm_tasks.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-69",
+      "criterion": "C-69 listPmConflicts(connection, deadline, project): 指定プロジェクトの未解決コンフリクトだけを返す",
+      "symbol": "listPmConflicts",
+      "file": "src/db/pm_resource_read.cpp",
+      "module": "contracts/pm_conflicts.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-70",
+      "criterion": "C-70 calculatePmDecomposition(rows, now): 未完了タスクのみから分解候補を選び、依存数とクリティカルパス上かどうかを返す",
+      "symbol": "calculatePmDecomposition",
+      "file": "src/db/pm_decomposition.cpp",
+      "module": "contracts/pm_decomposition.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-71",
+      "criterion": "C-71 pmReminderSettings(stored): 部分設定は既定値で補い、壊れた設定は既定値に戻す",
+      "symbol": "pmReminderSettings",
+      "file": "src/db/pm_reminders.cpp",
+      "module": "contracts/pm_reminder_settings.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-72",
+      "criterion": "C-72 resolvePmConflict(connection, deadline, id, input): 未解決コンフリクトに指定された解決方法を反映し、解決済みデータと書き戻し要否を返す",
+      "symbol": "resolvePmConflict",
+      "file": "src/db/pm_conflict_write.cpp",
+      "module": "contracts/pm_conflict_resolved.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-73",
+      "criterion": "C-73 scorePmTask(task, validatedAt): PM タスクの説明、見積もり、依存、タイトルに対応した指摘とスコアを返す",
+      "symbol": "scorePmTask",
+      "file": "src/db/pm_task_validation.cpp",
+      "module": "contracts/pm_task_validation.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 project(actio_backend LANGUAGES CXX)
 find_package(Lorica CONFIG REQUIRED COMPONENTS boundary)
+find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 find_package(PostgreSQL REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -42,8 +43,17 @@ add_library(actio_concordia_http STATIC
     src/db/group_event_input.cpp
     src/db/group_events.cpp
     src/db/group_schedule.cpp
+    src/db/pm_conflict_write.cpp
     src/db/pm_critical_path.cpp
+    src/db/pm_decomposition.cpp
     src/db/pm_project_read.cpp
+    src/db/pm_project_write.cpp
+    src/db/pm_reminders.cpp
+    src/db/pm_resource_read.cpp
+    src/db/pm_source_config.cpp
+    src/db/pm_task_validation.cpp
+    src/db/pm_token_box.cpp
+    src/db/pm_tracked_task.cpp
     src/db/sprint_write.cpp
     src/db/sprint_write_input.cpp
     src/db/task_categories.cpp
@@ -80,7 +90,7 @@ if(MSVC)
 endif()
 target_compile_features(actio_concordia_http PUBLIC cxx_std_23)
 target_include_directories(actio_concordia_http PUBLIC include PRIVATE contracts src/db src/http)
-target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE Lorica::boundary)
+target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE Lorica::boundary OpenSSL::Crypto)
 lorica_harden_target(actio_concordia_http)
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../package.json" package_json)
@@ -119,6 +129,7 @@ if(BUILD_TESTING)
     lorica_harden_target(actio_team_critical_path_test)
     add_test(NAME actio_team_critical_path_boundary COMMAND actio_team_critical_path_test)
     add_executable(actio_stage5_http_test tests/stage5_http.cpp)
+    target_include_directories(actio_stage5_http_test PRIVATE src/db)
     target_link_libraries(actio_stage5_http_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_stage5_http_test)
     add_test(NAME actio_stage5_http_boundary COMMAND actio_stage5_http_test)

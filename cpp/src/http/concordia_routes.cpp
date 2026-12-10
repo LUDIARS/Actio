@@ -9,8 +9,14 @@
 #include "concordia_catalog.hpp"
 #include "group_events.hpp"
 #include "group_schedule.hpp"
+#include "pm_conflict_write.hpp"
 #include "pm_critical_path.hpp"
+#include "pm_decomposition_read.hpp"
 #include "pm_project_read.hpp"
+#include "pm_project_write.hpp"
+#include "pm_reminders.hpp"
+#include "pm_resource_read.hpp"
+#include "pm_task_validation_write.hpp"
 #include "sprint_write.hpp"
 #include "task_categories.hpp"
 #include "task_critical_path.hpp"
@@ -119,16 +125,16 @@ struct LocalRoutes {
         });
     }
 
-    using ProjectRead = portus::Json (*)(portus::DbConnection&, portus::DbDeadline, std::string_view);
+    using PmRead = portus::Json (*)(portus::DbConnection&, portus::DbDeadline, std::string_view);
 
-    portus::Reply pmProject(const portus::RequestContext& request, ProjectRead operation) {
+    portus::Reply pmRead(const portus::RequestContext& request, PmRead operation,
+                         std::string_view missing = "Project not found") {
         const auto access = authorize(request, "Authentication required");
         if (access.status != 204) return access;
         const auto& id = request.params.at("id").as_string();
-        if (id.empty() || id.contains('\0')) return error("Project not found", 404);
         return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
             const auto result = operation(connection, deadline, id);
-            return result.is_null() ? error("Project not found", 404) : privateJson(result);
+            return result.is_null() ? error(missing, 404) : privateJson(result);
         });
     }
 
@@ -422,6 +428,48 @@ void addSprintWriteRoutes(portus::HttpServerOptions& options, const std::shared_
         });
     });
 }
+
+void addPmRoutes(portus::HttpServerOptions& options, const std::shared_ptr<LocalRoutes>& reader) {
+    options.routes.emplace_back("GET", "/api/pm/projects", [reader](portus::RequestContext& request) {
+        return reader->read(request, listPmProjects, "Authentication required");
+    });
+    options.routes.emplace_back("POST", "/api/pm/projects", [reader](portus::RequestContext& request) {
+        return reader->write(request, "Authentication required", [](auto& connection, auto deadline, const auto& input) {
+            return privateJson(createPmProject(connection, deadline, input), 201);
+        });
+    });
+    const auto read = [&](const char* method, const char* path, LocalRoutes::PmRead operation,
+                          std::string_view missing = "Project not found") {
+        options.routes.emplace_back(method, path, [reader, operation, missing](portus::RequestContext& request) {
+            return reader->pmRead(request, operation, missing);
+        });
+    };
+    const auto update = [&](const char* path, auto operation) {
+        options.routes.emplace_back("PUT", path, [reader, operation](portus::RequestContext& request) {
+            return reader->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
+                return privateJson(operation(connection, deadline, request.params.at("id").as_string(), input));
+            });
+        });
+    };
+    read("GET", "/api/pm/projects/{id}", readPmProject);
+    update("/api/pm/projects/{id}", updatePmProject);
+    read("GET", "/api/pm/projects/{id}/tasks", listPmTasks);
+    read("GET", "/api/pm/projects/{id}/conflicts", listPmConflicts);
+    options.routes.emplace_back("POST", "/api/pm/conflicts/{id}/resolve", [reader](portus::RequestContext& request) {
+        return reader->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
+            return privateJson(resolvePmConflict(connection, deadline, request.params.at("id").as_string(), input));
+        });
+    });
+    read("GET", "/api/pm/projects/{id}/reminders", readPmReminders);
+    update("/api/pm/projects/{id}/reminders", updatePmReminders);
+    read("POST", "/api/pm/projects/{id}/reminders/test", previewPmReminders);
+    read("GET", "/api/pm/projects/{id}/analytics/critical-path", readPmCriticalPath);
+    read("GET", "/api/pm/projects/{id}/analytics/decomposition", readPmDecomposition);
+    read("GET", "/api/pm/tasks/{id}", readPmTask, "Task not found");
+    read("GET", "/api/pm/tasks/{id}/history", readPmTaskHistory);
+    read("GET", "/api/pm/tasks/{id}/validation", readPmTaskValidation, "No validation found");
+    read("POST", "/api/pm/tasks/{id}/validate", validatePmTask, "Task not found");
+}
 }
 
 void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
@@ -439,14 +487,7 @@ void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
     options.routes.emplace_back("GET", "/api/projects/cc",[reader](portus::RequestContext& request) {
         return reader->read(request, listCcProjects, "Authentication required");
     });
-    options.routes.emplace_back("GET", "/api/pm/projects", [reader](portus::RequestContext& request) {
-        return reader->read(request, listPmProjects, "Authentication required");
-    });
-    options.routes.emplace_back("GET", "/api/pm/projects/{id}", [reader](portus::RequestContext& request) {
-        return reader->pmProject(request, readPmProject);
-    });
-    options.routes.emplace_back("GET", "/api/pm/projects/{id}/analytics/critical-path",
-        [reader](portus::RequestContext& request) { return reader->pmProject(request, readPmCriticalPath); });
+    addPmRoutes(options, reader);
     options.routes.emplace_back("GET", "/api/teams/{teamId}/critical-path", [reader](portus::RequestContext& request) {
         return reader->criticalPath(request);
     });

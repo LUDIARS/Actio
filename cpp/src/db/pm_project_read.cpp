@@ -27,6 +27,7 @@ portus::Json listPmProjects(portus::DbConnection& connection, portus::DbDeadline
 }, connection, deadline); /* augur-inject:contract-end:187ae1da */ }
 
 portus::Json readPmProject(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {
+    if (id.empty() || id.contains('\0')) return {};
     const auto sql = std::string(projectSelect) + " WHERE id = $1";
     const auto rows = connection.query({sql, {id}, 1}, deadline);
     return rows.empty() ? portus::Json() : portus::Json::parse(rows.front().at(0).value());

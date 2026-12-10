@@ -123,11 +123,16 @@ Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono
                          {"projectedCompletionDate", completionDate(now, days)}, {"riskLevel", riskLevel(open, days)}});
 }, rows, now); /* augur-inject:contract-end:d2a8ede9 */ }
 
-Json readPmCriticalPath(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {
-    const auto rows = connection.query({
+std::vector<portus::DbRow> loadPmAnalysisTasks(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                              std::string_view id) {
+    if (id.empty() || id.contains('\0')) return {};
+    return connection.query({
         "SELECT id, title, status, estimated_hours, assignees, blocked_by FROM pm_tasks WHERE project_id = $1",
         {id}, portus::db_max_rows
     }, deadline);
-    return calculatePmCriticalPath(rows, std::chrono::system_clock::now());
+}
+
+Json readPmCriticalPath(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {
+    return calculatePmCriticalPath(loadPmAnalysisTasks(connection, deadline, id), std::chrono::system_clock::now());
 }
 }
