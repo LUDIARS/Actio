@@ -3,6 +3,7 @@
 #include <span>
 #include <stdexcept>
 #include "actio/concordia_routes.hpp"
+#include "actio/external_routes.hpp"
 #include "actio/liveness.hpp"
 #include "actio/local_access.hpp"
 #include "actio/postgres.hpp"
@@ -46,7 +47,8 @@ int main() try {
         auto databaseUrl = portus::get_env("DATABASE_URL");
         if (!databaseUrl.empty()) pool = actio::makePostgresPool(std::move(databaseUrl));
     }
-    actio::addConcordiaReadRoutes(options, localMode, std::move(pool));
+    actio::addConcordiaReadRoutes(options, localMode, pool);
+    actio::addExternalScheduleRoutes(options, std::move(pool));
     actio::addTimetableRoute(options);
     const int port = listenPort(portus::get_env("ACTIO_PORT"));
     portus::EventLoop loop;

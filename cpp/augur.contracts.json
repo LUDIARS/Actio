@@ -245,6 +245,105 @@
       "module": "contracts/group_schedule_create_contract.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-54",
+      "criterion": "C-54 verifyBcrypt(secret, hash): bcryptjs が作る $2a$/$2b$ ハッシュと同じ判定で secret を照合し、書式が壊れたハッシュは不一致にする",
+      "symbol": "verifyBcrypt",
+      "file": "src/http/bcrypt_verify.cpp",
+      "module": "contracts/bcrypt_verify_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-55",
+      "criterion": "C-55 authenticateApiClient(connection, deadline, credentials, scope): Node の requireApiKey と同じ順に未登録・無効・secret 不一致・スコープ不足を拒否し、照合したクライアントの利用者 ID を返す",
+      "symbol": "authenticateApiClient",
+      "file": "src/http/api_client_auth.cpp",
+      "module": "contracts/api_client_auth_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-56",
+      "criterion": "C-56 listCalendarEvents(connection, deadline, user): API キーの利用者の手動予定だけを Node と同じ 12 項目で返す",
+      "symbol": "listCalendarEvents",
+      "file": "src/db/external_calendar.cpp",
+      "module": "contracts/external_calendar_list_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-57",
+      "criterion": "C-57 createCalendarEvent(connection, deadline, user, input): 曜日 0〜6・時限 0〜10 の空き枠に Node の既定値で手動予定を作り、埋まった枠は 409 にする",
+      "symbol": "createCalendarEvent",
+      "file": "src/db/external_calendar.cpp",
+      "module": "contracts/external_calendar_create_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-58",
+      "criterion": "C-58 updateCalendarEvent(connection, deadline, user, event, input): 利用者の手動予定に送られた項目だけを反映し updatedAt を進めて返す",
+      "symbol": "updateCalendarEvent",
+      "file": "src/db/external_calendar.cpp",
+      "module": "contracts/external_calendar_update_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-59",
+      "criterion": "C-59 deleteCalendarEvent(connection, deadline, user, event): 利用者の手動予定を削除し Node と同じ message を返す",
+      "symbol": "deleteCalendarEvent",
+      "file": "src/db/external_calendar.cpp",
+      "module": "contracts/external_calendar_delete_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-60",
+      "criterion": "C-60 createPlan(connection, deadline, user, input): 曜日 0〜6 の配列と開始時限 0〜10 のプランを Node の既定値で作って返す",
+      "symbol": "createPlan",
+      "file": "src/db/external_schedules.cpp",
+      "module": "contracts/external_plan_create_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-61",
+      "criterion": "C-61 deletePlan(connection, deadline, user, plan, kind): プランまたはマイプランと、それから作られた手動予定を一つの文で削除する",
+      "symbol": "deletePlan",
+      "file": "src/db/external_schedules.cpp",
+      "module": "contracts/external_plan_delete_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-62",
+      "criterion": "C-62 listMyPlans(connection, deadline, user): 利用者のマイプランを特別パターン優先・優先度の降順で返す",
+      "symbol": "listMyPlans",
+      "file": "src/db/external_schedules.cpp",
+      "module": "contracts/external_myplan_list_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-63",
+      "criterion": "C-63 createMyPlan(connection, deadline, user, input): Node と同じく特別パターンに優先度 10、それ以外に 0 を付けてマイプランを作る",
+      "symbol": "createMyPlan",
+      "file": "src/db/external_schedules.cpp",
+      "module": "contracts/external_myplan_create_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-64",
+      "criterion": "C-64 listReminders(connection, deadline, user, pendingOnly): status=pending は予定時刻の昇順で未完了だけ、それ以外は全件を降順で返す",
+      "symbol": "listReminders",
+      "file": "src/db/external_reminders.cpp",
+      "module": "contracts/external_reminder_list_contract.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

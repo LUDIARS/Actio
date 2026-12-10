@@ -34,6 +34,10 @@ lorica_harden_target(actio_postgres)
 
 add_library(actio_concordia_http STATIC
     src/db/backlog_plan.cpp
+    src/db/external_calendar.cpp
+    src/db/external_input.cpp
+    src/db/external_reminders.cpp
+    src/db/external_schedules.cpp
     src/db/group_event_input.cpp
     src/db/group_events.cpp
     src/db/group_schedule.cpp
@@ -56,6 +60,9 @@ add_library(actio_concordia_http STATIC
     src/db/task_write_rules.cpp
     src/db/team_admin.cpp
     src/db/team_settings.cpp
+    src/http/api_client_auth.cpp
+    src/http/bcrypt_verify.cpp
+    src/http/external_routes.cpp
     src/http/local_access.cpp
     src/http/local_owner.cpp
     src/http/concordia_catalog.cpp
@@ -125,6 +132,11 @@ if(BUILD_TESTING)
     target_link_libraries(actio_group_events_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_group_events_test)
     add_test(NAME actio_group_events_boundary COMMAND actio_group_events_test)
+    add_executable(actio_external_api_test tests/external_api.cpp)
+    target_include_directories(actio_external_api_test PRIVATE src/http)
+    target_link_libraries(actio_external_api_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_external_api_test)
+    add_test(NAME actio_external_api_boundary COMMAND actio_external_api_test)
     if(WIN32)
         find_path(ACTIO_LIBPQ_DLL_DIR NAMES libpq.dll HINTS "${PostgreSQL_LIBRARY_DIRS}/../bin" REQUIRED)
         set_tests_properties(actio_postgres_boundary PROPERTIES
