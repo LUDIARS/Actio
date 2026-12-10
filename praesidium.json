@@ -414,6 +414,18 @@
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
       "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/src/http/pm_operations.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
+      "packages": ["portus-a3cf046"]
+    },
+    {
+      "file": "cpp/tests/pm_operations.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include"],
+      "packages": ["portus-a3cf046"]
     }
   ]
 }

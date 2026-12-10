@@ -67,7 +67,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | スクラムマスター `/api/teams/:teamId/planning` | GET・PUT・DELETE `/scrum-master`。`X-Actio-Scrum-Master` を付けた `/sprints/:id/phase`、`/phase/context`、`/phase/decisions` と、同ヘッダー付き要求の書き込みを `/api/*` 全体で制限する middleware | フロントの計画と Terpsichore スキル ([仕様](scrum-master.md))。未移行 |
 | Terpsichore `/api/teams/:teamId/planning/terpsichore` | GET・PUT `/plan`。POST `/assess`、`/advice`。GET・POST `/execution`。GET `/execution/{templates,preview,:id/manifest}` | フロントの計画と Cc への実行委託。未移行 |
 | チャット `/api/teams`・`/api/chat/commands` | POST `/api/teams/chat/{local-team,local-project}`。 `/api/teams/:teamId/chat` 配下で GET `/{state,logs/:channel}`、PUT `/{connection,destination,discussion/:channel}`、POST `/{commands,intakes/:id/confirm,outbox/:id/retry}`。POST `/api/chat/commands/{access,discord/:team/interactions}` | フロントのチャット計画と外部コマンド。未移行 |
-| PM `/api/pm` | GET・POST `/projects`。GET・PUT・DELETE `/projects/:id`。POST `/projects/:id/sync`、`/projects/:id/reminders/test`。GET `/projects/:id/{sync/status,tasks,conflicts,analytics/progress,analytics/critical-path,analytics/decomposition,analytics/gompertz,analytics/report}`。GET・PUT `/projects/:id/reminders`、`/tasks/:taskId`。GET `/tasks/:taskId/{history,validation,related-commits,test-coverage}`。POST `/tasks/:taskId/validate`、`/conflicts/:conflictId/{resolve,auto-merge}` | 直接接続候補の範囲と残件は下記の PM HTTP 移行を参照 |
+| PM `/api/pm` | GET・POST `/projects`。GET・PUT・DELETE `/projects/:id`。POST `/projects/:id/sync`、`/projects/:id/reminders/test`。GET `/projects/:id/{sync/status,tasks,conflicts,analytics/progress,analytics/critical-path,analytics/decomposition,analytics/gompertz,analytics/report}`。GET・PUT `/projects/:id/reminders`、`/tasks/:taskId`。GET `/tasks/:taskId/{history,validation,related-commits,test-coverage}`。POST `/tasks/:taskId/validate`、`/conflicts/:conflictId/{resolve,auto-merge}` | 直接接続候補の範囲と残件は下記の PM HTTP 移行を参照。同期実行・状態照会・削除は候補から Node に委譲 |
 | 課題の共通基盤 | GET `/api/{links,comments}/:type/:id`。POST `/api/{links,comments}`。DELETE `/api/{links,comments}/:id`。PATCH `/api/comments/:id`。GET `/api/custom-fields/{definitions,:type/:id}`。PUT・DELETE `/api/custom-fields/:moduleId/:fieldId/:type/:id`。GET `/api/public/issues` | プラグイン基盤・公開課題フロント。未移行 |
 | 認証とプロフィール | GET `/api/auth/{login-url,ws-token,users,users/list}`。POST `/api/auth/{exchange,logout}`。PUT `/api/auth/users/:id/role`。GET・PUT `/api/profile/me`。GET `/api/profile/{users/:id,me/roles,groups/:groupId/roles}`。PUT `/api/profile/me/roles/:groupId` | フロントの公開・ユーザー経路。トークンと個人情報は Cernere で扱う。未移行 |
 | 管理・設定 | GET・PUT `/api/settings`、GET `/api/settings/export`。GET・PUT `/api/user-prefs`、GET・DELETE `/api/user-prefs/:key`。GET `/api/secrets/{status,keys,value/:key}`、POST `/api/secrets/refresh`、PUT・DELETE `/api/secrets/:key`。GET `/api/admin/{activity-logs,db/tables,db/tables/:tableName,modules,modules/manifests}`、POST `/api/admin/modules/:id/{enable,disable,uninstall}` | フロントの管理と SDK 管理。未移行 |
@@ -115,13 +115,19 @@ secret の照合は bcryptjs 3 の `$2a$`・`$2b$`・`$2y$` ハッシュと互�
 
 応答は Drizzle の行と同じ項目名で返す。`GET /calendar/events` だけは Node と同じく `userId`・`planId` を除いた 12 項目とする。予定の作成は Node の既定値 (`description`・`startTime`・`endTime` の空は NULL、`duration` の 0 と省略は 1、`eventType` は `personal`、`isPrivate` は false 以外を true) を補い、同じ利用者・曜日・時限の予定がある時は書き込まずに 409 `Slot already occupied` を返す。空きの確認と挿入は一つの文で行う。更新は他人の予定と存在しない予定に本文より先に 404 を返し、送られた項目と `updatedAt` だけを一つの文で反映する。Node と同じく更新時の曜日・時限の範囲は検査しない。プランの作成は曜日 0〜6 の空でない配列と開始時限 0〜10 を必須とし、マイプランは特別パターンに優先度 10、それ以外に 0 を付ける。プランとマイプランの削除は、生成された手動予定と本体を一つの文で消す。マイプランの一覧は特別パターン、優先度の降順の順に返す。リマインダーは `status=pending` の時に未完了だけを予定時刻の昇順、それ以外は全件を降順で返す。Node が 500 や型の読み替えで扱う入力 (壊れた JSON、文字列でない項目、配列でない `days`、オブジェクトでない `weeklySchedule`、真偽値でない `isPrivate` など) は 400 で拒否する。一覧は接続層の上限 1,024 行に従う。回帰テストは `actio_external_api_boundary`、観測契約は C-54〜C-64。
 
+PM 同期実行・状態照会・削除の併走経路は `actio:510ace27-9bcc-4ec3-bffc-80a362018ca9` に対応する。ループバックの持ち主を確認した C++ 候補が、既存の `POST /api/pm/projects/:id/sync`、`GET /api/pm/projects/:id/sync/status`、`DELETE /api/pm/projects/:id` を単一の Node インスタンスに委譲する。同期の本体、永続化、削除、活動ログを同じ Node プロセスで実行し、そのプロセスの REST・WS・定期処理と同期ロックを共有する。Node が返す同期結果、状態、404、同期中の 409 を引き継ぐ。
+
+併走環境では Excubitor の Actio サービス定義が割り当てた Node の直接ポートを候補の `ACTIO_PM_NODE_PORT` に渡し、Node 側をローカルモードにする。接続先は IPv4 ループバックに固定する。起動時の通信はなく、要求時に固定の HTTP メソッド、エンコードしたプロジェクト ID と JSON の受け入れ指定を送る。クライアントのヘッダー、本文、認証情報は転送しない。接続先が未設定または利用できないときは 503 を返す。同期要求は最大 120 秒、状態照会と削除は最大 8 秒待つ。応答上限は 1 MiB とし、リダイレクトや通信失敗後の再送は行わない。タイムアウト後は Node 側で処理が続く可能性がある。
+
+この経路は単一の Node 実行者を前提とする。既存 Node の削除は同期中かを検査した後、削除が終わるまでロックを保持しない。削除開始後の同期との競合解消と、Node を停止できる構成は切り替え前の残件とする。回帰テスト `actio_pm_operations_boundary` は認可、転送内容、Node が返す競合と成功応答、接続障害時の処理を検査する。観測契約は C-77。
+
 ## PM HTTP 移行
 
 対象は `actio:17f0a983-1419-4248-ad65-24cbae8d93fc`。直接接続候補にプロジェクトの作成・更新、PM タスクの一覧・詳細・履歴・内容検証、未解決コンフリクトの一覧と手動解決、リマインダー設定と対象確認、分析の分解候補を追加する。
 
 プロジェクト更新では行ロック下で保存済みトークンを引き継ぐ。トークンを渡した場合と保存済みの平文を引き継ぐ場合は、既存の `ACTIO_CONFIG_KEY` と Node と同じ scrypt、AES-256-GCM、`enc:v1` の Base64 形式で保存する。応答には公開用の接続設定と `hasToken` を含める。手動コンフリクト解決は対象行をロックし、解決済みへの遷移、タスク更新、外部値のスナップショット、分析キャッシュの無効化を一括で確定する。
 
-プロジェクト削除、同期の実行・状態照会、タスク更新と review 遷移時の外部証跡、関連コミットとテスト照会、LLM マージ、進捗・ゴンペルツ・総合レポートは Node 側に残る。同期のロックは Node の REST・WS・定期処理が共有しており、両バックエンドを並行稼働させる場合は同じ排他機構へ参加させる必要がある。Node の活動ログへのプロジェクト作成記録も未移行。回帰確認は `actio_stage5_http_boundary`、観測契約は C-56〜C-64。
+プロジェクト削除、同期の実行・状態照会、タスク更新と review 遷移時の外部証跡、関連コミットとテスト照会、LLM マージ、進捗・ゴンペルツ・総合レポートは Node 側に残る。同期のロックは Node の REST・WS・定期処理が共有しており、両バックエンドを並行稼働させる場合は同じ排他機構へ参加させる必要がある。Node の活動ログへのプロジェクト作成記録も未移行。回帰確認は `actio_stage5_http_boundary`、観測契約は C-68〜C-76。
 
 ## Windows でのビルド確認
 

@@ -78,6 +78,7 @@ add_library(actio_concordia_http STATIC
     src/http/local_owner.cpp
     src/http/concordia_catalog.cpp
     src/http/concordia_routes.cpp
+    src/http/pm_operations.cpp
     src/http/timetable.cpp
     src/http/write_body.cpp
     src/ws/group_commands.cpp
@@ -160,6 +161,10 @@ if(BUILD_TESTING)
     target_link_libraries(actio_external_api_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_external_api_test)
     add_test(NAME actio_external_api_boundary COMMAND actio_external_api_test)
+    add_executable(actio_pm_operations_test tests/pm_operations.cpp)
+    target_link_libraries(actio_pm_operations_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_pm_operations_test)
+    add_test(NAME actio_pm_operations_boundary COMMAND actio_pm_operations_test)
     if(WIN32)
         find_path(ACTIO_LIBPQ_DLL_DIR NAMES libpq.dll HINTS "${PostgreSQL_LIBRARY_DIRS}/../bin" REQUIRED)
         set_tests_properties(actio_postgres_boundary PROPERTIES

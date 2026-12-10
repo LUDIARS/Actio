@@ -20,7 +20,7 @@ DB 操作と配信先照会は上限付きキューからワーカーへ渡す�
 回帰条件は `actio_websocket_boundary` と `actio_group_events_boundary` で確認する。前者は共有 Upgrade の設定、再認証、切断・再接続、同一ユーザーの複数接続、配信対象の分離を扱う。後者は予定コマンドの入出力と所属確認を扱う。
 
 ```text
-C-56 authorizeWebSocket(localMode, request, peer): 直接ループバックの持ち主だけを Upgrade ごとに認証する
-C-57 connectedMessage(session, user): 接続ごとに発行したセッション ID と認証済みの公開プロフィールを返す
-C-58 groupPushRecipients(members, actor): グループ所属者のうち操作者を除いたユーザーに一度ずつ配信する
+C-65 authorizeWebSocket(localMode, request, peer): 直接ループバックの持ち主だけを Upgrade ごとに認証する
+C-66 connectedMessage(session, user): 接続ごとに発行したセッション ID と認証済みの公開プロフィールを返す
+C-67 groupPushRecipients(members, actor): グループ所属者のうち操作者を除いたユーザーに一度ずつ配信する
 ```

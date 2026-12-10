@@ -452,6 +452,15 @@
       "module": "contracts/pm_task_validation.hpp",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-77",
+      "criterion": "C-77 relayPmProject(request, localMode, fetch, method, suffix): 直接接続の持ち主だけに同期実行・状態照会・削除を許可し、既存の成功応答と競合応答を返す",
+      "symbol": "relayPmProject",
+      "file": "src/http/pm_operations.cpp",
+      "module": "contracts/pm_operations_contract.hpp",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

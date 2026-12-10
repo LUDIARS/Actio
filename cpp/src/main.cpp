@@ -6,6 +6,7 @@
 #include "actio/external_routes.hpp"
 #include "actio/liveness.hpp"
 #include "actio/local_access.hpp"
+#include "actio/pm_operations.hpp"
 #include "actio/postgres.hpp"
 #include "actio/timetable.hpp"
 #include "actio/websocket.hpp"
@@ -52,6 +53,8 @@ int main() try {
     actio::addExternalScheduleRoutes(options, pool);
     actio::addTimetableRoute(options);
     const int port = listenPort(portus::get_env("ACTIO_PORT"));
+    actio::addPmOperationRoutes(options, localMode, localMode
+        ? actio::makePmNodeTransport(portus::get_env("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
     portus::EventLoop loop;
     actio::WebSocketService websocket(loop, options, localMode, std::move(pool));
     portus::HttpServer server(loop, std::move(options));
