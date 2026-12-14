@@ -85,7 +85,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 
 SQLite にある `issue_links`、`comments`、`custom_field_values` は、Node.js 24 で `node cpp/migrate-issue-extensions.mjs <sqlite-backup>` を実行すると件数と入力形式を確認できる。取り込み時は PostgreSQL の `users` と参照先のタスクを先に準備し、接続先の `DATABASE_URL` を注入して `--apply` を付ける。移送元のスナップショットは読み取り専用で開く。スキーマと行を単一トランザクションで適用し、既存の主キーまたは一意キーに当たる行は PostgreSQL の値を保持して集計する。移送が失敗した場合はトランザクションを戻す。切り替え前にテーブル別の件数、既存扱いになった行、参照先を照合する。
 
-回帰確認は `actio_issue_extensions_boundary` と `node --test cpp/tests/issue_extension_import.test.mjs` で行う。
+回帰確認は `actio_issue_extensions_boundary` と `node --test cpp/tests/issue_extension_import_node.mjs` で行う。
 
 ### 予定・カレンダーの切り替え判断
 
