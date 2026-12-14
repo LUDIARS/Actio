@@ -720,6 +720,20 @@
       "contracts": [
         "AT-CC-ACTING-FOR"
       ]
+    },
+    {
+      "source": "modules/task/cc-ledger/events.ts",
+      "tests": [
+        "tests/unit/cc-ledger.test.ts"
+      ],
+      "contracts": []
+    },
+    {
+      "source": "modules/task/cc-ledger/client.ts",
+      "tests": [
+        "tests/unit/cc-ledger.test.ts"
+      ],
+      "contracts": []
     }
   ]
 }

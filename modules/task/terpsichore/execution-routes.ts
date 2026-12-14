@@ -10,6 +10,8 @@ import { assessGuidance } from "./guidance.js";
 import { buildExecutionManifest, executionCandidates } from "@ludiars/terpsichore";
 import { executionPrompt } from "./execution-prompt.js";
 import { ConcordiaExecutionClient, ConcordiaExecutionError } from "@ludiars/terpsichore";
+import { recordCcLedgerEvent } from "../cc-ledger/client.js";
+import { sprintDecisionLedgerEvent } from "../cc-ledger/events.js";
 
 const base = "/:teamId/planning/terpsichore/execution";
 export const executionRoutes = new Hono();
@@ -53,13 +55,20 @@ executionRoutes.post(base, requireTeamRole("leader"), async c => {
   const manifest = buildExecutionManifest(saved.input, saved.revision, selected, report);
   const record = await stores.executions.reserve(teamId, actorId, manifest, new Date());
   const prompt = executionPrompt(teamId, input.projectId, record.id, actorId);
+  // 委託の決定を Cc の変更列に残す (Gen5 ステップ 6 のシグナル。 task-integration §2.7)。 再送しないので 1 委託 1 件。
+  const decision = (outcome: "accepted" | "unknown", runId: string | null) => recordCcLedgerEvent(sprintDecisionLedgerEvent({
+    executionId: record.id, projectId: input.projectId, callName: input.callName,
+    taskTitles: selected.map(t => t.title), outcome, runId,
+  }));
   try {
     const run = await cc.invoke(input.callName, target, prompt, `terpsichore:${record.id}`);
     await stores.executions.observe(record.id, run.id, state(run.status));
+    decision("accepted", run.id);
     return c.json({ execution: { ...record, runId: run.id, state: state(run.status) } }, 202);
   } catch {
     // A send may have succeeded upstream even when its response was lost. Never retry here.
     await stores.executions.observe(record.id, null, "unknown");
+    decision("unknown", null);
     return c.json({ error: "Ccの受付結果が未確定です。再送せず実行状態を確認してください", execution: { ...record, state: "unknown" } }, 502);
   }
 });

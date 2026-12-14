@@ -94,6 +94,7 @@ Ccのテンプレートにあるモデル設定を使い、Actioが重いモデ�
 委託の開始前にDBへ受付意図を保存する。team/projectごとのactive stateに部分UNIQUE indexを設ける。
 送信タイムアウトや応答検証失敗はunknownのまま保留し、同じPOSTを自動再送しない。
 `triggered_by=terpsichore:<委託ID>` をCcのrun一覧で照合し、曖昧な結果なら保留を維持する。
+委託の決定は Cc の変更列に `terpsichore:sprint-decision` として 1 委託 1 件残す (Gen5 ステップ 6 のシグナル。[task-integration §2.7](./task-integration/spec.md))。
 run一覧はCcの最大500件の範囲で照合する。履歴範囲から外れて確定できない場合はunknownとなり、運用者の照合が必要。
 プロセスが送信前に終了してCcにrunが無い場合も、自動で再送・予約解除しない。
 

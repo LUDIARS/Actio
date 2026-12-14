@@ -170,7 +170,7 @@ Composeは単体運用向けの互換構成として保持する。通常のEx�
 
 1. 変更が完了したら `bash scripts/ci-check.sh` を実行する (上記 4 つのチェックが順番に走る)
 2. 失敗があれば修正して再実行する
-3. 全て通過してから、worktree のブランチで commit し、Revisor の local PR で提出する (`node <LUDIARS_ROOT>/Revisor/src/cli.mjs pr submit ...`、または Concordia の `POST /v1/prs/local`)。審査 (登録テスト・情報漏洩・Anatomia・セキュリティ) に通れば自動でマージされ、GitHub への公開は Revisor の GitHub App が行う。`gh pr create` / `gh pr merge` など GitHub フローは使わず、main 以外のブランチを GitHub へ直接送らない
+3. 全て通過してから、worktree のブランチで commit し、Concordia (Cc) 経由で Revisor の local PR として提出する: `POST {CONCORDIA_URL}/v1/prs/local/direct` に `{repo_path, branch, session_id?, pr_content?}` (Cc のセッションなら `session_id` を付ける。審査結果がそのセッションへ届く)。Cc の指示書 D21・D28 により、Actio → Revisor の受け渡しは Cc を通す (Cc が提出を記録し、Gen5 の審査中 `cc:gen5-review-started` に載せる)。Revisor の CLI (`pr submit`) で直接出すのは、Cc が止まっていて利用者が明示的に許したときだけ。審査 (登録テスト・情報漏洩・Anatomia・セキュリティ) に通れば自動でマージされ、GitHub への公開は Revisor の GitHub App が行う。`gh pr create` / `gh pr merge` など GitHub フローは使わず、main 以外のブランチを GitHub へ直接送らない
 4. テストが通らない状態のコードを Revisor local PR として提出してはいけない
 5. CI チェックの内容を変更する場合は `scripts/ci-check.sh` を編集する (GitHub CI とローカルの両方に反映される)
 

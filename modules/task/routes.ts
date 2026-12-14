@@ -39,6 +39,8 @@ import { isTaskView, selectCurrentSprintView } from "./views/current-sprint-view
 import { CRITICAL_PATH_FIELDS, recomputeCriticalPathSafely } from "./critical-path/recompute.js";
 import { taskChangeNotifications } from "./notifications/events.js";
 import { enqueueNotificationsSafely } from "./notifications/enqueue.js";
+import { recordCcLedgerEvent } from "./cc-ledger/client.js";
+import { taskStatusLedgerEvent } from "./cc-ledger/events.js";
 import { toTaskSnapshot } from "./notifications/snapshot.js";
 import { notificationAdminRoutes } from "./notifications/admin-routes.js";
 import { taskListCache } from "./cache/redis-task-list-cache.js";
@@ -579,7 +581,11 @@ taskRoutes.on(["PUT", "PATCH"], "/:id", async (c) => {
     await recomputeCriticalPathSafely([existing.teamId, updates.teamId as string | null | undefined]);
   }
   const updated = await taskRepo.findById(id);
-  if (updated) await enqueueNotificationsSafely(taskChangeNotifications(toTaskSnapshot(existing), toTaskSnapshot(updated)));
+  if (updated) {
+    await enqueueNotificationsSafely(taskChangeNotifications(toTaskSnapshot(existing), toTaskSnapshot(updated)));
+    // 状態の変化を Cc の変更列に残す (task-integration §2.7)。 応答は待たせない。
+    recordCcLedgerEvent(taskStatusLedgerEvent(existing, updated, "human"));
+  }
   return c.json({ task: updated });
 });
 

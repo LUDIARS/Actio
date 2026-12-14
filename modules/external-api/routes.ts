@@ -21,6 +21,8 @@ import {
   taskRepo,
 } from "../../src/db/repository.js";
 import { apiDocumentation } from "./docs.js";
+import { recordCcLedgerEvent } from "../task/cc-ledger/client.js";
+import { taskStatusLedgerEvent } from "../task/cc-ledger/events.js";
 import { normalizeStatus } from "../task/personal.js";
 import { VALID_PRIORITIES, parseDate } from "../task/routes.js";
 import type { TaskPriority } from "../../src/shared/types.js";
@@ -628,6 +630,8 @@ tasksApi.put("/:id", async (c) => {
 
   await taskRepo.update(id, updates);
   const updated = await taskRepo.findById(id);
+  // 外部クライアント (自動化) による状態の変化も Cc の変更列に残す (task-integration §2.7)。
+  if (updated) recordCcLedgerEvent(taskStatusLedgerEvent(existing, updated, "system"));
   return c.json({ task: updated });
 });
 

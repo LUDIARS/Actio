@@ -117,6 +117,24 @@ introduced by this compatibility addition.
 - 人間の宛先が残る通知と、 宛先を持たない通知 (スプリント開始など) は従来どおり送る。
 - `GET /api/tasks/notifications?status=skipped` (admin) で見られる。
 
+### 2.7 Cc の変更列への記録 (`modules/task/cc-ledger/`)
+
+Cc の指示書 D21 (Cc が各サービスの緩衝材で、 自動化の主体) により、 Actio で起きた次の変化を Cc の変更列
+(`POST {CONCORDIA_URL}/v1/management/events`、 loopback) に残す。 チームへの通知 (§2.1〜2.4) とは別の記録で、 宛先を持たない。
+
+| 変化 | 経路 | source:kind | event_key | target_key | origin |
+|---|---|---|---|---|---|
+| Cc プロジェクトに付いたタスクの状態変化 | `PUT /api/tasks/:id` | `at:task-status` | `at:task-status:<id>:<status>:<updatedAt ms>` | `actio-task:<id>` | human |
+| 同上 | 外部 API `PUT /api/external/tasks/:id` | `at:task-status` | 同上 | 同上 | system |
+| Terpsichore の委託 (`POST …/planning/terpsichore/execution`) | Cc の受付確定・未確定のどちらも | `terpsichore:sprint-decision` | `terpsichore:sprint-decision:<委託 ID>` | `terpsichore:<委託 ID>` | human |
+
+- `terpsichore:sprint-decision` は Cc の Gen5 ステップ 6 (スプリント自走) のシグナル。 委託は再送しないので 1 委託 1 件。
+- summary には題名 (200 字で切る)・前後の状態・起点 (`source` / `sourceRef`、 Gen5 は `concordia.gen5.v1`) を入れる。 個人の表示名は入れない。
+- プロジェクトの無いタスク (個人タスク) と、 状態が変わらない更新は記録しない。
+- 記録は付随処理。 API の応答を待たせず、 送れなくても (`CONCORDIA_URL` 未設定・Cc 停止・拒否) 応答を変えずに警告を残す。
+  Cc は event_key で冪等なので、 同じ記録を送り直しても増えない。 送信箱 (§2.3) には積まない (取りこぼしは許容し、 正本は Actio のタスク)。
+- C++ (Portus) の書き込み経路 (`cpp/src/db/task_write.cpp`) はまだ記録しない。 段階 6 の切り替えで Portus がタスク更新を受けるときに同じ記録を足す。
+
 ### 2.5 Memoria 側 (Memoria リポの変更)
 
 - `POST /api/notifications` を新設 (`server/routes/notifications.ts`)。 body を検証し、 既存の `sendNotificationToAll` (WebPush + Alexa) へ渡す。
