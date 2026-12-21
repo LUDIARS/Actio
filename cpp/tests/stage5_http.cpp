@@ -18,6 +18,8 @@ struct FixturePool final : portus::DbPool {
     int rollbacks = 0;
     int deletes = 0;
     int refreshes = 0;
+    int graphReads = 0;
+    int graphWrites = 0;
     int pmProjectUpdates = 0;
     std::string pmProjectName = "PM";
 
@@ -42,6 +44,7 @@ struct FixturePool final : portus::DbPool {
     private:
         FixturePool& pool_;
         bool transaction_ = false;
+        bool teamLocked_ = false;
 
         void lockedTask(const portus::DbQuery& query, portus::DbResult& result) const {
             require(transaction_ && query.sql.contains("FOR UPDATE"), "task must be locked");
@@ -63,8 +66,22 @@ struct FixturePool final : portus::DbPool {
                 require(transaction_ && pool_.commits == 1 && query.params.at(0) == "actio-critical-path:team-1",
                     "team refresh must follow the delete commit");
                 ++pool_.refreshes;
-            } else if (query.sql.contains("FROM tasks AS t") || query.sql.contains("WITH computed AS")) {
-                require(transaction_, "team refresh outside its transaction");
+            } else if (query.sql.starts_with("SELECT count(*) FROM (SELECT t.id FROM tasks AS t")) {
+                // Finished tasks accumulate, so the refresh locks the team's rows without returning them.
+                require(transaction_ && query.max_rows == 1 && query.params.at(0) == "team-1"
+                    && query.sql.contains("FOR UPDATE OF t") && !query.sql.contains("t.lane"),
+                    "team rows must be locked without being returned");
+                teamLocked_ = true;
+            } else if (query.sql.starts_with("SELECT t.id, t.blocked_by")) {
+                require(transaction_ && teamLocked_ && query.max_rows == portus::db_max_rows
+                    && query.sql.contains("t.lane = 'backlog'") && !query.sql.contains("FOR UPDATE"),
+                    "the refresh must read only the open backlog of the locked team");
+                ++pool_.graphReads;
+            } else if (query.sql.contains("WITH computed AS")) {
+                require(transaction_ && teamLocked_ && query.params.at(1) == "team-1",
+                    "team refresh outside its transaction");
+                teamLocked_ = false;
+                ++pool_.graphWrites;
             } else {
                 return false;
             }
@@ -148,6 +165,7 @@ void checkDelete(const portus::Router& router, const FixturePool& pool) {
     const auto deleted = request(router, "DELETE", "/api/tasks/owned");
     require(deleted.status == 200 && portus::Json::parse(deleted.body).at("ok").as_bool()
         && pool.deletes == 1 && pool.refreshes == 1 && pool.commits == 2, "wrong delete result or side effect");
+    require(pool.graphReads == 1 && pool.graphWrites == 1, "the team refresh did not finish");
 }
 
 void checkPm(const portus::Router& router, const FixturePool& pool) {

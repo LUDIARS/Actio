@@ -195,16 +195,21 @@ constexpr std::string_view graphDuration = R"sql(
         ELSE 'default' END
     )sql";
 
-std::vector<TaskNode> loadGraph(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                                bool lockRows) {
-    constexpr std::string_view target = "t.lane = 'backlog' AND t.status NOT IN ('done', 'cancelled')";
-    auto sql = std::string("SELECT t.id, ");
-    sql += lockRows ? "CASE WHEN " + std::string(target) + " THEN t.blocked_by END, " : "t.blocked_by, ";
+// Only the open backlog is read, so portus::db_max_rows bounds the graph and not the team's history.
+std::vector<TaskNode> loadGraph(DbConnection& connection, DbDeadline deadline, std::string_view team) {
+    auto sql = std::string("SELECT t.id, t.blocked_by, ");
     sql += graphDuration;
-    sql += " FROM tasks AS t LEFT JOIN team_refs AS r ON r.id = t.team_id WHERE t.team_id = $1";
-    sql += lockRows ? " ORDER BY t.id FOR UPDATE OF t"
-                    : " AND " + std::string(target) + " ORDER BY t.created_at DESC, t.id";
+    sql += " FROM tasks AS t LEFT JOIN team_refs AS r ON r.id = t.team_id WHERE t.team_id = $1"
+           " AND t.lane = 'backlog' AND t.status NOT IN ('done', 'cancelled')"
+           " ORDER BY t.created_at DESC, t.id";
     return buildGraph(connection.query({sql, {team}, portus::db_max_rows}, deadline));
+}
+
+// Hold every task of the team for the refresh without returning the rows. Finished tasks
+// accumulate, and returning them made the refresh fail once a team passed portus::db_max_rows tasks.
+void lockTeamTasks(DbConnection& connection, DbDeadline deadline, std::string_view team) {
+    connection.query({"SELECT count(*) FROM (SELECT t.id FROM tasks AS t WHERE t.team_id = $1"
+                      " ORDER BY t.id FOR UPDATE OF t) AS locked", {team}, 1}, deadline);
 }
 
 void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::string& team) {
@@ -212,7 +217,8 @@ void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::strin
         const auto key = "actio-critical-path:" + team;
         connection.query({"SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", {key}, 1}, deadline);
         lockTaskWrites(connection, deadline);
-        auto graph = loadGraph(connection, deadline, team, true);
+        lockTeamTasks(connection, deadline, team);
+        auto graph = loadGraph(connection, deadline, team);
         analyze(graph);
         const auto values = computedFields(graph).dump();
         connection.query({R"sql(
@@ -234,7 +240,7 @@ void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::strin
 }
 
 portus::Json readTeamCriticalPath(DbConnection& connection, DbDeadline deadline, std::string_view team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-37", "fb272aa5", "src/db/task_critical_path.cpp:213"}, actio::contracts::team_critical_path, [&]() -> portus::Json { /* augur-inject:contract-wrap:fb272aa5 */
-    auto graph = loadGraph(connection, deadline, team, false);
+    auto graph = loadGraph(connection, deadline, team);
     auto analysis = analyze(graph);
     auto tasks = Json::array();
     std::vector<std::pair<double, std::string>> critical;
