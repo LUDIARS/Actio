@@ -1,4 +1,5 @@
 #include "pm_critical_path.hpp"
+#include "pm_rows.hpp"
 #include <cmath>
 #include <deque>
 #include <format>
@@ -126,10 +127,8 @@ Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono
 std::vector<portus::DbRow> loadPmAnalysisTasks(portus::DbConnection& connection, portus::DbDeadline deadline,
                                               std::string_view id) {
     if (id.empty() || id.contains('\0')) return {};
-    return connection.query({
-        "SELECT id, title, status, estimated_hours, assignees, blocked_by FROM pm_tasks WHERE project_id = $1",
-        {id}, portus::db_max_rows
-    }, deadline);
+    return readAllPmRows(connection, deadline,
+        "SELECT id, title, status, estimated_hours, assignees, blocked_by FROM pm_tasks WHERE project_id = $1", {id});
 }
 
 Json readPmCriticalPath(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {

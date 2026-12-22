@@ -68,4 +68,17 @@ Json resolvePmConflict(portus::DbConnection& connection, portus::DbDeadline dead
                              {"resolution", resolution}, {"resolvedData", std::move(merged)}, {"dirty", dirty}});
     });
 }, connection, deadline, id, input); /* augur-inject:contract-end:faa76321 */ }
+
+bool applyPmConflict(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id,
+                     std::string_view resolution, const Json& merged, const Json& external) {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
+        const auto rows = connection.query({
+            "SELECT task_id, project_id FROM pm_conflicts WHERE id = $1 AND status = 'pending' FOR UPDATE",
+            {id}, 1}, deadline);
+        if (rows.empty()) return false;
+        applyResolution(connection, deadline, id, resolution, rows.front(), merged, external,
+                        pmTrackedTaskDiffers(external, merged));
+        return true;
+    });
+}
 }

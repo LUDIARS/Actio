@@ -45,6 +45,9 @@ struct FixturePool final : portus::DbPool {
         FixturePool& pool_;
         bool transaction_ = false;
         bool teamLocked_ = false;
+        // The PM lists read through a cursor. Its rows are produced by the first FETCH.
+        std::string cursor_;
+        std::string cursorParam_;
 
         void lockedTask(const portus::DbQuery& query, portus::DbResult& result) const {
             require(transaction_ && query.sql.contains("FOR UPDATE"), "task must be locked");
@@ -90,6 +93,16 @@ struct FixturePool final : portus::DbPool {
 
         void execute(const portus::DbQuery& query, portus::DbDeadline deadline, portus::DbResult& result) override {
             require(deadline > std::chrono::steady_clock::now(), "missing query deadline");
+            if (query.sql.starts_with("DECLARE pm_rows")) {
+                require(transaction_, "cursor outside a transaction");
+                cursor_ = query.sql.substr(query.sql.find("FOR ") + 4);
+                cursorParam_ = query.params.at(0).value();
+                return;
+            }
+            if (query.sql.starts_with("FETCH FORWARD")) {
+                require(transaction_ && !cursor_.empty(), "fetch without a cursor");
+                return execute({cursor_, {cursorParam_}, query.max_rows}, deadline, result);
+            }
             if (query.sql.starts_with("INSERT INTO users") || handleTaskQuery(query, result)) return;
             if (query.sql.contains("SELECT source, CASE")) {
                 require(transaction_ && query.sql.contains("FOR UPDATE"), "project update without row lock");

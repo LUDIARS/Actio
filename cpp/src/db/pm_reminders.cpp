@@ -1,4 +1,5 @@
 #include "pm_reminders.hpp"
+#include "pm_rows.hpp"
 #include <ctime>
 #include <format>
 #include "write_input.hpp"
@@ -85,10 +86,10 @@ Json previewPmReminders(portus::DbConnection& connection, portus::DbDeadline dea
     const auto overdueEnabled = settings.at("overdueCheckEnabled").as_bool();
     auto warning = Json::array();
     auto overdue = Json::array();
-    const auto rows = connection.query({R"sql(
+    const auto rows = readAllPmRows(connection, deadline, R"sql(
         SELECT id, title, due_date FROM pm_tasks
         WHERE project_id = $1 AND status <> 'closed' AND due_date IS NOT NULL AND due_date <> ''
-        )sql", {project}, portus::db_max_rows}, deadline);
+        )sql", {project});
     for (const auto& row : rows) {
         const auto& due = row.at(2).value();
         auto task = Json::object({{"id", row.at(0).value()}, {"title", row.at(1).value()}, {"dueDate", due}});
