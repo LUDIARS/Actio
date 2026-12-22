@@ -2,7 +2,7 @@
 
 要件 ID `AT-PORTUS-BACKEND` の続き。[C++ 移行仕様](portus-backend.md) の段階 5 の残りを、Portus (C++23) の上で 8 つの area に分けて移した。この文書は、いまの構成、決めたこと、残っている作業をまとめる。
 
-書いてある状態は 2026-12-22 20:10 JST のもの。統合ブランチ `feat/cpp-backend` の `aeadb3a` (PR #152〜#173 をマージ済み)、Portus `57c5a18`、Lorica `6a7af5d`。
+書いてある状態は 2026-12-22 20:50 JST のもの。統合ブランチ `feat/cpp-backend` の `72cea1d` (PR #152〜#177 をマージ済み)、Portus `57c5a18`、Lorica `6a7af5d`。
 
 書いていないことは決めていない。確かめていないことは「未確認」と書く。
 
@@ -24,11 +24,11 @@
 
 | 項目 | 結果 |
 |---|---|
-| CTest (Linux) | 53 件すべて合格 |
-| Node 版との照合 (7.2) | 31 組すべて差 0。決めた違いは 25 step (7.3) |
-| HTTP 経路 | Node 248 行のうち 222 行が移行済み。残る 23 行は PR 待ち。3 行は数え方の都合 (3.1) |
+| CTest (Linux) | 57 件すべて合格。判定の部品 (9 章) が無いビルドでは 53 件すべて合格 |
+| Node 版との照合 (7.2) | 42 組 1,446 要求で差 0。UTC と日本時間で 2 回ずつ流した。決めた違いは 54 step (7.3) |
+| HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
-| 定期処理 | 7 本のうち 5 本が移行済み。2 本は PR 待ち (3.3) |
+| 定期処理 | 7 本すべて移行済み (3.3) |
 | Windows (MSVC) | 未確認 |
 
 ### 2.2 Node 版の動作のうち、そのまま写したもの
@@ -48,13 +48,10 @@
 
 ### 2.3 残っている作業
 
-1. 担当 06 の 9 経路 (スプリント支援と実行委託)。実装は済み、PR 待ち。
-2. 担当 07 の 14 行 (フェーズ、自律スプリント) と定期処理 `sprint-gates`・`autonomous-sprint`。実装は済み、PR 待ち。
-3. 1 と 2 が使う判定の部品 (lib/terpsichore) の C++。実装は済み。Terpsichore の GitHub に出してよいかは K.M. の返事待ち (10 章)。1 と 2 の PR は先に出せる。submodule の参照先を進めるまで、その経路はビルドから外れる。
-4. 担当 08 のスプリントの投稿を、07 の `gateView` につなぐ。投稿の本文と状態の進み方は実装済み。つなぐまで、チャットの定期処理はスプリントの投稿を止めている。つないだあとの照合は未実施。
-5. Augur の契約の取り込みと注入 (7.1)。
-6. 切り替え前の条件 (8.2)。
-7. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
+1. 判定の部品 (lib/terpsichore) の C++ を、標準のビルドに入れる。C++ は Terpsichore の PR に出してある。その `main` に入ったあと、Actio の submodule の参照先を進める。それまで、部品を使う 23 行と定期処理 2 本 (`sprint-gates`、`autonomous-sprint`) はビルドから外れ、チャットの定期処理はスプリントの投稿を止める。
+2. Augur の契約の取り込みと注入 (7.1)。
+3. 切り替え前の条件 (8.2)。
+4. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
 
 ## 3. 経路と処理の一覧
 
@@ -64,7 +61,8 @@
 
 Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++ 移行仕様](portus-backend.md))。ここには残りの 171 行を載せる。
 
-- 移行済み 145 行、PR 待ち 23 行、数え方の都合 3 行。`node scripts/cpp-parity/routes.mjs --missing` には 23 + 3 = 26 行が出る。
+- 移行済み 168 行、数え方の都合 3 行。`node scripts/cpp-parity/routes.mjs --missing` にはこの 3 行だけが出る。
+- 下の表で「部品」と書いた 23 行は、判定の部品があるビルドにだけ入る (9 章)。
 - 数え方の都合の 3 行は、道具が `ALL` と Upgrade を突き合わせられないもの。実際には C++ にある。
 
 | method path | Node | C++ |
@@ -218,7 +216,7 @@ Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++
 | POST `/api/teams/planning/sprint-transfers` | `modules/task/planning/sprint-transfer-routes.ts:21` | 運用者の手作業 (仕様 team-task/spec.md §468 付近)。frontend に無し |
 | GET `/api/projects/cc/:code/sprints` | `modules/task/team/project-routes.ts:33` | Breviarium (project-routes.ts の注記。相手側は未確認)。frontend に無し |
 
-担当 06 plansupport (20 行)。11 行が移行済み、9 行が PR 待ち。
+担当 06 plansupport (20 行)。すべて移行済み。
 
 | method path | Node | 呼び出し元 | 状態 |
 |---|---|---|---|
@@ -233,37 +231,37 @@ Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++
 | GET `/api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks/:tid` | `modules/task/planning/revision-routes.ts:41` | frontend (revision-tasks-api.ts) | 移行済み |
 | GET `/api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks/:tid/images/:shotId` | `modules/task/planning/revision-routes.ts:59` | frontend (revision-tasks-api.ts) | 移行済み |
 | POST `/api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks/:tid/backlog` | `modules/task/planning/revision-routes.ts:79` | frontend (revision-tasks-api.ts) | 移行済み |
-| GET `/api/teams/:teamId/planning/terpsichore/plan` | `modules/task/terpsichore/routes.ts:26` | frontend (terpsichore-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/terpsichore/assess` | `modules/task/terpsichore/routes.ts:38` | frontend (terpsichore-api.ts) | PR 待ち |
-| PUT `/api/teams/:teamId/planning/terpsichore/plan` | `modules/task/terpsichore/routes.ts:42` | frontend (terpsichore-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/terpsichore/advice` | `modules/task/terpsichore/routes.ts:49` | frontend (terpsichore-api.ts) | PR 待ち |
-| GET `/api/teams/:teamId/planning/terpsichore/execution/templates` | `modules/task/terpsichore/execution-routes.ts:39` | frontend (terpsichore-api.ts) | PR 待ち |
-| GET `/api/teams/:teamId/planning/terpsichore/execution/preview` | `modules/task/terpsichore/execution-routes.ts:40` | frontend (terpsichore-api.ts) | PR 待ち |
-| GET `/api/teams/:teamId/planning/terpsichore/execution/:id/manifest` | `modules/task/terpsichore/execution-routes.ts:45` | Cc の委託先セッション (execution-prompt.ts の文面。相手側は未確認) | PR 待ち |
-| POST `/api/teams/:teamId/planning/terpsichore/execution` | `modules/task/terpsichore/execution-routes.ts:46` | frontend (terpsichore-api.ts) | PR 待ち |
-| GET `/api/teams/:teamId/planning/terpsichore/execution` | `modules/task/terpsichore/execution-routes.ts:75` | frontend (terpsichore-api.ts) | PR 待ち |
+| GET `/api/teams/:teamId/planning/terpsichore/plan` | `modules/task/terpsichore/routes.ts:26` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/terpsichore/assess` | `modules/task/terpsichore/routes.ts:38` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| PUT `/api/teams/:teamId/planning/terpsichore/plan` | `modules/task/terpsichore/routes.ts:42` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/terpsichore/advice` | `modules/task/terpsichore/routes.ts:49` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/terpsichore/execution/templates` | `modules/task/terpsichore/execution-routes.ts:39` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/terpsichore/execution/preview` | `modules/task/terpsichore/execution-routes.ts:40` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/terpsichore/execution/:id/manifest` | `modules/task/terpsichore/execution-routes.ts:45` | Cc の委託先セッション (execution-prompt.ts の文面。相手側は未確認) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/terpsichore/execution` | `modules/task/terpsichore/execution-routes.ts:46` | frontend (terpsichore-api.ts) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/terpsichore/execution` | `modules/task/terpsichore/execution-routes.ts:75` | frontend (terpsichore-api.ts) | 移行済み (部品) |
 
-担当 07 sprint (17 行)。3 行が移行済み、14 行が PR 待ち。`/phase` の 3 経路は Node の 2 つのルーターが同じ宛先を持つので、宛先は 14。C++ では 1 つの経路がヘッダーで分ける。
+担当 07 sprint (17 行)。すべて移行済み。`/phase` の 3 経路は Node の 2 つのルーターが同じ宛先を持つので、宛先は 14。C++ では 1 つの経路がヘッダーで分ける。
 
 | method path | Node | 呼び出し元 | 状態 |
 |---|---|---|---|
-| GET `/api/teams/:teamId/planning/sprints/:id/phase` | `modules/task/scrum-master/phase-routes.ts:34` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
-| PUT `/api/teams/:teamId/planning/sprints/:id/phase/context` | `modules/task/scrum-master/phase-routes.ts:41` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
-| POST `/api/teams/:teamId/planning/sprints/:id/phase/decisions` | `modules/task/scrum-master/phase-routes.ts:49` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
+| GET `/api/teams/:teamId/planning/sprints/:id/phase` | `modules/task/scrum-master/phase-routes.ts:34` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
+| PUT `/api/teams/:teamId/planning/sprints/:id/phase/context` | `modules/task/scrum-master/phase-routes.ts:41` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/sprints/:id/phase/decisions` | `modules/task/scrum-master/phase-routes.ts:49` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
 | GET `/api/teams/:teamId/planning/scrum-master` | `modules/task/scrum-master/role-routes.ts:32` | frontend (scrum-master-api.ts) | 移行済み |
 | PUT `/api/teams/:teamId/planning/scrum-master` | `modules/task/scrum-master/role-routes.ts:47` | frontend (scrum-master-api.ts) | 移行済み |
 | DELETE `/api/teams/:teamId/planning/scrum-master` | `modules/task/scrum-master/role-routes.ts:63` | frontend (scrum-master-api.ts) | 移行済み |
-| GET `/api/teams/:teamId/planning/sprints/:id/phase` | `modules/task/sprint-gates/routes.ts:21` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
-| PUT `/api/teams/:teamId/planning/sprints/:id/phase/context` | `modules/task/sprint-gates/routes.ts:30` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
-| POST `/api/teams/:teamId/planning/sprints/:id/phase/decisions` | `modules/task/sprint-gates/routes.ts:35` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | PR 待ち |
-| GET `/api/teams/:teamId/planning/autonomous-sprint` | `modules/task/autonomous-sprint/routes.ts:40` | frontend (autonomous-sprint-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint` | `modules/task/autonomous-sprint/routes.ts:47` | frontend (autonomous-sprint-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/pause` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/reconcile` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/release` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | PR 待ち |
-| GET `/api/teams/:teamId/planning/autonomous-sprint/dots` | `modules/task/autonomous-sprint/routes.ts:70` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint/dots/control` | `modules/task/autonomous-sprint/routes.ts:76` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | PR 待ち |
-| POST `/api/teams/:teamId/planning/autonomous-sprint/dots/claims` | `modules/task/autonomous-sprint/routes.ts:82` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | PR 待ち |
+| GET `/api/teams/:teamId/planning/sprints/:id/phase` | `modules/task/sprint-gates/routes.ts:21` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
+| PUT `/api/teams/:teamId/planning/sprints/:id/phase/context` | `modules/task/sprint-gates/routes.ts:30` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/sprints/:id/phase/decisions` | `modules/task/sprint-gates/routes.ts:35` | frontend (sprint-phase-api.ts) と Terpsichore スキル (X-Actio-Scrum-Master。仕様 scrum-master.md。スキル側は未確認) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/autonomous-sprint` | `modules/task/autonomous-sprint/routes.ts:40` | frontend (autonomous-sprint-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint` | `modules/task/autonomous-sprint/routes.ts:47` | frontend (autonomous-sprint-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/pause` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/reconcile` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint/:sprintId/release` | `modules/task/autonomous-sprint/routes.ts:61` | frontend (autonomous-sprint-api.ts) | 移行済み (部品) |
+| GET `/api/teams/:teamId/planning/autonomous-sprint/dots` | `modules/task/autonomous-sprint/routes.ts:70` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint/dots/control` | `modules/task/autonomous-sprint/routes.ts:76` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | 移行済み (部品) |
+| POST `/api/teams/:teamId/planning/autonomous-sprint/dots/claims` | `modules/task/autonomous-sprint/routes.ts:82` | dots (仕様 autonomous-sprint.md。dots 側コードは未確認) | 移行済み (部品) |
 
 担当 08 chat (12 行)。すべて移行済み。
 
@@ -310,9 +308,9 @@ Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++
 | `team-sync` | 10 分、起動時にも | `modules/task/team/cc-sync.ts` | Concordia `GET /v1/teams` ほか | 05 | 移行済み |
 | `task-notify` | 1 分、起動時にも | `modules/task/notifications/tick.ts` | Concordia `POST /v1/teams/:id/cards`、Memoria `POST /api/notifications` | 05 | 移行済み |
 | `pm` | 1 分、起動時にも | `modules/pm/runtime/tick.ts` | GitHub、Notion、LLM | 04 | 移行済み。`ACTIO_PM_NODE_PORT` があるあいだ、同期だけは動かさない |
-| `sprint-gates` | 30 秒、起動時にも | `modules/task/sprint-gates/runtime.ts` | Concordia、Cernere (Discord の本人照合) | 07 | PR 待ち |
-| `autonomous-sprint` | 30 秒、起動時にも | `modules/task/autonomous-sprint/runtime.ts` | Concordia `POST /v1/autonomous-loop/circuit-breaker/check` | 07 | PR 待ち |
-| `chat` | 30 秒、起動時にも | `modules/task/chat/runtime.ts` | Discord、Slack、Concordia、Discutere、LLM | 08 | 移行済み。スプリントの投稿は 2.3 の 4 |
+| `sprint-gates` | 30 秒、起動時にも | `modules/task/sprint-gates/runtime.ts` | Concordia、Cernere (Discord の本人照合) | 07 | 移行済み (部品) |
+| `autonomous-sprint` | 30 秒、起動時にも | `modules/task/autonomous-sprint/runtime.ts` | Concordia `POST /v1/autonomous-loop/circuit-breaker/check` | 07 | 移行済み (部品) |
+| `chat` | 30 秒、起動時にも | `modules/task/chat/runtime.ts` | Discord、Slack、Concordia、Discutere、LLM | 08 | 移行済み。スプリントの投稿は判定の部品があるときだけ動く |
 | `paseto-key` | 6 時間、起動時にも | `src/auth/paseto-verify.ts` | Cernere `GET /.well-known/cernere-public-key` | 01 | 移行済み。鍵が無ければ最初の PASETO でも取りに行く |
 
 Node にあって移さないもの: rate limit の掃除 (5 分タイマー。C++ は要求時に掃除する)、一覧キャッシュの無効化 (C++ は一覧をキャッシュしない)。
@@ -449,8 +447,8 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 | `actio/platform/settings.hpp` (`installSettings`) | 02 | main | あり |
 | `actio/team/ledger.hpp` (Cc の変更列へ送る `recordLedgerEvent`) | 05 | 03、06 | あり |
 | `actio/team/notifications.hpp`、`ai_member.hpp` | 05 | 04 ほか | あり |
-| `actio/sprint/gates.hpp` (`gateView(call, team, sprint)`) | 07 | 08 | 宣言だけ。いまの実装は常に 503。本体は PR 待ち (2.3) |
-| 判定の部品 `terpsichore/….hpp` | Terpsichore リポジトリ | 06、07 | PR 待ち (9 章) |
+| `actio/sprint/gates.hpp` (`gateView(call, team, sprint)`) | 07 | 08 | あり。判定の部品が無いビルドでは常に 503 |
+| 判定の部品 `terpsichore/….hpp` | Terpsichore リポジトリ | 06、07 | Terpsichore の PR に出してある (9 章) |
 
 ## 6. 担当と PR
 
@@ -463,9 +461,9 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 | 03 collab | グループ、通知管理 (`/api/m5`・`/api/webhooks`)、テンプレート、外部 API のクライアント管理・リマインダー・タスク、`group.*` のコマンド | #156 #159 #167 #169 | 済み |
 | 04 pm | PM のタスク更新、関連コミット・テスト照会、LLM マージ、分析、GitHub・Notion の同期、`pm.*` のコマンド、定期処理 `pm` | #161 #172 | 済み。同期は `ACTIO_PM_NODE_PORT` があるあいだ Node に任せる (N7) |
 | 05 team | AI メンバー、スプリント移管、プロジェクト別スプリント集計、通知の管理一覧と配送、`PUT /api/tasks/:id`、Concordia からの同期、Cc の変更列、期限の読み方 | #154 #157 #162 #168 #171 | 済み |
-| 06 plansupport | Praeforma の取り込み・仕様修正タスク・実装確認。スプリント支援と Cc への実行委託 | #158 #165 | 取り込みと実装確認は済み。支援と委託の 9 経路は PR 待ち |
-| 07 sprint | スクラムマスター役の付け外し、`X-Actio-Scrum-Master` の境界、遮断照会。フェーズ、代行、自律スプリント、定期処理 2 本 | #155 | 役の付け外しと境界は済み。残りは PR 待ち |
-| 08 chat | チャットの設定・ログ・受付・送信箱、Discord の Interactions、入場確認、transport、定期処理 `chat` | #164 | 済み。スプリントの投稿は 07 の本体のあとにつなぐ |
+| 06 plansupport | Praeforma の取り込み・仕様修正タスク・実装確認。スプリント支援と Cc への実行委託 | #158 #165 #174 | 済み |
+| 07 sprint | スクラムマスター役の付け外し、`X-Actio-Scrum-Master` の境界、遮断照会。フェーズ、代行、自律スプリント、定期処理 2 本 | #155 #175 #176 | 済み |
+| 08 chat | チャットの設定・ログ・受付・送信箱、Discord の Interactions、入場確認、transport、定期処理 `chat` | #164 #177 | 済み |
 
 決まり。
 
@@ -489,7 +487,7 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 | 04 pm | C-170〜C-189 | C-170〜C-177 |
 | 05 team | C-190〜C-209 | C-190〜C-198 |
 | 06 plansupport | C-210〜C-229 | C-210〜C-216 |
-| 07 sprint | C-230〜C-259 | C-230〜C-231 |
+| 07 sprint | C-230〜C-259 | C-230〜C-234 |
 | 08 chat | C-260〜C-279 | C-260〜C-265 |
 
 area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) と登録の断片 (`cpp/areas/<name>/contracts.json`) だけ。述語は area のテストが直接呼んで確かめている。`cpp/augur.contracts.json` への取り込みと、`::augur::invoke_observed(...)` の注入はまだしていない。クラウドに `augur` が無いので、`augur` のある環境でまとめて 1 回で行う (N8)。`cpp/augur.inject.json` の対象に `areas/**` を足すのも、そのとき。
@@ -507,7 +505,7 @@ area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) 
 
 ### 7.3 決めた違い
 
-応答を Node と変える所は、勝手に増やさない。次の 5 種類は、該当する step に `differs: "Z1: ..."` を付けてよい。いま付いているのは 25 step (Z1 が 21、Z3 が 4)。
+応答を Node と変える所は、勝手に増やさない。次の 5 種類は、該当する step に `differs: "Z1: ..."` を付けてよい。いま付いているのは 54 step (Z1 が 50、Z3 が 4)。
 
 | 記号 | 内容 |
 |---|---|
@@ -541,8 +539,9 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 | 04 | プロジェクトの削除は終わるまでロックを持つ。重なった同期・削除は 409、消えたあとは 404 |
 | 04 | LLM マージ中に利用者が接続を切っても、最後まで続ける |
 | 06 | Praeforma の応答は 16 MiB、入れ子 512 段まで。超えると 502 |
-| 07 | `X-Actio-Scrum-Master` の境界は登録済みの経路にだけ掛かる。無い経路は 403 ではなく 404 |
 | 07 | 遮断照会は応答の本文を最後まで読む。5 秒以内に終わらなければ「確認不能」 |
+| 07 | Concordia が別の宛先へ転送すると、従わずに失敗にする |
+| 07 | フェーズの判断の時刻は、要求を受けた時ではなく、ロックを取った時のもの |
 
 これ以外の違いを見つけたら、`differs` を付けずに `NOTES.md` に「Node の応答、C++ の応答、理由」を書く。
 
@@ -563,7 +562,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 残っている実装と確認。
 
-- 2.3 の 1〜4 が入り、`routes.mjs --missing` が数え方の都合の 3 行だけになる。全 suite の照合が差 0。
+- 2.3 の 1 が入り、判定の部品を含む標準のビルドで、CTest と全 suite の照合をもう一度通す。
 - 決めた違い (7.3) と写した動作 (2.2) を K.M. が見ている。
 - Windows (VS 2026、MSVC) でビルドと CTest が通る。Revisor の審査を通す。未確認。
 - 本物の Cernere・GitHub・Notion・Concordia・Discord・Slack・LLM との通信。どれも代役だけで確かめた。未確認。
@@ -576,7 +575,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 設定と接続。
 
-- Portus の WebSocket クライアントは `wss://` に対応していない。`CERNERE_URL` が `https://` だと、名前とプロフィールの取得が動かない (名前は代役、プロフィールは 502)。Portus の変更が要る。
+- Portus の WebSocket クライアントは `wss://` に対応していない。`CERNERE_URL` が `https://` だと、名前とプロフィールの取得が動かない (名前は代役、プロフィールは 502)。Discord からのスプリントの判断も、`ACTIO_SPRINT_CC_ADMINS` に載っている人のほかは本人を照合できず、拒否で確定する。Portus の変更が要る。
 - `ACTIO_CLOUDFLARE_ENABLED`、`ACTIO_CF_ACCESS_TEAM_DOMAIN`、`ACTIO_CF_PUBLIC_ORIGIN` を C++ 版にも同じ値で渡し、本物の Access で確かめる。テスト用の鍵でしか確かめていない。
 - Discord のコマンド (`/api/chat/commands/discord/...`) は、Cloudflare Access の既定の設定では 403 になる可能性がある。Concordia が受けて中継するなら別。
 - AWS SSM から secret を読む方法は移していない。使っているなら起動時に止まる。
@@ -612,7 +611,7 @@ DB。
 - 非公開の submodule で、取得できない環境がある。`lib/terpsichore/cpp/CMakeLists.txt` があれば link し、無ければ、それを使う経路を外してビルドする (`ACTIO_HAS_TERPSICHORE`)。
 - 別の場所の部品で試すときは `ACTIO_TERPSICHORE_DIR` にそのパスを入れて、`scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` を流す。
 - 部品は Actio のヘッダを使わない。DB・HTTP・権限の確認は area の側に置く。判定の中身はこのリポジトリに書かない。
-- いまの `feat/cpp-backend` には、部品を使う経路がまだ無い (2.3)。
+- いまの submodule の参照先には `cpp/` が無いので、標準のビルドは部品なしになる (2.3)。参照先は、Terpsichore の `main` に入ったコミットにだけ進める。
 
 middleware の order (小さいほど外側)。Node の `src/app.ts` の順。
 
@@ -638,14 +637,12 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 ### 決まったこと
 
-- **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。
+- **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。C++ は Terpsichore の PR に出し、その `main` へのマージは K.M. が行う。
 - **トークンの利用者 (N2)。** 本番に Cernere でログインする利用者はいない。早い時期に移した経路をトークンの利用者に開くのは、切り替えのあとに回す。Cloudflare Access の持ち主は全経路を使える (#173)。
 - **PR とマージ。** GitHub の PR を使う。確認の通った PR はまとめ役が `feat/cpp-backend` に入れる。`main` へのマージは K.M.。
 - **切り替え。** 本番の切り替えは K.M. が声をかけるまでしない。
 
 ### 決めてもらう点
-
-**T1. 判定の部品の C++ を、Terpsichore の GitHub に作業ブランチと PR で出してよいか。** 実装は済んでいる。返事待ち。出せると、Actio の submodule の参照先を進めて、残りの 23 行が標準のビルドに入る。
 
 次の点は、仮の扱いで実装した。変えるなら、切り替えの前に決める。
 
