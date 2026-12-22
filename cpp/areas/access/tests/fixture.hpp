@@ -1,6 +1,8 @@
 #pragma once
+#include <future>
 #include <map>
 #include <stdexcept>
+#include <thread>
 #include "actio/access/cernere.hpp"
 #include "actio/app.hpp"
 
@@ -15,6 +17,21 @@ struct AppFixture {
     std::function<portus::FetchResponse(const std::string&)> respond;
     std::shared_ptr<actio::Services> services;
     actio::App app;
+
+    AppFixture() = default;
+    AppFixture(const AppFixture&) = delete;
+    AppFixture& operator=(const AppFixture&) = delete;
+
+    // Running deferred work holds the services, so dropping ours would not wait for it. It still calls into this
+    // fixture and the test's locals: let the queue run out first, then be the last one to let go.
+    ~AppFixture() {
+        app = {};
+        if (!services) return;
+        std::promise<void> drained;
+        if (services->defer("drain", std::chrono::seconds(1), [&](actio::Call&) { drained.set_value(); }))
+            drained.get_future().wait();
+        while (services.use_count() > 1) std::this_thread::yield();
+    }
 
     void start(bool localMode, std::shared_ptr<portus::DbPool> pool = {}, bool real = false) {
         services = actio::makeServices(localMode, std::move(pool));
