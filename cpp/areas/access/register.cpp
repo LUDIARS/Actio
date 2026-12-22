@@ -1,3 +1,4 @@
+#include "actio/access/group_activity.hpp"
 #include "actio/access/identity.hpp"
 #include "cernere_client.hpp"
 #include "routes.hpp"
@@ -28,6 +29,7 @@ void register_access(Area& area) {
             const auto& host = deployment.cfAccess->publicHost;
             options.allowed_hosts.push_back(host.substr(0, host.find(':')));
         }
+        access::logGroupRoutes(options, services);
         state->configure(std::move(deployment));
     });
 }

@@ -2,6 +2,7 @@
 #include <deque>
 #include <map>
 #include <set>
+#include "actio/access/group_activity.hpp"
 #include "actio/local_owner.hpp"
 #include "group_commands.hpp"
 #include "portus/id.hpp"
@@ -284,6 +285,8 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         try {
             auto connection = pool->acquire(deadline);
             result = runLocalGroupCommand(*connection, deadline, action, payload);
+            // The name the pushed notification carries as well.
+            if (services) access::logGroupEntry(*services->activity, localOwnerProfile().at("name").as_string(), result.response);
             response = wsResponse("group", action, std::move(result.response));
         } catch (const WriteError& error) {
             response = wsError("command_error", error.what());
