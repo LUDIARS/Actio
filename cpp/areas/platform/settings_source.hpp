@@ -7,7 +7,7 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "actio/area.hpp"
+#include "actio/platform/settings.hpp"
 
 namespace actio::platform {
 // Deployment settings that must never come from a remote store.
@@ -51,7 +51,4 @@ private:
     mutable std::mutex mutex_;
     std::vector<std::pair<std::string, std::string>> secrets_;
 };
-
-// Makes Services::setting read all layers.
-std::shared_ptr<SettingsSource> installSettings(Services& services);
 }

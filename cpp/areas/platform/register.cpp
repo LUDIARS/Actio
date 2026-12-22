@@ -4,7 +4,7 @@
 
 namespace actio {
 void register_platform(Area& area) {
-    // First: every later line, and the areas registered after this one, read the layered settings.
+    // Already installed when main() runs; tests and tools come through here first.
     const auto settings = platform::installSettings(area.services());
     platform::addEnvelope(area);
     platform::addInfoRoutes(area);

@@ -1,10 +1,12 @@
 #include <charconv>
 #include <cstdio>
+#include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include "actio/app.hpp"
 #include "actio/local_access.hpp"
+#include "actio/platform/settings.hpp"
 #include "actio/postgres.hpp"
 #include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
@@ -30,8 +32,7 @@ int listenPort(const std::string& value) {
     throw std::invalid_argument("ACTIO_PORT must be a port between 1 and 65535");
 }
 
-void declareIssueFields(actio::IssueFields& fields) {
-    const auto declarations = portus::get_env("ACTIO_ISSUE_CUSTOM_FIELDS");
+void declareIssueFields(actio::IssueFields& fields, const std::string& declarations) {
     if (declarations.empty()) return;
     const auto modules = portus::Json::parse(declarations, 32);
     if (!modules.is_object()) throw std::invalid_argument("ACTIO_ISSUE_CUSTOM_FIELDS must be an object");
@@ -43,15 +44,18 @@ int main() try {
     const std::string injected = portus::get_env("EXCUBITOR_SERVICE_VERSION");
     const auto trimmed = portus::trim(injected);
     std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
-    const bool localMode = actio::readLocalMode();
-    auto services = actio::makeServices(localMode, {});
+    auto services = actio::makeServices(false, {});
+    // First, because every setting below may come from the stored layers as well as from the environment.
+    actio::platform::installSettings(*services);
+    const auto& setting = services->setting;
+    const bool localMode = services->localMode = actio::readLocalMode(setting);
     services->openPool = [](std::string url) -> std::shared_ptr<portus::DbPool> {
         return actio::makePostgresPool(std::move(url));
     };
-    declareIssueFields(*services->fields);
-    const int port = listenPort(portus::get_env("ACTIO_PORT"));
+    declareIssueFields(*services->fields, setting("ACTIO_ISSUE_CUSTOM_FIELDS"));
+    const int port = listenPort(setting("ACTIO_PORT"));
     auto app = actio::assembleApp(std::move(version), services, localMode
-        ? actio::makePmNodeTransport(portus::get_env("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
+        ? actio::makePmNodeTransport(setting("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
 
     portus::EventLoop loop;
     // Destroyed after everything below has finished, because Windows ends the process once this is gone.
@@ -59,10 +63,14 @@ int main() try {
         services->stop();
         loop.stop();
     });
+    // Runs after the server, the jobs and the WebSocket workers below are gone, so work they deferred still completes.
+    const std::unique_ptr<actio::Services, decltype([](actio::Services* running) { running->finish(); })> finish(services.get());
     actio::WebSocketService websocket(loop, app.options, localMode,
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
+    // A handler that waits for another service holds its thread for seconds; Node has no such limit.
+    app.options.worker_threads = 16;
     portus::HttpServer server(loop, std::move(app.options));
     server.listen(port, "127.0.0.1");
     loop.run();

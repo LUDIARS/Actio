@@ -86,6 +86,7 @@ using Setting = std::function<std::string(const std::string& key)>;
 using Fetch = std::function<portus::FetchResponse(const std::string& url, const portus::FetchRequest& request)>;
 
 class Call;
+namespace platform { class SettingsSource; }
 
 struct Services : std::enable_shared_from_this<Services> {
     bool localMode = false;
@@ -95,6 +96,8 @@ struct Services : std::enable_shared_from_this<Services> {
     std::shared_ptr<portus::DbPool> pool;
     // Empty when unset. Never put a value into a log, an error body or a contract observation.
     Setting setting;
+    // Where `setting` reads from once platform::installSettings ran.
+    std::shared_ptr<platform::SettingsSource> settings;
     // Every outbound request goes through here so tests can replace it.
     Fetch fetch;
     std::shared_ptr<Identity> identity;
@@ -113,11 +116,13 @@ struct Services : std::enable_shared_from_this<Services> {
     void stop() { *stopping_ = true; }
     bool stopping() const { return *stopping_; }
     portus::FetchCancelFlag stopFlag() const { return stopping_; }
+    // Wait for the deferred work accepted so far and take no more. Running work keeps the services alive, so letting
+    // go of them does not wait for it. Call while still holding them, once nothing calls defer() any more.
+    void finish() { deferred_.reset(); }
 
 private:
     const std::shared_ptr<std::atomic<bool>> stopping_ = std::make_shared<std::atomic<bool>>(false);
-    // Last member: destruction joins the thread first.
-    portus::ThreadPool deferred_{1, 256};
+    std::optional<portus::ThreadPool> deferred_{std::in_place, 1, 256};
 };
 // Defaults: process environment, portus::fetch, the direct loopback owner, placeholder names, logs/activity.log.
 std::shared_ptr<Services> makeServices(bool localMode, std::shared_ptr<portus::DbPool> pool);

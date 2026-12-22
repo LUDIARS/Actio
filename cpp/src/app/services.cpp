@@ -83,7 +83,7 @@ void Push::notify(std::vector<std::string> users, std::string_view event, Json p
 
 bool Services::defer(std::string name, std::chrono::milliseconds timeout, std::function<void(Call&)> work) {
     // Weak, so a queued task never keeps the services alive past shutdown.
-    return deferred_.submit([owner = weak_from_this(), name = std::move(name), timeout, work = std::move(work)] {
+    return deferred_ && deferred_->submit([owner = weak_from_this(), name = std::move(name), timeout, work = std::move(work)] {
         const auto services = owner.lock();
         if (!services) return;
         try {

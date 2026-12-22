@@ -305,14 +305,11 @@ void SettingsSource::refresh() {
 }
 
 std::shared_ptr<SettingsSource> installSettings(Services& services) {
+    if (services.settings) return services.settings;
     auto source = std::make_shared<SettingsSource>(services.setting, services.fetch);
     source->load();
-    // main.cpp read the mode from the environment before this layer existed. Serving with another mode than the
-    // stored one would open or close the boundary by surprise.
-    if (source->stored("ACTIO_LOCAL_MODE")
-        && (portus::trim(source->get("ACTIO_LOCAL_MODE")) == "1") != services.localMode)
-        throw std::invalid_argument("ACTIO_LOCAL_MODE must be injected as an environment variable");
     services.setting = [source](const std::string& key) { return source->get(key); };
+    services.settings = source;
     return source;
 }
 }
