@@ -86,8 +86,8 @@ void takeOverOperations(Area& area, const std::shared_ptr<Operations>& operation
 void takeOverCreate(Area& area) {
     Area local(area.sharedServices());
     local.route("POST", "/api/pm/projects", Guard::user(), [](HttpCall& call) {
-        // The migrated PM routes admit only the owner at this PC, so nobody else could read the project back (N2).
-        if (call.principal.access != Access::Loopback)
+        // The migrated PM routes admit only the local owner, so nobody else could read the project back (N2).
+        if (!call.principal.localOwner())
             throw call.services.localMode ? HttpReject(403, "local_access_required") : HttpReject(401, "Authentication required");
         const auto project = createPmProject(call.db(), call.deadline, parseWriteBody(call.request.body), call.principal.id,
                                              call.services.setting("ACTIO_CONFIG_KEY"));

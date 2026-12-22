@@ -5,7 +5,7 @@ Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写�
 ## 土台との繋ぎ方
 
 - 同期実行・状態照会・削除の 3 経路は、`cpp/src/http/pm_operations.cpp` が先に登録し、Node のポートが無いと 503 を返す。`assembleApp` は変えられないので、`routes.cpp` の `takeOverOperations` が登録後にハンドラを包み、`ACTIO_PM_NODE_PORT` があれば従来の中継、無ければ C++ の実装に回す。
-- `POST /api/pm/projects` も同じ方法で差し替えている (`takeOverCreate`)。所有者と活動ログの利用者は要求した本人。通すのは、ほかの移行済みの経路と同じく直接接続の持ち主だけ。設計書 N2 の答えが出て移行済みの経路を載せ替えるときに、接続元の判定 1 か所を外す。
+- `POST /api/pm/projects` も同じ方法で差し替えている (`takeOverCreate`)。所有者と活動ログの利用者は要求した本人。通すのは、ほかの移行済みの経路と同じく持ち主 (直接と Cloudflare Access) だけ。トークンの利用者の対応は切り替えのあとと決まったので (設計書 N2)、移行済みの経路を載せ替えるときに、持ち主の判定 1 か所を外す。
 - `/api/pm/{rest:*}` は、Node がプレフィックス全体に掛けている 401 を存在しない経路にも効かせるためにある。`routes.mjs` には「C++ だけにある」と出る。
 - 通知は 05 の `actio/team/notifications.hpp` で積む。1 件ずつ別の期限で積むのは、最初の同期が数千件を知らせることがあるため。
 

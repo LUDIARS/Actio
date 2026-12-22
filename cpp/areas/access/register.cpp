@@ -7,8 +7,13 @@
 namespace actio {
 void register_access(Area& area) {
     const auto state = std::make_shared<access::AccessState>(area.sharedServices());
-    area.services().identity = std::make_shared<access::AccessIdentity>(state);
+    const auto identity = std::make_shared<access::AccessIdentity>(state);
+    area.services().identity = identity;
     area.services().users = std::make_shared<access::CernereUsers>(access::makeCernereClient(area.sharedServices()), state);
+    // Outside CORS and the security headers, as in Node.
+    area.middleware(250, [identity](portus::RequestContext& request, const portus::Next& next) {
+        return identity->admit(request) ? next() : privateJson(portus::Json::object({{"error", "local_access_required"}}), 403);
+    });
     access::addAuthRoutes(area, state);
     access::addUserRoutes(area);
     access::addProfileRoutes(area);

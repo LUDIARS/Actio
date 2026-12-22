@@ -1,15 +1,11 @@
 // The five ways in, and the settings that decide between them.
 #include <cstdio>
-#include <openssl/bn.h>
-#include <openssl/core_names.h>
-#include <openssl/evp.h>
-#include <openssl/rsa.h>
+#include "access_team.hpp"
 #include "actio/access/identity.hpp"
 #include "contracts/public_read_contract.hpp"
 #include "contracts/tunnel_request_contract.hpp"
 #include "deployment.hpp"
 #include "fixture.hpp"
-#include "portus/crypto.hpp"
 #include "portus/util.hpp"
 #include "tokens.hpp"
 #include "upgrade.hpp"
@@ -20,43 +16,11 @@ using actio::Access;
 using portus::Json;
 namespace access = actio::access;
 using Upgrade = access::AccessIdentity::Upgrade::Kind;
-constexpr const char* publicHost = "actio.example.test";
 constexpr const char* localHost = "127.0.0.1:17880";
-
-const std::map<std::string, std::string> tunnel{
-    {"ACTIO_CLOUDFLARE_ENABLED", "1"}, {"ACTIO_CF_ACCESS_TEAM_DOMAIN", "Team.cloudflareaccess.com"},
-    {"ACTIO_CF_PUBLIC_ORIGIN", "https://actio.example.test"}};
 
 std::string bearer(const char* id, const char* role = "general") {
     return "Bearer " + access::signServiceToken(Json::object({{"sub", id}, {"role", role}, {"name", "N"}}), vectors::hmacKey());
 }
-
-// A Cloudflare Access team with one key made for this run.
-struct Team {
-    access::PublicKey key{EVP_RSA_gen(2048), EVP_PKEY_free};
-
-    std::string certs() const {
-        BIGNUM* modulus = nullptr;
-        require(EVP_PKEY_get_bn_param(key.get(), OSSL_PKEY_PARAM_RSA_N, &modulus) == 1, "no test key");
-        std::string raw(static_cast<std::size_t>(BN_num_bytes(modulus)), '\0');
-        BN_bn2bin(modulus, reinterpret_cast<unsigned char*>(raw.data()));
-        BN_free(modulus);
-        return Json::object({{"keys", Json::array({Json::object({{"kid", "k"}, {"kty", "RSA"},
-            {"n", portus::base64url_encode(raw)}, {"e", "AQAB"}})})}}).dump();
-    }
-    std::string assertion(const char* issuer = "https://team.cloudflareaccess.com") const {
-        const auto now = portus::now_ms() / 1000;
-        const auto text = portus::base64url_encode(R"({"alg":"RS256","kid":"k"})") + '.' + portus::base64url_encode(
-            Json::object({{"iss", issuer}, {"exp", now + 600}, {"email", "owner@example.test"}}).dump());
-        const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-        std::string signature(256, '\0');
-        std::size_t size = signature.size();
-        require(EVP_DigestSignInit(context.get(), nullptr, EVP_sha256(), nullptr, key.get()) == 1
-            && EVP_DigestSign(context.get(), reinterpret_cast<unsigned char*>(signature.data()), &size,
-                              reinterpret_cast<const unsigned char*>(text.data()), text.size()) == 1, "signing failed");
-        return text + '.' + portus::base64url_encode(signature);
-    }
-};
 
 // The access kind of a caller, or nullopt when the boundary refused with Node's answer.
 std::optional<actio::Principal> enter(AppFixture& fixture, const portus::RequestContext& request) {
@@ -135,13 +99,7 @@ void checkTunnel(bool login) {
     fixture.settings["JWT_SECRET"] = vectors::hmacKey();
     fixture.settings["CERNERE_URL"] = "http://cernere.test";
     if (login) fixture.settings["ACTIO_TUNNEL_AUTH"] = "cernere";
-    fixture.respond = [&](const std::string& url) {
-        require(url == "https://team.cloudflareaccess.com/cdn-cgi/access/certs", "asked somebody else for the keys");
-        portus::FetchResponse response;
-        response.status = 200;
-        response.body = team.certs();
-        return response;
-    };
+    fixture.respond = [&](const std::string& url) { return team.answer(url); };
     fixture.start(true);
     require(fixture.app.options.allowed_hosts.back() == publicHost, "public host not admitted");
     const auto from = [&](portus::HeaderList headers, const char* peer = "127.0.0.1", const char* host = publicHost) {
@@ -194,12 +152,7 @@ void checkUpgrade() {
     const Team team;
     AppFixture ready;
     ready.settings = tunnel;
-    ready.respond = [&](const std::string&) {
-        portus::FetchResponse response;
-        response.status = 200;
-        response.body = team.certs();
-        return response;
-    };
+    ready.respond = [&](const std::string& url) { return team.answer(url); };
     ready.start(true);
     auto& known = dynamic_cast<access::AccessIdentity&>(*ready.services->identity);
     require(known.confirmOwner(team.assertion()).access == Access::CfAccess, "assertion not confirmed");

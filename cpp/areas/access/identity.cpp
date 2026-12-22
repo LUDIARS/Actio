@@ -118,6 +118,14 @@ Principal AccessIdentity::confirmOwner(const std::string& assertion) {
     return localOwner(Access::CfAccess);
 }
 
+bool AccessIdentity::admit(portus::RequestContext& request) {
+    const auto boundary = inspect(state_->deployment, request);
+    if (boundary.kind != Boundary::Kind::Assertion) return boundary.kind != Boundary::Kind::Refused;
+    if (confirmOwner(boundary.assertion).anonymous()) return false;
+    request.state.set(localAccessKey, throughAccess);
+    return true;
+}
+
 Principal AccessIdentity::resolve(const portus::RequestContext& request) {
     auto boundary = inspect(state_->deployment, request);
     if (boundary.kind == Boundary::Kind::Loopback) return localOwner(Access::Loopback);
