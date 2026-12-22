@@ -1,5 +1,5 @@
 #include "pm_resource_read.hpp"
-#include "pm_rows.hpp"
+#include "all_rows.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:6fc810f0 */
 #include "../../contracts/pm_tasks.hpp" /* augur-inject:contract-predicate:9c27ffa6 */
 #include "../../contracts/pm_conflicts.hpp" /* augur-inject:contract-predicate:f1ba5fe2 */
@@ -25,7 +25,7 @@ Json list(portus::DbConnection& connection, portus::DbDeadline deadline, std::st
           std::string_view sql, std::string_view key) {
     auto items = Json::array();
     if (!id.empty() && !id.contains('\0')) {
-        for (const auto& row : readAllPmRows(connection, deadline, sql, {id}))
+        for (const auto& row : readAllRows(connection, deadline, sql, {id}))
             items.push_back(Json::parse(row.at(0).value()));
     }
     return Json::object({{std::string(key), std::move(items)}});

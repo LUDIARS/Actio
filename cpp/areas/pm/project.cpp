@@ -1,6 +1,6 @@
 #include "project.hpp"
 #include "database.hpp"
-#include "pm_rows.hpp"
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 
 namespace actio::pm {
@@ -26,7 +26,7 @@ std::optional<Project> findProject(portus::DbConnection& connection, portus::DbD
 
 std::vector<Project> listProjects(portus::DbConnection& connection, portus::DbDeadline deadline) {
     std::vector<Project> projects;
-    for (const auto& row : readAllPmRows(connection, deadline, projectColumns, {})) projects.push_back(projectFrom(row));
+    for (const auto& row : readAllRows(connection, deadline, projectColumns, {})) projects.push_back(projectFrom(row));
     return projects;
 }
 
@@ -57,7 +57,7 @@ std::vector<Json> listTasks(portus::DbConnection& connection, portus::DbDeadline
         FROM pm_tasks WHERE project_id = $1
         )sql") + (onlyDirty ? " AND dirty_flag = 1" : "");
     std::vector<Json> tasks;
-    for (const auto& row : readAllPmRows(connection, deadline, sql, {project})) tasks.push_back(Json::parse(row.at(0).value()));
+    for (const auto& row : readAllRows(connection, deadline, sql, {project})) tasks.push_back(Json::parse(row.at(0).value()));
     return tasks;
 }
 

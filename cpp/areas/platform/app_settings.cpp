@@ -1,6 +1,7 @@
 // Application settings kept in app_settings: /api/settings, the export, and the admin WebSocket commands.
 #include <cstdio>
 #include "input.hpp"
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "portus/util.hpp"
 #include "routes.hpp"
@@ -12,12 +13,13 @@ namespace {
 using portus::Json;
 using Entries = std::vector<std::pair<std::string, Json>>;
 
-constexpr std::size_t export_batch = 256;
+// A row may hold documents, and one result is 16 MiB at most.
+constexpr std::size_t export_batch = documentRows;
 
 Json currentSettings(Call& call) {
     auto settings = Json::object({{"session.refreshTokenDays", "30"}, {"session.accessTokenMinutes", "60"},
                                   {"app.name", "Actio"}});
-    const auto rows = call.db().query({"SELECT key, value FROM app_settings", {}, portus::db_max_rows}, call.deadline);
+    const auto rows = readAllRows(call.db(), call.deadline, "SELECT key, value FROM app_settings", {});
     for (const auto& row : rows) settings.set(row.at(0).value(), row.at(1).value());
     return settings;
 }

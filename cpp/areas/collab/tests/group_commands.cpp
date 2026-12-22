@@ -15,8 +15,8 @@ void answer(const portus::DbQuery& query, portus::DbResult& result) {
         if (p.at(1) != "joined") result.append({p.at(0)});
     } else if (query.sql.starts_with("DELETE FROM group_members")) {
         if (p.at(0) == "joined") result.append({"m"});
-    } else if (query.sql.contains("json_agg(user_id)")) {
-        result.append({R"(["me","b","a"])"});
+    } else if (query.sql.starts_with("SELECT user_id FROM group_members")) {
+        for (const char* user : {"me", "b", "a"}) result.append({user});
     }
 }
 

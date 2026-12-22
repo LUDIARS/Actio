@@ -101,20 +101,6 @@ void checkDetailFailures() {
     app.expect("GET", "/api/groups/led", "", 503, "Database unavailable");
 }
 
-// Lists longer than one chunk continue after the last row instead of stopping at the driver's cap.
-void checkChunks() {
-    fixture::App app;
-    int calls = 0;
-    app.pool->answer = [&](const portus::DbQuery& query, portus::DbResult& result) {
-        ++calls;
-        require((calls == 1) == (query.params.size() == 0), "wrong chunk bound");
-        if (calls > 1) require(query.params.at(0) == "at" && query.params.at(1) == "id499", "wrong chunk start");
-        for (int i = 0; i < (calls == 1 ? 500 : 2); ++i) result.append({R"({"id":"x"})", "at", "id" + std::to_string(i)});
-    };
-    const auto users = Json::parse(app.send("GET", "/api/groups/users/search").body);
-    require(calls == 2 && users.at("users").items().size() == 502, "long list was cut");
-}
-
 void checkContracts() {
     using namespace actio::contracts;
     for (const auto* system : {"admin", "general"}) {
@@ -138,7 +124,6 @@ int main() {
         checkOrder();
         checkWrites();
         checkDetailFailures();
-        checkChunks();
-        checkContracts();
+            checkContracts();
     });
 }

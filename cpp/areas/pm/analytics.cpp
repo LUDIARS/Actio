@@ -5,7 +5,7 @@
 #include <optional>
 #include "database.hpp"
 #include "pm_decomposition_read.hpp"
-#include "pm_rows.hpp"
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
@@ -40,7 +40,7 @@ std::vector<std::string> texts(const std::string& json) {
 Input load(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) {
     Input input;
     if (project.empty() || project.contains('\0')) return input;
-    input.rows = readAllPmRows(connection, deadline, R"sql(
+    input.rows = readAllRows(connection, deadline, R"sql(
         SELECT id, title, status, estimated_hours, assignees, blocked_by, priority, labels,
             to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM pm_tasks WHERE project_id = $1
         )sql", {project});
@@ -48,7 +48,7 @@ Input load(portus::DbConnection& connection, portus::DbDeadline deadline, std::s
         input.tasks.push_back({row.at(0).value(), row.at(2).value(), row.at(6).value(), texts(row.at(4).value()),
                                texts(row.at(7).value()), parseIso(row.at(8).value()).value_or(0)});
     // Closings seen on the external side and closings Actio wrote back.
-    for (const auto& row : readAllPmRows(connection, deadline, R"sql(
+    for (const auto& row : readAllRows(connection, deadline, R"sql(
             SELECT s.task_id, s.detected_at FROM pm_task_snapshots s JOIN pm_tasks t ON t.id = s.task_id
             WHERE t.project_id = $1 AND s.changed_fields->'status'->>'after' = 'closed'
             )sql", {project}))

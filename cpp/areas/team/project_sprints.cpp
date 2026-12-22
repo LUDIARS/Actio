@@ -1,6 +1,7 @@
 #include "project_sprints.hpp"
 #include <algorithm>
 #include "backlog_rows.hpp"
+#include "json_query.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "portus/util.hpp"
 #include "sprint_projection.hpp"
@@ -103,12 +104,12 @@ Json readProjectSprints(portus::DbConnection& connection, portus::DbDeadline dea
         if (rows.empty()) return;
         teams.emplace();
         const auto ids = Json::parse(rows.front().at(0).value_or("[]"));
-        const auto sql = "SELECT " + std::string(sprintDocument) + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id LIMIT $2 OFFSET $3";
+        const auto sql = "SELECT " + std::string(sprintDocument) + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id";
         for (const auto& id : ids.items()) {
             const auto& team = id.as_string();
             const auto names = connection.query({"SELECT name FROM team_refs WHERE id = $1", {team}, 1}, deadline);
             teams->push_back({team, names.empty() ? Json() : Json(names.front().at(0).value()),
-                              readPlanningRows(connection, deadline, team, sql), listBacklogRows(connection, deadline, team)});
+                              queryJsonRows(connection, deadline, sql, {team}), listBacklogRows(connection, deadline, team)});
         }
     });
     return teams ? summarizeProjectSprints(code, *teams, nowMs) : Json();

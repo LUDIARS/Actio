@@ -1,6 +1,7 @@
 #include "store.hpp"
 #include <set>
 #include "backlog_rows.hpp"
+#include "json_query.hpp"
 #include "engine.hpp"
 #include "portus/id.hpp"
 #include "portus/util.hpp"
@@ -41,8 +42,8 @@ void refuseAutonomousTasks(const Sql& sql, const std::string& team, const Json& 
 }
 
 TeamPlan readTeamPlan(portus::DbConnection& connection, portus::DbDeadline deadline, const std::string& team) {
-    return {listBacklogRows(connection, deadline, team), readPlanningRows(connection, deadline, team,
-        "SELECT " + std::string(sprintDocument) + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id LIMIT $2 OFFSET $3")};
+    return {listBacklogRows(connection, deadline, team), queryJsonRows(connection, deadline,
+        "SELECT " + std::string(sprintDocument) + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id", {team})};
 }
 
 Json loadGuidance(const Sql& sql, const std::string& team, const Json& project, const Json& sprint) {

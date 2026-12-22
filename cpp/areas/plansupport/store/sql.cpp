@@ -1,4 +1,5 @@
 #include "sql.hpp"
+#include "all_rows.hpp"
 #include "planning_scope.hpp"
 
 namespace actio::plansupport {
@@ -29,26 +30,23 @@ Json field(std::uint32_t type, const std::optional<std::string>& value) {
 }
 }
 
-std::vector<portus::DbRow> Sql::rows(std::string_view sql, const Args& args, std::size_t limit) const {
+std::vector<portus::DbRow> Sql::query(std::string_view sql, const Args& args, std::size_t limit) const {
     return connection_.query({sql, views(args), limit}, deadline_);
 }
 
+std::vector<portus::DbRow> Sql::rows(std::string_view select, const Args& args) const {
+    return readAllRows(connection_, deadline_, select, views(args));
+}
+
 std::optional<portus::DbRow> Sql::row(std::string_view sql, const Args& args) const {
-    auto found = rows(sql, args, 1);
+    auto found = query(sql, args, 1);
     return found.empty() ? std::nullopt : std::optional(std::move(found.front()));
 }
 
-Json Sql::documents(const std::string& sql, Args args) const {
-    constexpr std::size_t page = 256;
-    const auto paged = sql + " LIMIT " + std::to_string(page) + " OFFSET $" + std::to_string(args.size() + 1);
+Json Sql::documents(std::string_view select, const Args& args) const {
     auto all = Json::array();
-    args.emplace_back();
-    for (std::size_t offset = 0;; offset += page) {
-        args.back() = std::to_string(offset);
-        const auto found = rows(paged, args, page);
-        for (const auto& row : found) all.push_back(Json::parse(row.at(0).value()));
-        if (found.size() < page) return all;
-    }
+    for (const auto& row : rows(select, args)) all.push_back(Json::parse(row.at(0).value()));
+    return all;
 }
 
 std::optional<Json> Sql::record(std::string_view sql, const Args& args) const {

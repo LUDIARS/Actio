@@ -104,6 +104,7 @@ add_library(actio_concordia_http STATIC
     src/db/backlog_fingerprint.cpp
     src/db/backlog_group_create.cpp
     src/db/backlog_plan.cpp
+    src/db/all_rows.cpp
     src/db/backlog_rows.cpp
     src/db/backlog_suggestions.cpp
     src/db/external_calendar.cpp
@@ -213,6 +214,11 @@ if(BUILD_TESTING)
     target_link_libraries(actio_postgres_test PRIVATE actio_postgres)
     lorica_harden_target(actio_postgres_test)
     add_test(NAME actio_postgres_boundary COMMAND actio_postgres_test)
+    add_executable(actio_all_rows_test tests/all_rows.cpp)
+    target_include_directories(actio_all_rows_test PRIVATE src/db)
+    target_link_libraries(actio_all_rows_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_all_rows_test)
+    add_test(NAME actio_all_rows COMMAND actio_all_rows_test)
     add_executable(actio_concordia_http_test tests/concordia_http.cpp)
     target_link_libraries(actio_concordia_http_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_concordia_http_test)

@@ -1,5 +1,6 @@
 #pragma once
 #include "actio/area.hpp"
+#include "all_rows.hpp"
 #include "portus/db.hpp"
 #include "portus/postgres_transaction.hpp"
 
@@ -12,6 +13,11 @@ struct Session {
     std::vector<portus::DbRow> query(std::string_view sql, std::vector<portus::DbText> params,
                                      std::size_t rows = 1) const {
         return connection.query({sql, std::move(params), rows}, deadline);
+    }
+    // Every row of a SELECT without a LIMIT.
+    std::vector<portus::DbRow> all(std::string_view sql, std::vector<portus::DbText> params,
+                                   std::size_t batch = documentRows) const {
+        return readAllRows(connection, deadline, sql, std::move(params), batch);
     }
 };
 inline Session session(Call& call) { return {call.db(), call.deadline}; }

@@ -39,4 +39,4 @@ Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写�
 
 ## 大きいプロジェクト
 
-- 1 回の読み取りは 1,024 行・16 MiB までなので、タスク・スナップショット・コンフリクトの一覧はカーソルで 64 行ずつ読む (`cpp/src/db/pm_rows.hpp`)。移行済みのタスク一覧・critical-path・decomposition・リマインダー確認も同じ読み方に直した。
+- 1 回の読み取りは 1,024 行・16 MiB まで。件数の決まっていない一覧はすべて共通の `readAllRows` (`cpp/src/db/all_rows.hpp`) で読む。

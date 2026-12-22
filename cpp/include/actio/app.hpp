@@ -17,9 +17,11 @@ struct App {
 App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch pm = {},
                 const std::vector<AreaEntry>& areas = areaEntries());
 
-// Lets at most `atOnce` HTTP handlers wait for other services. One more is answered as if the service were unreachable, so
-// that a slow service never takes every worker and the rest of the API stays quick. Call it before the server starts.
-void limitOutbound(App& app, std::size_t atOnce);
+// Lets at most `atOnce` HTTP handlers wait for other services, and `perPeer` of them for one service. One more gets
+// OutboundBusy, so a slow service never takes every worker and the rest of the API stays quick. Call it before the server
+// starts. The returned function ends the reads whose caller has hung up, and all reads once the process ends: call it
+// regularly and after Services::stop.
+std::function<void()> limitOutbound(App& app, std::size_t atOnce, std::size_t perPeer);
 
 // Exposed for tests.
 void orderRoutes(std::vector<portus::RouteDef>& routes);

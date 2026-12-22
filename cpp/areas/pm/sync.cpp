@@ -26,6 +26,10 @@ public:
             // what is already written goes out.
             if (!news_.empty()) deps_.notify(news_);
             throw;
+        } catch (const OutboundBusy&) {
+            // The service was not asked, so this is no attempt either.
+            if (!news_.empty()) deps_.notify(news_);
+            throw;
         } catch (const std::exception& error) {
             errors_.push_back(error.what());
         }
@@ -193,6 +197,8 @@ private:
                 });
                 news_.push_back(writebackNews(true, ref(task, task.at("title")), "Actio の変更を外部に反映しました", version));
             } catch (const portus::FetchCancelled&) {
+                throw;
+            } catch (const OutboundBusy&) {
                 throw;
             } catch (const std::exception& error) {
                 errors_.push_back("Writeback failed for " + id + ": " + error.what());

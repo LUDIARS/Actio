@@ -1,6 +1,7 @@
 #include "backlog_plan.hpp"
 #include <set>
 #include <string>
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "planning_lock.hpp"
 #include "task_write_lock.hpp"
@@ -28,11 +29,10 @@ Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::strin
     if (sprint.contains('\0')
         || connection.query({"SELECT 1 FROM sprints WHERE team_id = $1 AND id = $2", {team, sprint}, 1}, deadline).empty())
         throw WriteError("スプリントが見つかりません", 404);
-    // The connection layer's row cap bounds the audit trail returned in one response.
-    const auto rows = connection.query({R"sql(
+    const auto rows = readAllRows(connection, deadline, R"sql(
         SELECT kind, actor_id, reason, before_json, after_json, created_at FROM sprint_changes
         WHERE sprint_id = $1 ORDER BY created_at, event_order
-        )sql", {sprint}, portus::db_max_rows}, deadline);
+        )sql", {sprint});
     auto changes = Json::array();
     for (const auto& row : rows) {
         changes.push_back(Json::object({

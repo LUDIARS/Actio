@@ -58,7 +58,7 @@ Json SetupStore::saveConnection(const Json& value, double revision, std::int64_t
         requireRevision(current.at("revision").as_number(), revision);
         // One monitored channel cannot import the same people's messages into unrelated teams.
         std::vector<Json> existing;
-        for (const auto& row : tx.query("SELECT body FROM task_chat_records WHERE kind='connection'", {}, portus::db_max_rows))
+        for (const auto& row : tx.queryAll("SELECT body FROM task_chat_records WHERE kind='connection'", {}))
             existing.push_back(parseJson(row.at(0).value()));
         if (std::ranges::any_of(existing, [&](const Json& other) {
                 return other.at("teamId") == value.at("teamId") && other.at("platform") != value.at("platform");

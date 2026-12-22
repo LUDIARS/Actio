@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "actio/local_owner.hpp"
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "group_event_input.hpp"
 #include "write_input.hpp"
@@ -49,7 +50,7 @@ Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_
     const auto sql = "SELECT " + std::string(group_event_document)
         + " FROM group_events WHERE group_id = $1 ORDER BY date, created_at, id";
     auto events = Json::array();
-    for (const auto& row : connection.query({sql, {group}, portus::db_max_rows}, deadline))
+    for (const auto& row : readAllRows(connection, deadline, sql, {group}))
         events.push_back(Json::parse(row.at(0).value()));
     return Json::object({{"events", std::move(events)}});
 }, connection, deadline, group); /* augur-inject:contract-end:88302bfa */ }

@@ -1,5 +1,6 @@
 #include "records.hpp"
 #include <algorithm>
+#include "all_rows.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
 
@@ -8,13 +9,22 @@ namespace {
 using portus::Json;
 // Bodies are small, but one query may return 16 MiB at most.
 constexpr std::size_t page_size = 50;
-}
 
-std::vector<portus::DbRow> Tx::query(std::string_view sql, std::vector<portus::DbText> params, std::size_t maxRows) {
+void refuseNul(const std::vector<portus::DbText>& params) {
     for (const auto& value : params) {
         if (value && value->contains('\0')) throw std::invalid_argument("chat SQL parameter holds NUL");
     }
+}
+}
+
+std::vector<portus::DbRow> Tx::query(std::string_view sql, std::vector<portus::DbText> params, std::size_t maxRows) {
+    refuseNul(params);
     return connection_.query({sql, std::move(params), maxRows}, deadline_);
+}
+
+std::vector<portus::DbRow> Tx::queryAll(std::string_view sql, std::vector<portus::DbText> params) {
+    refuseNul(params);
+    return readAllRows(connection_, deadline_, sql, std::move(params));
 }
 
 Json Tx::get(std::string_view team, std::string_view kind, std::string_view id) {
@@ -32,14 +42,9 @@ void Tx::put(std::string_view team, std::string_view kind, std::string_view id, 
 
 std::vector<Json> Tx::all(std::string_view team, std::string_view kind) {
     std::vector<Json> result;
-    std::string last;
-    for (;;) {
-        const auto rows = query("SELECT id,body FROM task_chat_records WHERE team_id=$1 AND kind=$2 AND id>$3 "
-                                "ORDER BY id LIMIT 50", {team, kind, last}, page_size);
-        for (const auto& row : rows) result.push_back(parseJson(row.at(1).value()));
-        if (rows.size() < page_size) return result;
-        last = rows.back().at(0).value();
-    }
+    for (const auto& row : queryAll("SELECT body FROM task_chat_records WHERE team_id=$1 AND kind=$2 ORDER BY id", {team, kind}))
+        result.push_back(parseJson(row.at(0).value()));
+    return result;
 }
 
 std::vector<Json> Tx::newest(std::string_view team, std::string_view kind, std::size_t limit) {
@@ -81,8 +86,8 @@ void Records::save(std::string_view team, std::string_view kind, std::string_vie
 std::vector<Json> Records::connections() {
     return transaction("chat-catalog", [&](Tx& tx) {
         std::vector<Json> result;
-        for (const auto& row : tx.query("SELECT body FROM task_chat_records WHERE kind='connection' ORDER BY team_id,id",
-                                        {}, portus::db_max_rows)) result.push_back(parseJson(row.at(0).value()));
+        for (const auto& row : tx.queryAll("SELECT body FROM task_chat_records WHERE kind='connection' ORDER BY team_id,id",
+                                           {})) result.push_back(parseJson(row.at(0).value()));
         return result;
     });
 }

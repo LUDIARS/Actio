@@ -40,11 +40,10 @@ std::vector<portus::DbText> bindAll(const std::vector<std::optional<std::string>
 // The single JSON document of the first row, or null when no row matched.
 portus::Json oneDocument(const std::vector<portus::DbRow>& rows);
 
-// SELECT <document> FROM <source> in (time, id) order. Node returns whole tables without LIMIT, so rows are read
-// in keyset chunks below the connection's row cap.
+// Every row of SELECT <document> FROM <source> in (time, id) order.
 struct ListQuery {
     std::string document;
-    // Tables, joins and the WHERE clause, which must exist: the chunk bound is added with AND.
+    // Tables, joins and the WHERE clause.
     std::string source;
     std::string time;
     std::string id;

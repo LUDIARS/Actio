@@ -61,11 +61,13 @@ int main() try {
 
     portus::EventLoop loop;
     std::optional<portus::HttpServer> server;
+    std::function<void()> endWaits;
     // Destroyed after everything below has finished, because Windows ends the process once this is gone.
-    portus::StopSignal stop(loop, [&loop, &server, services](portus::StopReason) {
+    portus::StopSignal stop(loop, [&loop, &server, &endWaits, services](portus::StopReason) {
         // Waits for other services end at once. What the database already holds still gets its answer, or people would
         // repeat a write that went through.
         services->stop();
+        if (endWaits) endWaits();
         if (!server) return loop.stop();
         server->drain(drain_ms, [&loop] { loop.stop(); });
     });
@@ -78,7 +80,8 @@ int main() try {
     // A handler that waits for another service holds its thread for seconds; Node has no such limit. The threads above the
     // outbound limit always stay free for everything else.
     app.options.worker_threads = 64;
-    actio::limitOutbound(app, 48);
+    endWaits = actio::limitOutbound(app, 48, 32);
+    loop.set_timer(200, endWaits, true);
     // As in Node: a caller that hangs up cancels the request, so nothing is granted to somebody who cannot hear it.
     app.options.watch_client_close = true;
     server.emplace(loop, std::move(app.options));

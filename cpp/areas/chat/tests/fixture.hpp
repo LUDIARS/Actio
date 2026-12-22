@@ -75,11 +75,10 @@ struct FakePool final : portus::DbPool {
             } else if (sql.starts_with("SELECT body FROM task_chat_records WHERE team_id=$1 AND kind=$2 AND id=$3")) {
                 const auto row = tables.records.find({text(0), text(1), text(2)});
                 if (row != tables.records.end()) result.append({row->second.body});
-            } else if (sql.starts_with("SELECT id,body FROM task_chat_records")) {
-                std::size_t count = 0;
+            } else if (sql.starts_with("SELECT body FROM task_chat_records WHERE team_id=$1 AND kind=$2 ORDER BY id")) {
                 for (const auto& [key, row] : tables.records) {
                     const auto& [team, kind, id] = key;
-                    if (team == text(0) && kind == text(1) && id > text(2) && count++ < 50) result.append({id, row.body});
+                    if (team == text(0) && kind == text(1)) result.append({row.body});
                 }
             } else if (sql.contains("ORDER BY updated_at DESC,id")) {
                 std::vector<std::pair<std::string, const Tables::Row*>> rows;

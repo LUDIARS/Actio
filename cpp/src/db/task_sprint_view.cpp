@@ -25,7 +25,7 @@ portus::Json readCurrentSprintTasks(portus::DbConnection& connection, portus::Db
     sql.text += input.sort == TaskSort::personal ? taskPageOrder(TaskSort::personal) : "created_at DESC";
 
     auto tasks = portus::Json::array();
-    for (const auto& row : sql.query(connection, deadline, portus::db_max_rows))
+    for (const auto& row : sql.queryAll(connection, deadline))
         tasks.push_back(portus::Json::parse(row.at(0).value()));
     return portus::Json::object({{"tasks", std::move(tasks)}, {"current_sprint", std::move(sprint)}});
 }

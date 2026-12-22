@@ -12,6 +12,12 @@ using portus::Json;
 constexpr const char* tokenCookie = "actio_token";
 constexpr auto auditTimeout = std::chrono::seconds(15);
 
+// Every caller needs the signing keys, so one who hangs up does not end their fetch.
+portus::FetchResponse fetchKeys(const Services& services, const std::string& url, portus::FetchRequest request) {
+    request.cancel = services.stopFlag();
+    return services.fetch(url, request);
+}
+
 Principal localOwner(Access access) {
     const auto profile = localOwnerProfile();
     return {std::string(local_owner_id), profile.at("name").as_string(), "", "general", access};
@@ -58,7 +64,10 @@ Principal readPrincipal(AccessState& state, const std::string& token) {
     const auto now = portus::now_ms();
     const auto& deployment = state.deployment;
     if (token.starts_with("v4.public.") && !deployment.cernereUrl.empty()) {
-        state.pasetoKeys.ensure(state.requireServices()->fetch, deployment.cernereUrl, now);
+        const auto services = state.requireServices();
+        state.pasetoKeys.ensure([&](const std::string& url, const portus::FetchRequest& request) {
+            return fetchKeys(*services, url, request);
+        }, deployment.cernereUrl, now);
         const auto claims = state.pasetoKeys.verify(token, deployment.pasetoAudience, now);
         if (const auto id = userId(claims); !id.empty())
             return tokenPrincipal(state.sessions.reconcile(
@@ -89,7 +98,7 @@ void AccessState::configure(Deployment value) {
         [owner = services](const std::string& url, const portus::FetchRequest& request) {
             const auto target = owner.lock();
             if (!target) throw portus::FetchError("shutting down");
-            return target->fetch(url, request);
+            return fetchKeys(*target, url, request);
         }, portus::now_ms);
 }
 

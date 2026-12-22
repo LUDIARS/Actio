@@ -1,5 +1,5 @@
 #include "sync_store.hpp"
-#include "pm_rows.hpp"
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 
 namespace actio::pm {
@@ -21,14 +21,14 @@ std::map<std::string, Json, std::less<>> PostgresSyncStore::latestSnapshots(cons
         WHERE t.project_id = $1)sql") + (onlyDirty ? " AND t.dirty_flag = 1" : "")
         + R"sql( ORDER BY s.task_id, s.detected_at COLLATE "C" DESC, s.ctid)sql";
     std::map<std::string, Json, std::less<>> latest;
-    for (const auto& row : readAllPmRows(database_.connection(), Database::deadline(), sql, {project}))
+    for (const auto& row : readAllRows(database_.connection(), Database::deadline(), sql, {project}))
         latest.emplace(row.at(0).value(), Json::parse(row.at(1).value()));
     return latest;
 }
 
 std::vector<PendingConflict> PostgresSyncStore::pendingConflicts(const std::string& project) {
     std::vector<PendingConflict> conflicts;
-    for (const auto& row : readAllPmRows(database_.connection(), Database::deadline(),
+    for (const auto& row : readAllRows(database_.connection(), Database::deadline(),
             "SELECT id, task_id, external_version FROM pm_conflicts WHERE project_id = $1 AND status = 'pending'", {project}))
         conflicts.push_back({row.at(0).value(), row.at(1).value(), Json::parse(row.at(2).value())});
     return conflicts;

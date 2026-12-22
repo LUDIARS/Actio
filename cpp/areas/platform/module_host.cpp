@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <optional>
 #include "actio/access/cernere.hpp"
+#include "all_rows.hpp"
 #include "input.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -94,9 +95,9 @@ Reply listModules(HttpCall& call, ModuleHost& host) {
     for (const auto& row : installed) {
         const auto id = row.at(0).value();
         auto states = Json::array();
-        const auto rows = call.db().query({
+        const auto rows = readAllRows(call.db(), call.deadline,
             "SELECT scope_type, scope_id, enabled, " + isoSql("changed_at") + ", changed_by "
-            "FROM module_states WHERE module_id = $1", {id}, portus::db_max_rows}, call.deadline);
+            "FROM module_states WHERE module_id = $1", {id}, shortRows);
         for (const auto& state : rows)
             states.push_back(Json::object({
                 {"scopeType", state.at(0).value()}, {"scopeId", textOrNull(state.at(1))},

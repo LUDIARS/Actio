@@ -1,5 +1,6 @@
 // /api/user-prefs: free-form key and value pairs of the caller. Client settings only, never personal data.
 #include "input.hpp"
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "routes.hpp"
 #include "write_input.hpp"
@@ -21,8 +22,8 @@ std::string preferenceKey(const HttpCall& call) {
 
 portus::Reply list(Call& call) {
     auto preferences = Json::object();
-    const auto rows = call.db().query({"SELECT key, value FROM user_preferences WHERE user_id = $1",
-                                       {call.principal.id}, portus::db_max_rows}, call.deadline);
+    const auto rows = readAllRows(call.db(), call.deadline, "SELECT key, value FROM user_preferences WHERE user_id = $1",
+                                  {call.principal.id});
     for (const auto& row : rows) preferences.set(row.at(0).value(), row.at(1).value());
     return privateJson(Json::object({{"preferences", std::move(preferences)}}));
 }

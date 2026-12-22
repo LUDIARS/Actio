@@ -27,7 +27,7 @@ public:
 
     // Rows of a SELECT without its lock clause, as objects keyed by column name. The lock goes to `lock`.
     std::optional<portus::Json> one(std::string_view select, const Args& args, std::string_view lock = {});
-    // Read page by page, so `select` needs an ORDER BY that names every row once.
+    // Every row, in the order of `select`.
     std::vector<portus::Json> all(std::string_view select, const Args& args, std::string_view lock = {});
     // Rows changed by a statement that ends in RETURNING, or none.
     bool changed(std::string_view statement, const Args& args);

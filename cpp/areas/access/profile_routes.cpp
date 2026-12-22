@@ -1,6 +1,7 @@
 // /api/profile (modules/profile/routes.ts). Profiles live in Cernere; the roles a person holds in a group live here.
 #include <set>
 #include "actio/access/cernere.hpp"
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "portus/util.hpp"
@@ -29,7 +30,7 @@ Json readRoles(HttpCall& call, std::string_view condition, std::vector<portus::D
     const auto sql = "SELECT id, user_id, group_id, role_name FROM user_project_roles WHERE " + std::string(condition)
         + " ORDER BY created_at, ctid";
     auto roles = Json::array();
-    for (const auto& row : call.db().query({sql, std::move(params), portus::db_max_rows}, call.deadline)) {
+    for (const auto& row : readAllRows(call.db(), call.deadline, sql, std::move(params), shortRows)) {
         auto role = Json::object({{"id", row.at(0).value()}});
         if (withUser) role.set("userId", row.at(1).value());
         role.set("groupId", row.at(2).value());

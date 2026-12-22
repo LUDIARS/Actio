@@ -1,5 +1,6 @@
 #include "external_reminders.hpp"
 #include <string>
+#include "all_rows.hpp"
 #include "external_rows.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:b6da9982 */
 #include "../../contracts/external_reminder_list_contract.hpp" /* augur-inject:contract-predicate:e9f65b91 */
@@ -15,7 +16,6 @@ portus::Json listReminders(portus::DbConnection& connection, portus::DbDeadline 
         FROM reminders WHERE user_id = $1)sql";
     // remind_at is ISO 8601 text, so the text order is the time order Node relies on.
     sql += pendingOnly ? " AND status = 'pending' ORDER BY remind_at, id" : " ORDER BY remind_at DESC, id";
-    return portus::Json::object({{"reminders", parseRows(connection.query({sql, {user}, portus::db_max_rows},
-                                                                           deadline))}});
+    return portus::Json::object({{"reminders", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }, connection, deadline, user, pendingOnly); /* augur-inject:contract-end:4d80ff4f */ }
 }

@@ -1,5 +1,5 @@
 #include "backlog_rows.hpp"
-#include <algorithm>
+#include "all_rows.hpp"
 #include "backlog_fingerprint.hpp"
 #include "db_time.hpp"
 
@@ -23,9 +23,6 @@ constexpr std::string_view backlogRows = R"sql(
     FROM tasks t LEFT JOIN backlog_placements p ON p.task_id = t.id
     WHERE t.team_id = $1 AND t.lane = 'backlog'
 )sql";
-constexpr std::string_view orderByBacklog = " ORDER BY COALESCE(p.position, 0), t.created_at, t.id";
-// Each query returns one JSON field per row. Bound both the row count and potential bytes.
-constexpr auto batchSize = std::min(portus::db_max_rows, portus::db_max_result_bytes / portus::db_max_value_bytes);
 
 Json backlogTask(Json row) {
     // PostgreSQL emits non-finite float8 values as JSON strings. Node's Number parser
@@ -39,45 +36,21 @@ Json backlogTask(Json row) {
     return row;
 }
 
-Json projected(Json document, Json (*project)(Json)) {
-    if (!project) return document;
-    return project(std::move(document));
+Json backlogTasks(const std::vector<portus::DbRow>& rows) {
+    auto tasks = Json::array();
+    for (const auto& row : rows) tasks.push_back(backlogTask(Json::parse(row.at(0).value())));
+    return tasks;
 }
-}
-
-Json readPlanningRows(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                      const std::string& pagedSql, Json (*project)(Json)) {
-    auto rows = Json::array();
-    const auto limit = std::to_string(batchSize);
-    std::size_t offset = 0;
-    while (true) {
-        const auto from = std::to_string(offset);
-        const auto page = connection.query({pagedSql, {team, limit, from}, batchSize}, deadline);
-        for (const auto& row : page)
-            rows.push_back(projected(Json::parse(row.at(0).value()), project));
-        if (page.size() < batchSize) return rows;
-        offset += page.size();
-    }
 }
 
 Json listBacklogRows(DbConnection& connection, DbDeadline deadline, std::string_view team) {
-    const auto sql = std::string(backlogRows) + std::string(orderByBacklog) + " LIMIT $2 OFFSET $3";
-    return readPlanningRows(connection, deadline, team, sql, backlogTask);
+    return backlogTasks(readAllRows(connection, deadline,
+        std::string(backlogRows) + " ORDER BY COALESCE(p.position, 0), t.created_at, t.id", {team}));
 }
 
 Json lockBacklogRows(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& ids) {
-    const auto sql = std::string(backlogRows) +
-        " AND t.id IN (SELECT jsonb_array_elements_text($2::jsonb)) ORDER BY t.id FOR UPDATE OF t";
-    auto tasks = Json::array();
-    const auto& items = ids.items();
-    for (std::size_t start = 0; start < items.size(); start += batchSize) {
-        const auto size = std::min(batchSize, items.size() - start);
-        auto selection = Json::array();
-        for (std::size_t offset = 0; offset < size; ++offset) selection.push_back(items[start + offset]);
-        const auto selected = selection.dump();
-        const auto rows = connection.query({sql, {team, selected}, size}, deadline);
-        for (const auto& row : rows) tasks.push_back(backlogTask(Json::parse(row.at(0).value())));
-    }
-    return tasks;
+    const auto selected = ids.dump();
+    return backlogTasks(readAllRows(connection, deadline, std::string(backlogRows)
+        + " AND t.id IN (SELECT jsonb_array_elements_text($2::jsonb)) ORDER BY t.id FOR UPDATE OF t", {team, selected}));
 }
 }

@@ -25,7 +25,7 @@ Json listPreferences(Session db, std::string_view user, bool withId) {
         'quietHoursStart', quiet_hours_start, 'quietHoursEnd', quiet_hours_end)
         FROM notification_preferences WHERE user_id = $1 ORDER BY channel, id)sql";
     auto preferences = Json::array();
-    for (const auto& row : db.query(sql, {user}, portus::db_max_rows))
+    for (const auto& row : db.all(sql, {user}))
         preferences.push_back(Json::parse(row.at(0).value()));
     return preferences;
 }

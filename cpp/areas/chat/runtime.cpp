@@ -46,9 +46,9 @@ RuntimeHooks runtimeHooks(Services& services) {
     hooks.phases.candidates = [&services](const std::string& team) {
         return Records(services).transaction("scan", [&](Tx& tx) {
             std::vector<std::string> result;
-            for (const auto& row : tx.query("SELECT id FROM sprints WHERE status <> 'closed' AND team_id=$1 AND NOT EXISTS "
+            for (const auto& row : tx.queryAll("SELECT id FROM sprints WHERE status <> 'closed' AND team_id=$1 AND NOT EXISTS "
                     "(SELECT 1 FROM autonomous_sprint_runs r WHERE r.team_id=sprints.team_id AND r.sprint_id=sprints.id) "
-                    "ORDER BY id", {team}, portus::db_max_rows)) result.push_back(row.at(0).value());
+                    "ORDER BY id", {team})) result.push_back(row.at(0).value());
             return result;
         });
     };

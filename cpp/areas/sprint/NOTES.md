@@ -25,7 +25,7 @@
 ## 共通の読み書き (`store/gate.hpp`)
 
 - `transact` は Node の `GateDatabase.transaction` と同じ順でロックを取る (`lockPlanScopes`)。
-- 1 クエリ 1,024 行の上限があるので、`Gate::all` は 1,000 行ずつ読む。並び順が行を一意に決める SQL だけを渡す。
+- `Gate::all` は件数の上限なしに読む (`src/db/all_rows.hpp`)。渡す SQL に `LIMIT` は付けない。
 
 ## 照合
 

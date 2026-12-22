@@ -20,6 +20,8 @@ public:
 
     // Text with an embedded NUL is refused, because the driver would cut it off there.
     std::vector<portus::DbRow> query(std::string_view sql, std::vector<portus::DbText> params, std::size_t maxRows = 1);
+    // Every row of a SELECT without a LIMIT.
+    std::vector<portus::DbRow> queryAll(std::string_view sql, std::vector<portus::DbText> params);
     void run(std::string_view sql, std::vector<portus::DbText> params) { query(sql, std::move(params), 0); }
 
     // Null when the row does not exist.

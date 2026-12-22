@@ -2,6 +2,7 @@
 #include <tuple>
 #include "backlog_rows.hpp"
 #include "backlog_suggestions.hpp"
+#include "json_query.hpp"
 #include "sprint_impact.hpp"
 #include "sprint_projection.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -13,12 +14,12 @@ std::string readPlanning(portus::DbConnection& connection, portus::DbDeadline de
         connection.query({"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY", {}, 0}, deadline);
         return std::tuple{
             listBacklogRows(connection, deadline, team),
-            readPlanningRows(connection, deadline, team, R"sql(
+            queryJsonRows(connection, deadline, R"sql(
                 SELECT json_build_object('id', id, 'name', name, 'reason', reason) FROM backlog_groups
-                WHERE team_id = $1 ORDER BY created_at, id LIMIT $2 OFFSET $3
-                )sql"),
-            readPlanningRows(connection, deadline, team, "SELECT " + std::string(sprintDocument)
-                + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id LIMIT $2 OFFSET $3")};
+                WHERE team_id = $1 ORDER BY created_at, id
+                )sql", {team}),
+            queryJsonRows(connection, deadline, "SELECT " + std::string(sprintDocument)
+                + " FROM sprints WHERE team_id = $1 ORDER BY starts_on, id", {team})};
     });
     auto withImpact = portus::Json::array();
     for (const auto& sprint : sprints.items()) {

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include "actio/local_owner.hpp"
+#include "all_rows.hpp"
 #include "group_events.hpp"
 #include "group_schedule.hpp"
 #include "protocol.hpp"
@@ -60,8 +61,8 @@ GroupCommandResult applyCommand(DbConnection& connection, DbDeadline deadline, s
 }
 
 std::vector<std::string> readMemberIds(DbConnection& connection, DbDeadline deadline, std::string_view group) {
-    auto rows = connection.query({"SELECT DISTINCT user_id FROM group_members WHERE group_id = $1",
-                                  {group}, portus::db_max_rows}, deadline);
+    auto rows = readAllRows(connection, deadline, "SELECT DISTINCT user_id FROM group_members WHERE group_id = $1",
+                            {group}, shortRows);
     std::vector<std::string> members;
     members.reserve(rows.size());
     for (auto& row : rows) members.push_back(std::move(row.at(0).value()));

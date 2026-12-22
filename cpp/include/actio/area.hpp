@@ -33,6 +33,13 @@ struct Principal {
 };
 
 // A rejection with a complete JSON body. Use WriteError (write_input.hpp) for a plain {"error": message}.
+// Too many HTTP requests already wait for other services, so this one was not sent. It says nothing about the service:
+// never record it as the service's failure. The caller gets 503 when the route answers with an error.
+class OutboundBusy : public portus::FetchError {
+public:
+    OutboundBusy() : FetchError("too many requests are waiting for other services") {}
+};
+
 class HttpReject : public std::runtime_error {
 public:
     HttpReject(int status, portus::Json body)

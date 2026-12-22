@@ -1,6 +1,7 @@
 #include "external_calendar.hpp"
 #include <string>
 #include <vector>
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "external_input.hpp"
 #include "external_rows.hpp"
@@ -52,7 +53,7 @@ Json listCalendarEvents(DbConnection& connection, DbDeadline deadline, std::stri
     // Node leaves the order to the database; created_at then id keeps pages stable.
     const auto sql = "SELECT " + std::string(listedJson)
         + " FROM personal_events WHERE user_id = $1 ORDER BY created_at, id";
-    return Json::object({{"events", parseRows(connection.query({sql, {user}, portus::db_max_rows}, deadline))}});
+    return Json::object({{"events", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }, connection, deadline, user); /* augur-inject:contract-end:575170e0 */ }
 
 Json readCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view event) {

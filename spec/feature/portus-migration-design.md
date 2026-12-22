@@ -2,7 +2,7 @@
 
 要件 ID `AT-PORTUS-BACKEND` の続き。[C++ 移行仕様](portus-backend.md) の段階 5 の残りを、Portus (C++23) の上で 8 つの area に分けて移した。この文書は、いまの構成、決めたこと、残っている作業をまとめる。
 
-書いてある状態は 2026-12-23 01:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177 と、閉鎖テストの直しまで)、Portus `57c5a18`、Lorica `6a7af5d`。
+書いてある状態は 2026-12-23 04:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177 と、閉鎖テストの直しまで)、Portus `57c5a18`、Lorica `6a7af5d`。
 
 書いていないことは決めていない。確かめていないことは「未確認」と書く。
 
@@ -24,9 +24,9 @@
 
 | 項目 | 結果 |
 |---|---|
-| CTest (Linux) | 57 件すべて合格。判定の部品 (9 章) が無いビルドでは 53 件すべて合格 |
-| Node 版との照合 (7.2) | 42 組 1,446 要求で差 0。UTC と日本時間で 2 回ずつ流した。決めた違いは 54 step (7.3) |
-| Node と C++ の入れ替え (7.2) | 同じ DB のまま、途中で Node → C++、C++ → Node に入れ替える。42 組すべて差 0 |
+| CTest (Linux) | 58 件すべて合格。判定の部品 (9 章) が無いビルドでは 54 件すべて合格 |
+| Node 版との照合 (7.2) | 43 組 1,491 要求で差 0。UTC と日本時間で流した。決めた違いは 54 step (7.3) |
+| Node と C++ の入れ替え (7.2) | 同じ DB のまま、途中で Node → C++、C++ → Node に入れ替える。43 組すべて差 0 |
 | HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
 | 定期処理 | 7 本すべて移行済み (3.3) |
@@ -419,7 +419,8 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 
 ### 4.9 DB のロックとトランザクション
 
-- 書き込みは `portus::run_postgres_transaction`。接続は `call.db()` (1 回の要求で 1 本)。接続上限 10、文の上限 7 秒、1 クエリ 1,024 行・16 MiB。これを超える読み取りはカーソルで分けて読む。
+- 書き込みは `portus::run_postgres_transaction`。接続は `call.db()` (1 回の要求で 1 本)。接続上限 10、文の上限 7 秒、1 クエリ 1,024 行・16 MiB・1 項目 1 MiB。
+- 件数の決まっていない SELECT は、必ず `readAllRows` (`src/db/all_rows.hpp`) で読む。短い一覧は 1 回の問い合わせで返し、長い一覧はカーソルで続きを読む。並べ替えは 1 回で済み、途中で行が増減しても 1 時点の結果になる。各 area の薄い包み (`Gate::all`、`Sql::rows`、`Tx::queryAll`、`Session::all`、`queryJsonRows`) も中はこれ。`max_rows` を大きく書いて済ませない。
 - 計画・ゲート・チャット・委託・取り込みは、Node の `GateDatabase.transaction` と同じ順でロックを取る。
   1. `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`。キーは `actio-planning:<teamId>`。複数チームなら重複を除いて昇順。チームでない固定キー (`scan`、`outbox`、`events`、`autonomous-sprint-scan`、`chat-catalog`、`chat-runtime`) も同じ形で `actio-planning:` を前に付ける。
   2. `lockTasks` が false でなければ `LOCK TABLE tasks IN SHARE ROW EXCLUSIVE MODE`。
@@ -500,6 +501,7 @@ area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) 
 - 実行: `node scripts/cpp-parity/run.mjs [suite] [-v]`。使い捨ての PostgreSQL に同じ初期状態を 2 つ作り、Node 版と C++ に同じ要求を送って、応答・行・外部への要求・WebSocket の通知を比べる。`-v` で Node 版の応答も出るので、両方が同じ誤りを返しているだけでないかを見る。
 - 入れ替え: `node scripts/cpp-parity/run.mjs --handover`。各 suite の半分で backend を止め、同じ DB でもう片方を起動して続ける。Node → C++ (切り替え) と C++ → Node (切り戻し) の両方を、Node を途中で起動し直した結果と比べる。片方が書いた行を、もう片方が読めて直せることを確かめる。
 - 本番の DB に流す SQL (8.2) は、照合のたびに照合用の DB で使う。スキーマと合わなくなると照合が止まる。`--write-schema` で作り直す。
+- 量: `volume` の suite は、使い続けると増える表を 1,100 行以上にして、一覧・計画・書き込み・WebSocket を比べる。
 - 経路の網羅: `node scripts/cpp-parity/routes.mjs --missing`。
 - suite は `cpp/parity/<area>*.mjs`。判定の部品を使う経路の suite は submodule 側の `cpp/parity` に置き、道具は両方を読む。書き方は `cpp/parity/README.md`。
 - UUID は出た順の番号に、実行中の時刻は `<now>` に置き換わる。毎回変わる値は `volatile` で有無だけの比較にする。
@@ -542,6 +544,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 | 04 | GitHub・Notion が別のホストへ転送すると、従わずに失敗にする。同じホストの中の転送は従う |
 | 04 | プロジェクトの削除は終わるまでロックを持つ。重なった同期・削除は 409、消えたあとは 404 |
 | 04 | LLM マージ中に利用者が接続を切っても、最後まで続ける |
+| 土台 | 外部を待つ要求が上限 (合わせて 48 件、1 つのサービスに 32 件) を超えると 503。Node に上限は無い |
 | 06 | Praeforma の応答は 16 MiB、入れ子 512 段まで。超えると 502 |
 | 07 | 遮断照会は応答の本文を最後まで読む。5 秒以内に終わらなければ「確認不能」 |
 | 07 | Concordia が別の宛先へ転送すると、従わずに失敗にする |
@@ -611,7 +614,7 @@ DB。
 1. `platform::installSettings` で設定の全層を組み立てる (4.5)。
 2. area を名前順に登録する。CMake が `cpp/areas/*/register.cpp` を見つけて組み込む。
 3. 登録のあとに `DATABASE_URL` を読んで DB のプールを開く。
-4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 64 本。ほかのサービスを待つ要求は同時に 48 件までで、超えた分は「届かない」として答える (`limitOutbound`)。残りのスレッドが空くので、遅いサービスが 1 つあっても、ほかの要求はすぐ返る。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
+4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 64 本。ほかのサービスを待つ要求は、合わせて 48 件、1 つのサービスに 32 件まで (`limitOutbound`)。超えた分は送らずに 503 で混雑を知らせ (`OutboundBusy`)、そのサービスの失敗としては記録しない。残りのスレッドが空くので、遅いサービスが 1 つあっても、ほかの要求はすぐ返る。読み取りを待つ画面が閉じられたら、0.2 秒以内に待ちをやめて枠を空ける。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
 5. 停止の合図で `Services::stop` を呼ぶ。外部への要求を打ち切り、定期処理を新しく始めない。HTTP は新しい接続を受けず、処理中の要求に応答を返し終えてから閉じる (上限 5 秒)。サーバーと定期処理が止まったあと、`Services::finish` が応答後の仕事を待つ。
 
 判定の部品 (lib/terpsichore)。

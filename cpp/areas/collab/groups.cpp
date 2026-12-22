@@ -161,10 +161,9 @@ const Json& requireModules(const Json& input) {
 }
 
 std::vector<std::string> otherMembers(Session db, std::string_view group, std::string_view actor) {
-    const auto members = oneDocument(db.query(
-        "SELECT COALESCE(json_agg(user_id), '[]') FROM group_members WHERE group_id = $1", {group}));
     std::vector<std::string> ids;
-    for (const auto& member : members.items()) ids.push_back(member.as_string());
+    for (const auto& row : db.all("SELECT user_id FROM group_members WHERE group_id = $1", {group}, shortRows))
+        ids.push_back(row.at(0).value());
     return groupPushRecipients(ids, actor);
 }
 }

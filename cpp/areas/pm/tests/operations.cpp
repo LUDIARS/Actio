@@ -24,15 +24,12 @@ struct FixturePool final : portus::DbPool {
 
     private:
         FixturePool& pool_;
-        bool projects_ = false;
         void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
             const auto row = [&](std::string_view id) {
                 result.append({id, "計画", "github", R"({"owner":"o","repo":"r","token":"plain-fixture"})", "15", std::nullopt, std::nullopt,
                                R"({"dailyCheckTime":"23:59"})", id == "q" ? "other" : "actio-local"});
             };
-            if (query.sql.starts_with("DECLARE")) projects_ = query.sql.contains("FROM pm_projects");
-            else if (query.sql.starts_with("FETCH")) { if (projects_) row("p"); }
-            else if (query.sql.starts_with("DELETE FROM pm_projects")) {
+            if (query.sql.starts_with("DELETE FROM pm_projects")) {
                 const std::lock_guard lock(pool_.mutex);
                 pool_.deletes.emplace_back(*query.params.at(0));
             } else if (query.sql.contains("INSERT INTO pm_projects")) {
@@ -40,6 +37,7 @@ struct FixturePool final : portus::DbPool {
             } else if (query.sql.contains("'hasToken'")) {
                 result.append({R"({"id":"new","name":"計画","source":"github","sourceConfig":{"hasToken":true}})"});
             } else if (query.sql.contains("FROM pm_projects")) {
+                if (query.params.empty()) return row("p");
                 const auto id = query.params.at(0).value();
                 const std::lock_guard lock(pool_.mutex);
                 if (id != "missing" && std::ranges::find(pool_.deletes, id) == pool_.deletes.end()) row(id);

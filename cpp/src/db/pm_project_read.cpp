@@ -1,4 +1,5 @@
 #include "pm_project_read.hpp"
+#include "all_rows.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:42c27e76 */
 #include "../../contracts/pm_projects.hpp" /* augur-inject:contract-predicate:c7e54901 */
 
@@ -20,7 +21,7 @@ constexpr std::string_view projectSelect = R"sql(
 }
 
 portus::Json listPmProjects(portus::DbConnection& connection, portus::DbDeadline deadline) { return ::augur::invoke_observed(::augur::ContractSpec{"C-39", "187ae1da", "src/db/pm_project_read.cpp:20"}, actio::contracts::pm_projects, [&]() -> portus::Json { /* augur-inject:contract-wrap:187ae1da */
-    const auto rows = connection.query({projectSelect, {}, portus::db_max_rows}, deadline);
+    const auto rows = readAllRows(connection, deadline, projectSelect, {});
     auto projects = portus::Json::array();
     for (const auto& row : rows) projects.push_back(portus::Json::parse(row.at(0).value()));
     return portus::Json::object({{"projects", std::move(projects)}});

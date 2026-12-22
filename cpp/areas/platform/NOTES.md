@@ -49,7 +49,7 @@ Node の動作のうち、写したもの。
 | 同 `redis_status` | Redis の状態 | 常に `not_configured` | 設計書 N10 |
 | `/api/setup/*` の 429 | request id・CORS・セキュリティヘッダー・ログの外 | 内側 | 境界を通った要求だけを数えるため、ハンドラの前で数える。preflight は数えない |
 | `/api/settings` と `/api/user-prefs` の PUT | 1 件ずつ保存 | 1 つのトランザクション | 途中で失敗したときに一部だけ残らない |
-| `/api/settings/export` | 全行を一度に読む | カーソルで 256 行ずつ | 1 クエリ 1,024 行の上限。期限は 60 秒。大きな DB での時間は確かめていない |
+| `/api/settings/export` | 全行を一度に読む | カーソルで 16 行ずつ | 1 クエリ 1,024 行の上限。期限は 60 秒。大きな DB での時間は確かめていない |
 | DB 閲覧と export の `detail` | drizzle の文 | Portus の文 | `limit`・`offset` の誤りだけは同じ文にした |
 | モジュールの切り替えに `null`・文字列でない `scopeId` | `null` は 500、数値は文字列として保存 | 400 | 設計書 7.3 の Z2 |
 | `install-package` の失敗の文 | Node の読み込みエラー | 読み込めないことを示す文 | 設計書 N3。status は同じ 500 |

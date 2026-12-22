@@ -80,7 +80,7 @@ struct PlanningPool final : portus::DbPool {
             require(query.sql.contains("t.team_id = $1 AND t.lane = 'backlog'"), "unscoped backlog");
             const auto selected = readOnly_ ? Json() : Json::parse(query.params.at(1).value());
             if (readOnly_) {
-                require(query.sql.contains("ORDER BY COALESCE(p.position, 0), t.created_at, t.id LIMIT $2 OFFSET $3"),
+                require(query.sql.contains("ORDER BY COALESCE(p.position, 0), t.created_at, t.id LIMIT "),
                     "wrong backlog ordering");
             } else {
                 require(tableLock_ && query.sql.contains("FOR UPDATE OF t"), "snapshots read without task lock");

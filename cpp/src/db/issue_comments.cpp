@@ -32,14 +32,14 @@ Json commentMutation(const std::vector<portus::DbRow>& rows) {
 
 Json readIssueComments(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "9100ab06", "src/db/issue_comments.cpp:29"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:9100ab06 */
     requireIssueTarget(connection, deadline, target);
-    return Json::object({{"comments", queryJsonRows(connection, deadline, {R"sql(
+    return Json::object({{"comments", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
             'id', id, 'targetType', target_type, 'targetId', target_id, 'authorId', author_id,
             'body', body, 'replyTo', reply_to,
             'createdAt', to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
             'updatedAt', to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         FROM comments WHERE target_type = $1 AND target_id = $2 ORDER BY created_at
-        )sql", {target.type, target.id}, portus::db_max_rows})}});
+        )sql", {target.type, target.id})}});
 }, connection, deadline, target); /* augur-inject:contract-end:9100ab06 */ }
 
 Json issueCommentCreated(std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "82de6ff1", "src/db/issue_comments.cpp:44"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:82de6ff1 */

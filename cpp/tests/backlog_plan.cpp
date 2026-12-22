@@ -48,8 +48,8 @@ struct FixturePool final : portus::DbPool {
                 if (query.params.at(0) == "team" && query.params.at(1) == "s1") result.append({"1"});
                 return;
             }
-            require(query.sql.contains("ORDER BY created_at, event_order")
-                && query.max_rows == portus::db_max_rows, "history must keep the audit order within the row cap");
+            require(query.sql.contains("ORDER BY created_at, event_order") && query.sql.contains(" LIMIT "),
+                "history must keep the audit order");
             if (query.params.at(0) != "s1") return;
             result.append({"create", "actio-local", "初期計画", "{}", R"({"id":"s1"})", "2026-11-01T00:00:00.000Z"});
             result.append({"extend", "actio-local", "延長", R"({"id":"s1"})", R"({"sprint":{"id":"s1"}})",

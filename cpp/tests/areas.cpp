@@ -168,38 +168,63 @@ void checkServices() {
     require(done && !services->defer("late", std::chrono::seconds(1), [](actio::Call&) {}), "deferred work was cut off or taken after the end");
 }
 
-// Two handlers wait for a service that does not answer. The third is told so at once, and a handler that needs no other
-// service is not affected.
+// Handlers wait for services that do not answer. One past a limit is told so at once, whatever its route answers for a
+// failed service, and a handler whose caller hangs up stops waiting.
 void checkOutboundLimit() {
     auto services = actio::makeServices(true, {});
-    std::promise<void> release;
-    const auto released = release.get_future().share();
+    std::atomic<bool> released{false};
     std::atomic<int> asked{0};
-    services->fetch = [&](const std::string&, const portus::FetchRequest&) {
+    services->fetch = [&](const std::string&, const portus::FetchRequest& request) {
         ++asked;
-        released.wait();
+        while (!released) {
+            if (request.cancel && *request.cancel) throw portus::FetchCancelled();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
         return portus::FetchResponse{200, {}, {}};
     };
     auto app = actio::assembleApp("test", services, {}, {});
-    actio::limitOutbound(app, 2);
-    const auto handler = [&] {
+    const auto sweep = actio::limitOutbound(app, 3, 2);
+    using Caller = std::shared_ptr<std::atomic<bool>>;
+    const auto send = [&](const char* method, const char* url, Caller caller = std::make_shared<std::atomic<bool>>(false)) {
         portus::RequestContext request;
+        request.method = method;
+        request.disconnected = caller;
+        portus::FetchRequest outgoing;
+        outgoing.method = method;
         return app.options.middlewares.front()(request, [&]() -> portus::Reply {
             try {
-                return portus::text("", services->fetch("http://peer/", {}).status);
+                return portus::text("", services->fetch(url, outgoing).status);
+            } catch (const portus::FetchCancelled&) {
+                return portus::text("", 499);
             } catch (const portus::FetchError&) {
                 return portus::text("", 502);
             }
         }).status;
     };
-    auto first = std::async(std::launch::async, handler), second = std::async(std::launch::async, handler);
-    for (int i = 0; i < 1000 && asked < 2; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    require(asked == 2 && handler() == 502 && asked == 2, "a third handler waits as well");
+    const auto start = [&](const char* method, const char* url, Caller caller = std::make_shared<std::atomic<bool>>(false)) {
+        const int before = asked;
+        auto running = std::async(std::launch::async, send, method, url, caller);
+        for (int i = 0; i < 5000 && asked == before; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        require(asked == before + 1, "a handler below the limit was refused");
+        return running;
+    };
+    const auto first = std::make_shared<std::atomic<bool>>(false), second = std::make_shared<std::atomic<bool>>(false);
+    auto read = start("GET", "http://slow/a", first), write = start("POST", "http://slow/b", second);
+    require(send("GET", "http://slow/c") == 503 && asked == 2, "a third handler waits for the same service");
+    auto other = start("GET", "http://other/");
+    require(send("GET", "http://third/") == 503 && asked == 3, "a handler past the total waits as well");
     // A job is never refused.
-    auto job = std::async(std::launch::async, [&] { return services->fetch("http://peer/", {}).status; });
-    for (int i = 0; i < 1000 && asked < 3; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    release.set_value();
-    require(first.get() == 200 && second.get() == 200 && job.get() == 200 && handler() == 200, "waiting handlers were cut off");
+    auto job = std::async(std::launch::async, [&] { return services->fetch("http://slow/", {}).status; });
+    for (int i = 0; i < 5000 && asked < 4; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    *first = *second = true;
+    sweep();
+    require(read.get() == 499, "a read outlives its caller");
+    auto next = start("GET", "http://slow/d");
+    services->stop();
+    sweep();
+    require(other.get() == 499 && next.get() == 499, "a read outlives the process");
+    released = true;
+    require(write.get() == 200 && job.get() == 200, "a write or a job was cut off");
 }
 
 void checkCollisions() {

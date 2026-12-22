@@ -85,27 +85,12 @@ Json oneDocument(const std::vector<portus::DbRow>& rows) {
 }
 
 Json readList(Session db, const ListQuery& list) {
-    constexpr std::size_t chunk = 500;
-    const auto first = list.params.size() + 1;
     const std::string direction = list.newestFirst ? " DESC" : "";
-    const auto head = "SELECT " + list.document + ", " + list.time + "::text, " + list.id + " FROM " + list.source;
-    const auto bound = " AND (" + list.time + ", " + list.id + ") " + (list.newestFirst ? "<" : ">") + " ($"
-        + std::to_string(first) + "::timestamp, $" + std::to_string(first + 1) + ")";
-    const auto tail = " ORDER BY " + list.time + direction + ", " + list.id + direction + " LIMIT " + std::to_string(chunk);
-
+    const auto sql = "SELECT " + list.document + " FROM " + list.source + " ORDER BY " + list.time + direction + ", "
+        + list.id + direction;
     auto items = Json::array();
-    std::optional<std::pair<std::string, std::string>> after;
-    while (true) {
-        std::vector<portus::DbText> params(list.params.begin(), list.params.end());
-        if (after) {
-            params.emplace_back(after->first);
-            params.emplace_back(after->second);
-        }
-        const auto sql = head + (after ? bound : "") + tail;
-        const auto rows = db.query(sql, std::move(params), chunk);
-        for (const auto& row : rows) items.push_back(Json::parse(row.at(0).value()));
-        if (rows.size() < chunk) return items;
-        after.emplace(rows.back().at(1).value(), rows.back().at(2).value());
-    }
+    for (const auto& row : db.all(sql, {list.params.begin(), list.params.end()}))
+        items.push_back(Json::parse(row.at(0).value()));
+    return items;
 }
 }

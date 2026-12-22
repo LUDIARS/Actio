@@ -1,6 +1,7 @@
 #include "actio/access/guards.hpp"
 #include "actio/access/task_view.hpp"
 #include <algorithm>
+#include "all_rows.hpp"
 #include "api_client_auth.hpp"
 #include "team_role.hpp"
 
@@ -49,8 +50,8 @@ bool humanLogin(const Call& call) {
 TaskViewer resolveTaskViewer(Call& call) {
     TaskViewer viewer{localOwnerOrAdmin(call), call.principal.id, {}};
     if (viewer.unrestricted) return viewer;
-    const auto rows = call.db().query({"SELECT team_id FROM team_members WHERE user_id = $1", {viewer.userId},
-                                       portus::db_max_rows}, call.deadline);
+    const auto rows = readAllRows(call.db(), call.deadline, "SELECT team_id FROM team_members WHERE user_id = $1",
+                                  {viewer.userId}, shortRows);
     for (const auto& row : rows) viewer.teamIds.push_back(row.at(0).value());
     return viewer;
 }

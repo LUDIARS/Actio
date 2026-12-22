@@ -42,8 +42,8 @@ Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const IssueTa
     const auto outgoing = std::string(linkProjection) + " WHERE from_type = $1 AND from_id = $2";
     const auto incoming = std::string(linkProjection) + " WHERE to_type = $1 AND to_id = $2";
     return Json::object({
-        {"outgoing", queryJsonRows(connection, deadline, {outgoing, {target.type, target.id}, portus::db_max_rows})},
-        {"incoming", queryJsonRows(connection, deadline, {incoming, {target.type, target.id}, portus::db_max_rows})}
+        {"outgoing", queryJsonRows(connection, deadline, outgoing, {target.type, target.id})},
+        {"incoming", queryJsonRows(connection, deadline, incoming, {target.type, target.id})}
     });
 }, connection, deadline, target); /* augur-inject:contract-end:b461a8d2 */ }
 

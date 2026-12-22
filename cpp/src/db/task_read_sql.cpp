@@ -1,5 +1,6 @@
 #include "task_read_sql.hpp"
 #include <cstdint>
+#include "all_rows.hpp"
 
 namespace actio {
 namespace {
@@ -26,15 +27,23 @@ std::string TaskReadSql::bind(std::optional<std::string> value) {
     return "$" + std::to_string(values.size());
 }
 
-std::vector<portus::DbRow> TaskReadSql::query(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                           std::size_t limit) const {
+std::vector<portus::DbText> TaskReadSql::bound() const {
     std::vector<portus::DbText> refs;
     refs.reserve(values.size());
     for (const auto& value : values) {
         if (value) refs.emplace_back(std::string_view(*value));
         else refs.emplace_back(std::nullopt);
     }
-    return connection.query({text, std::move(refs), limit}, deadline);
+    return refs;
+}
+
+std::vector<portus::DbRow> TaskReadSql::query(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                           std::size_t limit) const {
+    return connection.query({text, bound(), limit}, deadline);
+}
+
+std::vector<portus::DbRow> TaskReadSql::queryAll(portus::DbConnection& connection, portus::DbDeadline deadline) const {
+    return readAllRows(connection, deadline, text, bound());
 }
 
 void addTaskFilters(TaskReadSql& sql, const TaskListQuery& input) {

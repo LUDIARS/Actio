@@ -1,6 +1,7 @@
 #include "external_schedules.hpp"
 #include <string>
 #include <vector>
+#include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "external_input.hpp"
 #include "external_rows.hpp"
@@ -36,7 +37,7 @@ Json inserted(const std::vector<portus::DbRow>& rows) { return Json::parse(rows.
 
 Json listPlans(DbConnection& connection, DbDeadline deadline, std::string_view user) {
     const auto sql = "SELECT " + std::string(planJson) + " FROM plans WHERE user_id = $1 ORDER BY created_at, id";
-    return Json::object({{"plans", parseRows(connection.query({sql, {user}, portus::db_max_rows}, deadline))}});
+    return Json::object({{"plans", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }
 
 Json createPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-60", "f0bf8a36", "src/db/external_schedules.cpp:37"}, actio::contracts::external_plan_create, [&]() -> Json { /* augur-inject:contract-wrap:f0bf8a36 */
@@ -57,7 +58,7 @@ Json listMyPlans(DbConnection& connection, DbDeadline deadline, std::string_view
     // Node sorts special patterns first and then by priority, keeping the database order for ties.
     const auto sql = "SELECT " + std::string(myPlanJson) + R"sql( FROM my_plans WHERE user_id = $1
         ORDER BY (pattern_type = 'special') DESC, priority DESC, created_at, id)sql";
-    return Json::object({{"plans", parseRows(connection.query({sql, {user}, portus::db_max_rows}, deadline))}});
+    return Json::object({{"plans", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }, connection, deadline, user); /* augur-inject:contract-end:ee17cd84 */ }
 
 Json createMyPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-63", "ed9b241e", "src/db/external_schedules.cpp:58"}, actio::contracts::external_myplan_create, [&]() -> Json { /* augur-inject:contract-wrap:ed9b241e */
