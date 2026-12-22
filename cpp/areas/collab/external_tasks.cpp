@@ -1,7 +1,6 @@
 #include "external_tasks.hpp"
-#include <cmath>
+#include "js_date.hpp"
 #include "portus/id.hpp"
-#include "portus/util.hpp"
 #include "support.hpp"
 #include "task_projection.hpp"
 #include "task_write_lock.hpp"
@@ -30,20 +29,11 @@ std::string normalizeStatus(const Json& requested) {
     throw WriteError("status must be one of open, in_progress, blocked, done, cancelled");
 }
 
-// Node's `new Date(value)`: ISO 8601 text or epoch milliseconds, as UTC text for the timestamp column.
-std::string parseDeadline(Session db, const Json& value) {
-    if (value.is_number()) {
-        const auto at = std::trunc(value.as_number());
-        if (at < 0 || at > 253402300799999.0) throw WriteError("Invalid deadline");
-        return portus::iso_time(static_cast<std::int64_t>(at));
-    }
-    if (!validString(value) || value.as_string().size() > 128) throw WriteError("Invalid deadline");
-    const auto rows = db.query(R"sql(
-        SELECT CASE WHEN $1 ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9].*)?$' AND pg_input_is_valid($1, 'timestamptz')
-            THEN to_char($1::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END)sql",
-        {value.as_string()});
-    if (rows.empty() || !rows.front().at(0)) throw WriteError("Invalid deadline");
-    return *rows.front().at(0);
+// The deadline as UTC text for the timestamp column.
+std::string parseDeadline(const Json& value) {
+    const auto at = jsDate(value);
+    if (!at) throw WriteError("Invalid deadline");
+    return jsIsoString(*at);
 }
 }
 
@@ -67,7 +57,7 @@ Json createProjectTask(Session db, const Json& input) {
     const auto& priority = input.at("priority");
     if (truthy(priority) && !validPriority(priority)) refusePriority();
     std::optional<std::string> due;
-    if (truthy(input.at("deadline"))) due = parseDeadline(db, input.at("deadline"));
+    if (truthy(input.at("deadline"))) due = parseDeadline(input.at("deadline"));
 
     // Node keeps an empty priority: only null and missing fall back to medium.
     const std::vector<std::optional<std::string>> values{

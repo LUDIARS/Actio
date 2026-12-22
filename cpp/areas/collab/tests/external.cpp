@@ -91,9 +91,6 @@ void checkTasks() {
             result.append({row});
         } else if (query.sql.starts_with("SELECT user_id, title FROM notifications")) {
             if (p.at(0) != "missing") result.append({p.at(0) == "mine" ? "owner" : "other", "T"});
-        } else if (query.sql.contains("pg_input_is_valid")) {
-            if (p.at(0) == "2027-01-08") result.append({"2027-01-08T00:00:00.000Z"});
-            else result.append({std::nullopt});
         } else if (query.sql.contains("FROM tasks WHERE id = $1 AND project_id <> ''")) {
             if (p.at(0) == "t") result.append({R"({"id":"t","status":"open"})"});
         } else if (query.sql.starts_with("INSERT INTO tasks") || query.sql.starts_with("UPDATE tasks")) {
@@ -122,6 +119,8 @@ void checkTasks() {
         "task defaults differ");
     expect("POST", "", R"({"projectId":"p","title":"A","ownerId":"o","deadline":0})", 201, "task");
     require(!written.at(6), "a zero deadline is no deadline");
+    expect("POST", "", R"({"projectId":"p","title":"A","ownerId":"o","deadline":1799366400123})", 201, "task");
+    require(written.at(6) == "2027-01-08T00:00:00.123Z", "a numeric deadline is epoch milliseconds");
     expect("PUT", "/private", "{", 404, "Task not found");
     expect("PUT", "/t", "{", 400, "invalid_json");
     expect("PUT", "/t", R"({"status":"x","priority":"x"})", 400, "status must be");
