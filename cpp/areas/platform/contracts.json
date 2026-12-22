@@ -1,0 +1,29 @@
+[
+  {
+    "id": "C-120",
+    "criterion": "C-120 failureReply(failure, production): 捕まえなかった失敗は 400〜599 の JSON になり、production の 500 は失敗の中身を含まない",
+    "symbol": "failureReply",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/failure_reply_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-121",
+    "criterion": "C-121 preflightReply(policy, request): preflight は本文の無い 204 で、許可する origin は要求が名乗った値か * だけを返す",
+    "symbol": "preflightReply",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/preflight_reply_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-122",
+    "criterion": "C-122 parseActingFor(value): 操作ログに入る申告は discord: か slack: と英数字・_・- の 1〜64 文字だけ",
+    "symbol": "parseActingFor",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/parse_acting_for_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]
