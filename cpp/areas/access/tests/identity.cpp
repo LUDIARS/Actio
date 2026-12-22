@@ -128,12 +128,13 @@ void checkPublicMode() {
 }
 
 void checkTunnel(bool login) {
+    // Before the fixture: its deferred audit may still ask for the keys while the fixture is torn down.
+    const Team team;
     AppFixture fixture;
     fixture.settings = tunnel;
     fixture.settings["JWT_SECRET"] = vectors::hmacKey();
     fixture.settings["CERNERE_URL"] = "http://cernere.test";
     if (login) fixture.settings["ACTIO_TUNNEL_AUTH"] = "cernere";
-    const Team team;
     fixture.respond = [&](const std::string& url) {
         require(url == "https://team.cloudflareaccess.com/cdn-cgi/access/certs", "asked somebody else for the keys");
         portus::FetchResponse response;
