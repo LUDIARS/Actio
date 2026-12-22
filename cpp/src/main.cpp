@@ -71,6 +71,8 @@ int main() try {
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
     // A handler that waits for another service holds its thread for seconds; Node has no such limit.
     app.options.worker_threads = 16;
+    // As in Node: a caller that hangs up cancels the request, so nothing is granted to somebody who cannot hear it.
+    app.options.watch_client_close = true;
     portus::HttpServer server(loop, std::move(app.options));
     server.listen(port, "127.0.0.1");
     loop.run();

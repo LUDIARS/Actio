@@ -36,10 +36,17 @@ function findBinary() {
   if (!own) throw new Error("C++ 候補がありません。scripts/cpp-cloud.sh build を先に実行してください");
   return own;
 }
+// 2 つの suite が並んで起動するので、いちど渡した番号は渡さない。重なると、片方の要求がもう片方の backend に届く。
+const issued = new Set();
 const freePort = () => new Promise((done, fail) => {
   const server = createTcp();
   server.once("error", fail);
-  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => done(port)); });
+  server.listen(0, "127.0.0.1", () => {
+    const { port } = server.address();
+    const taken = issued.has(port);
+    issued.add(port);
+    server.close(() => done(taken ? freePort() : port));
+  });
 });
 
 // ── PostgreSQL ─────────────────────────────────────────────
@@ -80,7 +87,13 @@ async function start(kind, database, env) {
   const origin = `http://127.0.0.1:${port}`;
   for (let attempt = 0; attempt < 300; ++attempt) {
     if (child.exitCode !== null) break;
-    try { if ((await fetch(`${origin}/api/health/live`)).ok) return { origin, stop }; } catch { /* まだ起動していない */ }
+    try {
+      if ((await fetch(`${origin}/api/health/live`)).ok) {
+        // 番号の重なりで起動に失敗した backend の代わりに、ほかのプロセスが答えたのではないことを確かめる。
+        await new Promise(done => setTimeout(done, 50));
+        if (child.exitCode === null) return { origin, stop };
+      }
+    } catch { /* まだ起動していない */ }
     await new Promise(done => setTimeout(done, 100));
   }
   throw new Error(`${kind} が起動しません:\n${readFileSync(join(scratch, `${kind}-${database}.log`), "utf8").slice(-3000)}`);

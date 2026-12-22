@@ -210,7 +210,11 @@ std::vector<Json> loopsToRun(Call& call) {
 }
 
 void advanceLoop(Call& call, const Json& candidate) {
-    if (const auto request = runStep(call, candidate, std::nullopt))
-        runStep(call, candidate, Permit{*request, checkSprintBreaker(call)});
+    const auto request = runStep(call, candidate, std::nullopt);
+    if (!request) return;
+    const auto verdict = checkSprintBreaker(call);
+    // The process is ending: neither a start nor a warning is recorded, and the next start asks again.
+    if (call.services.stopping()) throw portus::FetchCancelled();
+    runStep(call, candidate, Permit{*request, verdict});
 }
 }
