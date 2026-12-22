@@ -3,6 +3,12 @@
 #include "portus/json.hpp"
 
 namespace actio {
+// The row as Drizzle returns it to Node, with created_at stored as UTC.
+inline constexpr std::string_view group_event_document = R"sql(json_build_object(
+    'id', id, 'groupId', group_id, 'title', title, 'description', description, 'date', date,
+    'endDate', end_date, 'allDay', all_day, 'period', period, 'duration', duration, 'eventType', event_type,
+    'createdBy', created_by, 'createdAt', to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')))sql";
+
 // Throw WriteError 403 "Not a member" unless the local owner belongs to the group, as Node's routes check.
 void requireGroupMember(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view group);
 // Throw WriteError 404 "Event not found" unless the event belongs to the group.
