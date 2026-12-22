@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "../input/read.hpp"
+#include "actio/access/guards.hpp"
 #include "portus/util.hpp"
 #include "client.hpp"
 #include "implementation.hpp"
@@ -27,11 +28,21 @@ Json readManifest(HttpCall& call, const char* unavailable) {
     return manifest;
 }
 
-portus::Reply list(HttpCall& call) {
+portus::Reply showSubjects(HttpCall& call, bool confirms) {
     const auto manifest = readManifest(call, "Pf の現行仕様を取得できません。接続設定を確認してください");
     const auto& project = manifest.at("projectId").as_string();
-    return privateJson(Json::object({{"projectId", project}, {"canConfirm", canConfirm(call)},
+    return privateJson(Json::object({{"projectId", project}, {"canConfirm", confirms},
         {"items", listImplementation(Sql(call.db(), call.deadline), {call.param("teamId"), project}, manifest.at("subjects"))}}));
+}
+
+portus::Reply list(HttpCall& call) { return showSubjects(call, canConfirm(call)); }
+
+// The same list for an API client acting for a member. The guard is open because the key, not the session, admits the
+// caller, and a session sent beside the key must not turn the answer into a person's.
+portus::Reply listForService(HttpCall& call) {
+    access::requireApiClient(call, "tasks");
+    access::requireDecidedBy(call, call.param("teamId"), false);
+    return showSubjects(call, false);
 }
 
 portus::Reply change(HttpCall& call) {
@@ -54,6 +65,7 @@ void registerImplementationRoutes(Area& area) {
     const RouteOptions options{.timeout = std::chrono::seconds(20), .maxBodyBytes = 131072};
     const std::string base = "/api/teams/{teamId}/planning/praeforma/projects/{pid}/implementation";
     area.route("GET", base, Guard::teamMember(), list, options);
+    area.route("GET", base + "/service", Guard::open(), listForService, options);
     area.route("POST", base + "/{kind}/{id}", Guard::teamLeader(), change, options);
 }
 }
