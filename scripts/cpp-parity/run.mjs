@@ -2,10 +2,12 @@
 //   node scripts/cpp-parity/run.mjs            cpp/parity/*.mjs をすべて実行
 //   node scripts/cpp-parity/run.mjs groups     名前を指定して実行
 //   node scripts/cpp-parity/run.mjs groups -v  Node 版の応答も表示
+//   ACTIO_PARITY_TZ=Asia/Tokyo node scripts/cpp-parity/run.mjs  両方の TZ を変えて流す (既定は UTC)
 // 先に scripts/cpp-cloud.sh と scripts/cpp-parity/node-ref.mjs を実行しておく。
 // DB は使い捨ての PostgreSQL を 127.0.0.1 に立て、suite ごとに同じ初期状態を 2 つ作る。本番の DB には接続しない。
 // suite の書き方は cpp/parity/README.md。
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcp } from "node:net";
@@ -22,6 +24,9 @@ const wanted = process.argv.slice(2).filter(name => name !== "-v");
 const verbose = process.argv.includes("-v");
 const scratch = mkdtempSync(join(tmpdir(), "actio-parity-"));
 const cleanups = [];
+const lockHash = createHash("sha256").update(readFileSync(join(root, "package-lock.json"))).digest("hex");
+if (!existsSync(join(nodeRef, ".lock")) || readFileSync(join(nodeRef, ".lock"), "utf8") !== lockHash)
+  throw new Error("Node 版の写しが無いか、依存の版が package-lock.json と合いません。node scripts/cpp-parity/node-ref.mjs を実行してください");
 
 function findBinary() {
   const builds = readdirSync(work).filter(name => name.startsWith("build-")).map(name => join(work, name, "actio_backend"));
@@ -60,7 +65,7 @@ function startPostgres() {
 async function start(kind, database, env) {
   const port = await freePort();
   const log = openSync(join(scratch, `${kind}-${database}.log`), "a");
-  const values = { PATH: process.env.PATH, HOME: scratch, TZ: "UTC", ACTIO_PORT: String(port), ACTIO_LOCAL_MODE: "1",
+  const values = { PATH: process.env.PATH, HOME: scratch, TZ: process.env.ACTIO_PARITY_TZ ?? "UTC", ACTIO_PORT: String(port), ACTIO_LOCAL_MODE: "1",
     DATABASE_URL: url(database), DB_DIALECT: "postgres", SECRETS_PROVIDER: "env", NODE_ENV: "development",
     FRONTEND_URL: "http://127.0.0.1:17881", ...env };
   const child = kind === "node"
@@ -223,7 +228,9 @@ async function drive(kind, suite, database) {
     if (!/order by/i.test(query)) rows.sort((a, b) => order(a) < order(b) ? -1 : 1);
     tables[query] = rows.map(normalize);
   }
-  const calls = Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, normalize(mock.calls)]));
+  // suite.calls(要求, 代役の名前) が null を返した要求は比べない。ほかの担当の定期処理が同じ宛先へ送る分を除く。
+  const compared = (name, mock) => suite.calls ? mock.calls.map(call => suite.calls(call, name)).filter(Boolean) : mock.calls;
+  const calls = Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, normalize(compared(name, mock))]));
   for (const mock of Object.values(mocks)) mock.close();
   return { results, tables, calls, pushes };
 }
@@ -241,7 +248,12 @@ async function compare({ name, suite, id }) {
   // 両方が同じ誤りを返しただけの suite に気付けるよう、-v で Node 版の応答を並べる。
   if (verbose) suite.steps.forEach((step, index) =>
     lines.push(`  ${node.results[index].status} ${label(step)}: ${JSON.stringify(node.results[index].body)?.slice(0, 160)}`));
-  suite.steps.forEach((step, index) => report(label(step), differences(node.results[index], cpp.results[index]), step.differs));
+  suite.steps.forEach((step, index) => {
+    const pair = [node.results[index], cpp.results[index]];
+    // 両方が 500 番台なら応答が同じでも照合になっていない。Node がそう答えると確かめた経路だけ fails に理由を書く。
+    const broken = !step.fails && pair.every(({ status }) => status >= 500) ? [`両方が ${pair[0].status}・${pair[1].status} を返しました: ${JSON.stringify(pair[0].body)?.slice(0, 200)}`] : [];
+    report(label(step), [...broken, ...differences(...pair)], step.differs);
+  });
   for (const query of Object.keys(node.tables)) report(`行 ${query}`, differences(node.tables[query], cpp.tables[query]));
   report("WebSocket の通知", differences(node.pushes, cpp.pushes));
   for (const mock of Object.keys(node.calls)) report(`外部への要求 ${mock}`, differences(node.calls[mock], cpp.calls[mock]));
@@ -256,8 +268,18 @@ try {
   sql("postgres", "CREATE DATABASE base;");
   await (await start("node", "base", {})).stop();
   // Node の起動時 migration が作らない表 (webhook・通知・設定・予定など) は、宣言されたスキーマから足す。
-  execFileSync(join(nodeRef, "node_modules/.bin/drizzle-kit"), ["push", "--force"], { cwd: nodeRef, stdio: "pipe",
-    env: { PATH: process.env.PATH, HOME: scratch, DB_DIALECT: "postgres", DATABASE_URL: url("base") } });
+  // drizzle-kit push は確認の入力を求めて止まっても終了コードが 0 なので使わず、足りない表の文だけを流して数を確かめる。
+  const tables = () => new Set(sql("base", "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';").split("\n"));
+  const statements = execFileSync(join(nodeRef, "node_modules/.bin/drizzle-kit"), ["export"], { cwd: nodeRef, encoding: "utf8",
+    env: { PATH: process.env.PATH, HOME: scratch, DB_DIALECT: "postgres", DATABASE_URL: url("base") } })
+    .replaceAll("--> statement-breakpoint", "").split(/;\s*\n/).map(text => text.trim()).filter(Boolean);
+  const target = text => /^(?:CREATE TABLE|ALTER TABLE|CREATE (?:UNIQUE )?INDEX .*? ON) "(\w+)"/.exec(text)?.[1];
+  const declared = statements.filter(text => text.startsWith("CREATE TABLE")).map(target);
+  if (!declared.length || statements.some(text => !target(text))) throw new Error("宣言されたスキーマを読めません (drizzle-kit export)");
+  const present = tables();
+  sql("base", statements.filter(text => !present.has(target(text))).map(text => `${text};`).join("\n"));
+  const missing = declared.filter(name => !tables().has(name));
+  if (missing.length) throw new Error(`照合用の DB に表が足りません: ${missing.join(", ")}`);
   sql("base", readFileSync(join(root, "cpp/sql/issue_extensions.sql"), "utf8"));
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
