@@ -12,7 +12,7 @@ Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写�
 ## 同期の持ち主
 
 - `ACTIO_PM_NODE_PORT` があるあいだは、REST も WebSocket の `pm.sync`・`pm.delete_project` も Node に任せる。定期処理は同期だけを止め、リマインダーと LLM マージは動かす。通知は dedupe キーで 1 回に絞られるが、Node の定期処理も動いていると、同じコンフリクトを両方が LLM に送ることがある (先に解決したほうだけが残る)。
-- `pm.sync` は同期の完了まで WebSocket の唯一のスレッドを使う。そのあいだ、ほかの WebSocket コマンドは待つ。待ちが 8 秒を超えたコマンドは `Database operation failed` になる。
+- `pm.sync` は長いコマンド用の 2 本のスレッドで動き、短いコマンドは待たない (`cpp/src/ws/service.cpp`)。長いコマンドが 3 つ以上重なると、あとのものは待つ。
 
 ## Node と違う所
 

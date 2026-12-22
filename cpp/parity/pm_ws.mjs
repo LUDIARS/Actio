@@ -59,6 +59,7 @@ export default {
     call("delete_project", { id: "missing" }),
     call("delete_project", {}),
     call("delete_project", { id: "{{p}}" }),
+    call("unknown", {}),
   ],
   settleMs: 700,
   tables,
