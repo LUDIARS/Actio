@@ -1,0 +1,20 @@
+[
+  {
+    "id": "C-100",
+    "criterion": "C-100 humanTeamRole(user, role): AI メンバーには行の役割が何であっても人間の判断に使える役割を与えず、人間の役割はそのまま返す",
+    "symbol": "humanTeamRole",
+    "file": "areas/access/guards.cpp",
+    "module": "areas/access/contracts/human_team_role_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-101",
+    "criterion": "C-101 canViewTask(viewer, owner, assignee, team): 全件を見られない利用者には、自分が作った・担当した・所属チームのタスクだけを見せる",
+    "symbol": "canViewTask",
+    "file": "areas/access/guards.cpp",
+    "module": "areas/access/contracts/can_view_task_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]
