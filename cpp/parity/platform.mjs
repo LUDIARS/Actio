@@ -5,6 +5,7 @@ const edge = ["content-type", "cache-control", "vary", "access-control-allow-ori
   "content-security-policy", "strict-transport-security"];
 const preflight = ["cache-control", "vary", "access-control-allow-origin", "access-control-allow-credentials",
   "access-control-allow-methods", "access-control-allow-headers", "x-frame-options"];
+const quota = ["content-type", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining"];
 export default {
   steps: [
     { name: "移行済み経路のヘッダー", path: "/api/health/live", compareHeaders: edge },
@@ -23,5 +24,59 @@ export default {
     { name: "存在しない経路の preflight", method: "OPTIONS", path: "/nope", headers: { origin: "http://127.0.0.1:1" }, compareHeaders: preflight },
     { name: "境界の外からの存在しない経路", path: "/nope", headers: { "x-forwarded-for": "192.0.2.1" } },
     { name: "境界の外からの preflight", method: "OPTIONS", path: "/api/tasks", headers: { origin: "https://example.invalid" } },
+
+    { path: "/", compareHeaders: edge },
+    { path: "/api/ready" },
+    { path: "/api/health" },
+    { path: "/.well-known/corpus-service.json" },
+    { path: "/api/tasks/plugins" },
+    { path: "/api/setup/status", compareHeaders: quota },
+    { name: "廃止した初回設定", method: "POST", path: "/api/setup/local-config", body: { DATABASE_URL: "x" }, compareHeaders: quota },
+    { name: "初回設定の付け根", path: "/api/setup", compareHeaders: quota },
+    { name: "初回設定 PATCH", method: "PATCH", path: "/api/setup/a/b", compareHeaders: quota },
+    { name: "境界の外は枠を使わない", path: "/api/setup/status", headers: { "x-real-ip": "192.0.2.1" } },
+    { name: "初回設定 5 回目", path: "/api/setup/status", compareHeaders: quota },
+    { name: "初回設定 6 回目", path: "/api/setup/status", compareHeaders: quota },
+
+    { path: "/api/user-prefs" },
+    { name: "壊れた JSON", method: "PUT", path: "/api/user-prefs", body: "{bad" },
+    { name: "本文なし", method: "PUT", path: "/api/user-prefs" },
+    { name: "設定の無い本文", method: "PUT", path: "/api/user-prefs", body: { a: 1 } },
+    { name: "配列の本文", method: "PUT", path: "/api/user-prefs", body: [] },
+    { name: "悪いキー", method: "PUT", path: "/api/user-prefs", body: { preferences: { "good.key": "1", "a b": "2" } } },
+    { name: "文字列でない値", method: "PUT", path: "/api/user-prefs", body: { preferences: { "good.key": "1", b: 2 } } },
+    { name: "長い値", method: "PUT", path: "/api/user-prefs", body: { preferences: { "good.key": "あ".repeat(1025) } } },
+    { path: "/api/user-prefs" },
+    { name: "個人設定の保存", method: "PUT", path: "/api/user-prefs", body: { preferences: { "notify.a": "1", "ui-b_c": "あ".repeat(1024) } } },
+    { name: "個人設定の上書き", method: "PUT", path: "/api/user-prefs", body: { preferences: { "notify.a": "" } } },
+    { name: "配列の個人設定", method: "PUT", path: "/api/user-prefs", body: { preferences: ["x"] } },
+    { path: "/api/user-prefs/notify.a" },
+    { path: "/api/user-prefs/missing" },
+    { name: "悪いキーの読み取り", path: "/api/user-prefs/a%20b" },
+    { name: "個人設定の削除", method: "DELETE", path: "/api/user-prefs/notify.a" },
+    { name: "無い設定の削除", method: "DELETE", path: "/api/user-prefs/missing" },
+    { name: "悪いキーの削除", method: "DELETE", path: "/api/user-prefs/%E3%81%82" },
+    { path: "/api/user-prefs" },
+
+    { path: "/api/example/hello" },
+    { path: "/api/example/hello/me" },
+    { path: "/api/example/hello/me", headers: { "x-user-id": "abcdefghijk" } },
+    { path: "/api/example/nope" },
+    { path: "/api/admin/modules/manifests" },
+
+    // 持ち主は管理者ではない。
+    ...[["GET", "/api/admin/modules"], ["POST", "/api/admin/modules/example/enable"], ["POST", "/api/admin/modules/none/disable"],
+      ["POST", "/api/admin/modules/example/uninstall"], ["GET", "/api/admin/activity-logs"], ["GET", "/api/settings"],
+      ["PUT", "/api/settings"], ["GET", "/api/settings/export"], ["GET", "/api/settings/nope"], ["GET", "/api/secrets/status"],
+      ["GET", "/api/secrets/keys"], ["GET", "/api/secrets/value/HOME"], ["POST", "/api/secrets/refresh"], ["PUT", "/api/secrets/X"],
+      ["DELETE", "/api/secrets/X"], ["GET", "/api/secrets/nope"], ["GET", "/api/admin/db/tables"], ["GET", "/api/admin/db/tables/users"],
+      ["DELETE", "/api/admin/db/tables/users"], ["GET", "/api/admin/db/nope"]].map(([method, path]) => ({ method, path })),
+
+    { ws: "connect", volatile: ["session_id"] },
+    { ws: "example.ping" },
+    { ws: "admin.update_settings", payload: {} },
+    { ws: "admin.update_settings", payload: { settings: { "app.name": "x" } } },
+    { ws: "admin.update_user_role", payload: { userId: "x", role: "admin" } },
   ],
+  tables: ["user_preferences", "module_installations", "module_states"],
 };
