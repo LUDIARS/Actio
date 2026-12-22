@@ -8,6 +8,16 @@
 | 変更列の送信の並び | 要求ごとに独立して送る | 応答後の処理の 1 本のスレッドで順に送る。待ちが 256 件に達したら、警告を残して捨てる | `Services::defer` の作り。Cc が無応答だと 1 件 10 秒待つので、同じ列に並ぶほかの担当の処理も待つ |
 | `GET /api/teams/:teamId/members` の並び | 並びを決めていない (表の並び) | 利用者 ID の順 | 移行済みの動作。変えていない |
 | `PUT /api/tasks/:id` を使える人 | トークンの利用者も、自分が作った・担当するタスクを更新できる | 持ち主だけ。トークンの利用者は 401 `Authentication required` | 移行済みの PATCH と同じ `patchTask` を呼ぶ。トークン利用者への対応は設計書の N2 |
+| `POST /api/teams/planning/sprint-transfers` の入力の誤り | `issues` は zod の配列 | `code`・`path`・`message` だけの配列 | Z1。status と `error` は同じ |
+| 期限前の通知を積む順 | 決めていない (索引の順) | 期限の近い順 | 同じ周期で配送する順が決まる |
+| 同期の `CONCORDIA_URL` 未設定の警告 | チームとプロジェクトで 1 行ずつ | まとめて 1 行 | 動作は同じ (何もしない) |
+
+## 写した Node の動作で、不具合に見えるもの
+
+| 場所 | 動作 |
+|---|---|
+| `notifications/tick.ts` の `notifyBeforeMinutes` | 期限の近いタスクを持つチームの設定が 1 つでも壊れていると例外になり、その周期は検出も配送も止まる。直るまで毎分くり返す。C++ では `task_notify.cpp` の `notifyBeforeMinutes` を直せば変えられる |
+| `team/cc-sync.ts` | 応答から消えたチームの行はそのまま残る (プロジェクトは `removed_at` が付く) |
 
 ## ほかの担当に頼むこと
 
@@ -18,9 +28,10 @@
 
 - `cpp/src/db/task_write.cpp` は `Services` を持たないので、更新の確定後に `observeTaskUpdate` を呼び、`register_team` が登録した処理が変更列へ送る。通知のリンクの付け根 `FRONTEND_URL` も、同じ登録を通して `Services::setting` から読む。
 - 外部タスクの更新 (03) は `taskStatusLedgerEvent(before, after, "system")` を自分で作って `recordLedgerEvent` に渡す。委託 (06) の `sprint-decision` は 06 が JSON を作って渡す。
+- スプリント移管と集計の権限 (持ち主か管理者、ループバックか管理者) は、01 の `localOwnerOrAdmin`・`loopbackOrAdmin` と同じ条件を `planning_routes.cpp` に直接書いた。#152 が入ったら関数に置き換える。
+- `team/cc-project-backfill-plan.ts` は移していない。使うのは 1 回だけ流す `scripts/cc-project-backfill.ts` で、バックエンドの経路や定期処理ではない。
 
-## 照合の道具に頼んでいること
+## 切り替えのときに気を付けること
 
-Node 版の写しは定期処理を止められず、`CONCORDIA_URL` の代役に同期やほかの担当の要求も届く。
-`cpp/parity/team_*.mjs` の `calls` は、比べる要求だけを選ぶ関数。`scripts/cpp-parity/run.mjs` がこの項目に
-対応するまで、これらの suite は「外部への要求」で差 1 になる。
+- Node と C++ の定期処理を同時に動かすと、送信箱の同じ行を両方が送る (二重の通知)。検出は `dedupe_key` で 1 件になる。チームとプロジェクトの同期は同じ内容の upsert なので害は小さいが、Cc への要求は 2 倍になる。
+- 相手が無応答だと、1 件・1 範囲ごとに 10 秒待つ。`task-notify` は最大 50 件なので、停止の合図のあとも最長 8 分ほど終わらない。土台の `Services::fetch` に停止の印を渡す口があれば短くできる。
