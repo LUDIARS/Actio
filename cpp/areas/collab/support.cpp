@@ -84,7 +84,7 @@ Json oneDocument(const std::vector<portus::DbRow>& rows) {
     return rows.empty() ? Json() : Json::parse(rows.front().at(0).value());
 }
 
-Json readList(portus::DbConnection& connection, portus::DbDeadline deadline, const ListQuery& list) {
+Json readList(Session db, const ListQuery& list) {
     constexpr std::size_t chunk = 500;
     const auto first = list.params.size() + 1;
     const std::string direction = list.newestFirst ? " DESC" : "";
@@ -102,7 +102,7 @@ Json readList(portus::DbConnection& connection, portus::DbDeadline deadline, con
             params.emplace_back(after->second);
         }
         const auto sql = head + (after ? bound : "") + tail;
-        const auto rows = connection.query({sql, std::move(params), chunk}, deadline);
+        const auto rows = db.query(sql, std::move(params), chunk);
         for (const auto& row : rows) items.push_back(Json::parse(row.at(0).value()));
         if (rows.size() < chunk) return items;
         after.emplace(rows.back().at(1).value(), rows.back().at(2).value());

@@ -2,7 +2,6 @@
 #include "group_routes.hpp"
 #include "groups.hpp"
 #include "support.hpp"
-#include "transaction.hpp"
 #include "write_input.hpp"
 
 namespace actio::collab {
@@ -49,7 +48,7 @@ portus::Reply invite(HttpCall& call) {
                                            "グループリーダーまたは管理者のみ招待できます");
         if (!truthy(call.body().at("userId"))) throw WriteError("userId is required");
         const auto target = textField(call.body(), "userId");
-        if (db.connection.query({"SELECT 1 FROM users WHERE id = $1", {*target}, 1}, db.deadline).empty())
+        if (db.query("SELECT 1 FROM users WHERE id = $1", {*target}).empty())
             throw WriteError("User not found", 404);
         inviteMember(db, group, *target);
         return managed;

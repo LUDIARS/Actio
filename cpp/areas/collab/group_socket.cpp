@@ -3,7 +3,6 @@
 #include "group_routes.hpp"
 #include "groups.hpp"
 #include "support.hpp"
-#include "transaction.hpp"
 #include "write_input.hpp"
 
 namespace actio::collab {

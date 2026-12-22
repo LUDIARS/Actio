@@ -6,15 +6,10 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "portus/db.hpp"
 #include "portus/json.hpp"
+#include "session.hpp"
 
 namespace actio::collab {
-struct Session {
-    portus::DbConnection& connection;
-    portus::DbDeadline deadline;
-};
-
 // {groups} of the user with member counts, oldest membership first.
 portus::Json listMyGroups(Session db, std::string_view user);
 // {group} with members, schedules and events. 404 before 403.

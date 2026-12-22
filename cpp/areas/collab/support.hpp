@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 #include "actio/area.hpp"
+#include "session.hpp"
 
 namespace actio::collab {
 // Node reads the actor's name from the retired users.name column, which the candidate never reads (design 4.3).
@@ -50,5 +51,5 @@ struct ListQuery {
     std::vector<std::string> params;
     bool newestFirst = false;
 };
-portus::Json readList(portus::DbConnection& connection, portus::DbDeadline deadline, const ListQuery& list);
+portus::Json readList(Session db, const ListQuery& list);
 }

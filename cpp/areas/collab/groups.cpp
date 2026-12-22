@@ -16,7 +16,7 @@ constexpr std::array<std::string_view, 8> selectable_modules{
     "calicula", "pm", "machina", "notification", "voting", "holiday", "facility-booking", "integrations"};
 
 std::optional<std::string> groupName(Session db, std::string_view group) {
-    auto rows = db.connection.query({"SELECT name FROM groups WHERE id = $1", {group}, 1}, db.deadline);
+    auto rows = db.query("SELECT name FROM groups WHERE id = $1", {group});
     if (rows.empty()) return std::nullopt;
     return std::move(rows.front().at(0));
 }
@@ -32,18 +32,18 @@ bool addMember(Session db, std::string_view group, std::string_view user, std::s
     const auto id = portus::uuidv4();
     const auto sql = "INSERT INTO group_members(id, group_id, user_id, role, joined_at) VALUES ($1, $2, $3, $4, "
         + std::string(sql_now) + ") ON CONFLICT DO NOTHING RETURNING id";
-    return !db.connection.query({sql, {id, group, user, role}, 1}, db.deadline).empty();
+    return !db.query(sql, {id, group, user, role}).empty();
 }
 
 Json readMembers(Session db, std::string_view group) {
     // Node looks names up in columns its repository does not select, so every member reads "Unknown".
-    return readList(db.connection, db.deadline, {
+    return readList(db, {
         "json_build_object('userId', user_id, 'name', 'Unknown', 'email', '', 'role', role)",
         "group_members WHERE group_id = $1", "joined_at", "id", {std::string(group)}});
 }
 
 Json readSchedules(Session db, std::string_view group) {
-    return readList(db.connection, db.deadline, {
+    return readList(db, {
         "json_build_object('id', id, 'groupId', group_id, 'title', title, 'description', description, 'day', day, "
         "'period', period, 'duration', duration, 'date', date, 'scheduleType', schedule_type, 'createdBy', created_by, "
         "'createdAt', " + isoColumn("created_at") + ")",
@@ -53,7 +53,7 @@ Json readSchedules(Session db, std::string_view group) {
 // Node answers the detail without events when only their table fails.
 Json readEvents(Session db, std::string_view group) {
     try {
-        return readList(db.connection, db.deadline, {std::string(group_event_document),
+        return readList(db, {std::string(group_event_document),
             "group_events WHERE group_id = $1", "created_at", "id", {std::string(group)}});
     } catch (const portus::DbRejected&) {
         return Json::array();
@@ -62,7 +62,7 @@ Json readEvents(Session db, std::string_view group) {
 }
 
 Json listMyGroups(Session db, std::string_view user) {
-    return Json::object({{"groups", readList(db.connection, db.deadline, {
+    return Json::object({{"groups", readList(db, {
         "json_build_object('id', g.id, 'name', g.name, 'description', g.description, 'memberCount', "
         "(SELECT count(*) FROM group_members c WHERE c.group_id = g.id), 'role', m.role, 'createdAt', "
             + isoColumn("g.created_at") + ")",
@@ -71,9 +71,9 @@ Json listMyGroups(Session db, std::string_view user) {
 }
 
 Json readGroupDetail(Session db, std::string_view group, std::string_view user) {
-    auto detail = oneDocument(db.connection.query({
+    auto detail = oneDocument(db.query(
         "SELECT json_build_object('id', id, 'name', name, 'description', description) FROM groups WHERE id = $1",
-        {group}, 1}, db.deadline));
+        {group}));
     if (detail.is_null()) throw WriteError("Group not found", 404);
     if (!memberRole(db, group, user)) throw WriteError("Not a member of this group", 403);
     // The PostgreSQL schema has no enabled_modules column, so Node always reads an empty list.
@@ -85,13 +85,12 @@ Json readGroupDetail(Session db, std::string_view group, std::string_view user) 
 }
 
 Json listInvitableUsers(Session db) {
-    return Json::object({{"users", readList(db.connection, db.deadline, {
+    return Json::object({{"users", readList(db, {
         "json_build_object('id', id)", "users WHERE TRUE", "created_at", "id", {}})}});
 }
 
 std::optional<std::string> memberRole(Session db, std::string_view group, std::string_view user) {
-    auto rows = db.connection.query({"SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2",
-                                     {group, user}, 1}, db.deadline);
+    auto rows = db.query("SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2", {group, user});
     if (rows.empty()) return std::nullopt;
     return std::move(rows.front().at(0));
 }
@@ -114,7 +113,7 @@ std::string createGroup(Session db, std::string_view user, const Json& input) {
     auto id = portus::uuidv4();
     const auto sql = "INSERT INTO groups(id, name, description, created_by, created_at) VALUES ($1, $2, $3, $4, "
         + std::string(sql_now) + ")";
-    db.connection.query({sql, {id, *name, description ? portus::DbText(*description) : std::nullopt, user}, 0}, db.deadline);
+    db.query(sql, {id, *name, description ? portus::DbText(*description) : std::nullopt, user}, 0);
     addMember(db, id, user, "owner");
     return id;
 }
@@ -126,8 +125,8 @@ std::string joinGroup(Session db, std::string_view group, std::string_view user)
 }
 
 std::string leaveGroup(Session db, std::string_view group, std::string_view user) {
-    if (db.connection.query({"DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 RETURNING id",
-                             {group, user}, 1}, db.deadline).empty())
+    if (db.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 RETURNING id",
+                 {group, user}).empty())
         throw WriteError("Not a member", 404);
     const auto name = groupName(db, group);
     return name && !name->empty() ? *name : std::string(group);
@@ -140,12 +139,12 @@ void inviteMember(Session db, std::string_view group, std::string_view target) {
 std::string changeMemberRole(Session db, std::string_view group, std::string_view target, const Json& role) {
     if (role != Json("leader") && role != Json("member"))
         throw WriteError("role は leader/member のいずれかを指定してください");
-    const auto rows = db.connection.query({
-        "SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2 FOR UPDATE", {group, target}, 1}, db.deadline);
+    const auto rows = db.query(
+        "SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2 FOR UPDATE", {group, target});
     if (rows.empty()) throw WriteError("対象メンバーが見つかりません", 404);
     if (rows.front().at(0) == "owner") throw WriteError("オーナーのロールは変更できません", 403);
-    db.connection.query({"UPDATE group_members SET role = $3 WHERE group_id = $1 AND user_id = $2",
-                         {group, target, role.as_string()}, 0}, db.deadline);
+    db.query("UPDATE group_members SET role = $3 WHERE group_id = $1 AND user_id = $2",
+             {group, target, role.as_string()}, 0);
     return role.as_string();
 }
 
@@ -162,8 +161,8 @@ const Json& requireModules(const Json& input) {
 }
 
 std::vector<std::string> otherMembers(Session db, std::string_view group, std::string_view actor) {
-    const auto members = oneDocument(db.connection.query({
-        "SELECT COALESCE(json_agg(user_id), '[]') FROM group_members WHERE group_id = $1", {group}, 1}, db.deadline));
+    const auto members = oneDocument(db.query(
+        "SELECT COALESCE(json_agg(user_id), '[]') FROM group_members WHERE group_id = $1", {group}));
     std::vector<std::string> ids;
     for (const auto& member : members.items()) ids.push_back(member.as_string());
     return groupPushRecipients(ids, actor);
