@@ -11,6 +11,8 @@ export function* all<T>(sql: string, ...args: Query["args"]): Program<T[]> { ret
 export function* exec(sql: string, ...args: Query["args"]): Program<void> { yield { sql, args, mode: "run" }; }
 export interface GateDatabase {
     rowShareLock?: " FOR SHARE";
+    /** Transaction-scoped lock on an arbitrary key (PostgreSQL). SQLite's immediate transaction already serializes writers. */
+    keyLockSql?: string;
     transaction<T>(teamId: string, work: () => Program<T>, options?: {
         lockTasks: boolean;
         additionalTeamIds?: readonly string[];

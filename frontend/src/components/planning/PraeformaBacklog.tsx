@@ -1,4 +1,5 @@
 import { PraeformaImplementation } from "./PraeformaImplementation";
+import { PraeformaRevisionTasks } from "./PraeformaRevisionTasks";
 import { useState, type FormEvent } from "react";
 import { planningApi, type PfSpec, type PfDetail, type TeamMember } from "../../lib/planning-api";
 import { AssigneeOptions } from "./AssigneeOptions";
@@ -52,6 +53,7 @@ export function PraeformaBacklog({ team, members, onSaved }: { team: string; mem
       <button className="btn btn-primary" disabled={busy || detail.spec.status === "obsolete"}>{detail.existingTask ? "再精査して更新" : "精査して登録"}</button>
     </form>}
     {project && <PraeformaImplementation key={`${team}/${project}`} team={team} project={project} members={members} onSaved={onSaved} />}
+    {project && <PraeformaRevisionTasks key={`revision-${team}/${project}`} team={team} project={project} members={members} onSaved={onSaved} />}
     {message && <p role="status">{message}</p>}
   </details>;
 }

@@ -18,7 +18,7 @@ export function sqliteGateDatabase(db: SqliteDatabase): GateDatabase {
         } };
 }
 export function postgresGateDatabase(db: PlanningPostgres): GateDatabase {
-    return { rowShareLock: " FOR SHARE", timestamp: now => db.timestamp(now), transaction<T>(teamId: string, work: () => Program<T>, options?: {
+    return { rowShareLock: " FOR SHARE", keyLockSql: "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", timestamp: now => db.timestamp(now), transaction<T>(teamId: string, work: () => Program<T>, options?: {
             lockTasks: boolean;
             additionalTeamIds?: readonly string[];
         }): Promise<T> {

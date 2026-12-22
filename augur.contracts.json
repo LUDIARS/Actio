@@ -299,6 +299,51 @@
       "module": "contracts/vite-lock-resolution.contract.ts",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-57",
+      "criterion": "C-57 parseRevisionTaskDetail(raw, projectId, taskId): Pf の応答を検証し、URL のプロジェクトとタスクに属する 1 件だけを返す",
+      "symbol": "parseRevisionTaskDetail",
+      "file": "modules/task/planning/revision-task-schema.ts",
+      "module": "contracts/revision-task-detail.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-58",
+      "criterion": "C-58 revisionAnnotationLine(annotation, index): 番号付きの 1 行にし、知らない種類の指摘は種類名と注釈だけを出す",
+      "symbol": "revisionAnnotationLine",
+      "file": "modules/task/planning/revision-task-body.ts",
+      "module": "contracts/revision-annotation-line.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-59",
+      "criterion": "C-59 planRevisionWriteback(task, actioTaskId): open なら in_progress と externalRef、in_progress なら externalRef だけを読んだ revision で書き、閉じたタスクには書かない",
+      "symbol": "planRevisionWriteback",
+      "file": "modules/task/planning/revision-writeback.ts",
+      "module": "contracts/revision-writeback.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-60",
+      "criterion": "C-60 praeformaRequestHeaders(baseUrl, token, method): 書き込みには PRAEFORMA_URL の origin を Origin に付け、読み取りには付けない",
+      "symbol": "praeformaRequestHeaders",
+      "file": "modules/task/planning/praeforma-request.ts",
+      "module": "contracts/praeforma-request-headers.contract.ts",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-61",
+      "criterion": "C-61 admitRevisionRegistration(task): resolved / rejected の Pf タスクだけを登録拒否にする",
+      "symbol": "admitRevisionRegistration",
+      "file": "modules/task/planning/revision-writeback.ts",
+      "module": "contracts/revision-admission.contract.ts",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }

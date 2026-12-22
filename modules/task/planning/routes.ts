@@ -13,6 +13,7 @@ import { planningRepositories } from "../../../src/db/planning-repository.js";
 import { sprintImpact } from "./impact.js";
 import { implementationRoutes } from "../implementation/routes.js";
 import { praeformaRoutes } from "./spec-routes.js";
+import { revisionTaskRoutes } from "./revision-routes.js";
 import { suggestGroups } from "./group-suggestions.js";
 import { terpsichoreRoutes } from "../terpsichore/routes.js";
 
@@ -63,6 +64,7 @@ planningRoutes.put("/:teamId/planning/order", requireTeamRole("leader"), async c
 });
 planningRoutes.route("/", implementationRoutes);
 planningRoutes.route("/", praeformaRoutes);
+planningRoutes.route("/", revisionTaskRoutes);
 planningRoutes.route("/", terpsichoreRoutes);
 
 // スクラムマスターを名乗る要求を、同じ URL の人間向け経路より先に引き受ける。
