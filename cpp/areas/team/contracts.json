@@ -1,0 +1,11 @@
+[
+  {
+    "id": "C-190",
+    "criterion": "C-190 taskStatusLedgerEvent(before, after, origin): 状態が変わった Cc プロジェクトのタスクだけに、タスク・プロジェクト・新しい状態を指す変更列の記録を作る",
+    "symbol": "taskStatusLedgerEvent",
+    "file": "areas/team/ledger.cpp",
+    "module": "areas/team/contracts/ledger_event_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]

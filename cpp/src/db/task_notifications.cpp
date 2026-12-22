@@ -1,11 +1,16 @@
 #include "task_notifications.hpp"
 #include <cstdio>
+#include <memory>
+#include <mutex>
 #include "portus/env.hpp"
 #include "portus/id.hpp"
 
 namespace actio {
 namespace {
 using portus::Json;
+
+std::mutex observerMutex;
+std::shared_ptr<const TaskObserver> taskObserver;
 
 int priorityRank(std::string_view priority) {
     if (priority == "critical") return 3;
@@ -68,6 +73,24 @@ void queueTaskNotifications(portus::DbConnection& connection, portus::DbDeadline
     } catch (const std::exception&) {
         // Delivery is ancillary and the task mutation has already committed.
         std::fputs("Actio could not queue task notifications\n", stderr);
+    }
+}
+
+void setTaskObserver(TaskObserver observer) {
+    const std::lock_guard lock(observerMutex);
+    taskObserver = std::make_shared<const TaskObserver>(std::move(observer));
+}
+
+void observeTaskUpdate(const Json& before, const Json& after) noexcept {
+    try {
+        std::shared_ptr<const TaskObserver> observer;
+        {
+            const std::lock_guard lock(observerMutex);
+            observer = taskObserver;
+        }
+        if (observer && *observer) (*observer)(before, after);
+    } catch (const std::exception&) {
+        std::fputs("Actio could not record a task update\n", stderr);
     }
 }
 }
