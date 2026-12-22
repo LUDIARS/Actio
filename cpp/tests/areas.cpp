@@ -168,6 +168,40 @@ void checkServices() {
     require(done && !services->defer("late", std::chrono::seconds(1), [](actio::Call&) {}), "deferred work was cut off or taken after the end");
 }
 
+// Two handlers wait for a service that does not answer. The third is told so at once, and a handler that needs no other
+// service is not affected.
+void checkOutboundLimit() {
+    auto services = actio::makeServices(true, {});
+    std::promise<void> release;
+    const auto released = release.get_future().share();
+    std::atomic<int> asked{0};
+    services->fetch = [&](const std::string&, const portus::FetchRequest&) {
+        ++asked;
+        released.wait();
+        return portus::FetchResponse{200, {}, {}};
+    };
+    auto app = actio::assembleApp("test", services, {}, {});
+    actio::limitOutbound(app, 2);
+    const auto handler = [&] {
+        portus::RequestContext request;
+        return app.options.middlewares.front()(request, [&]() -> portus::Reply {
+            try {
+                return portus::text("", services->fetch("http://peer/", {}).status);
+            } catch (const portus::FetchError&) {
+                return portus::text("", 502);
+            }
+        }).status;
+    };
+    auto first = std::async(std::launch::async, handler), second = std::async(std::launch::async, handler);
+    for (int i = 0; i < 1000 && asked < 2; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    require(asked == 2 && handler() == 502 && asked == 2, "a third handler waits as well");
+    // A job is never refused.
+    auto job = std::async(std::launch::async, [&] { return services->fetch("http://peer/", {}).status; });
+    for (int i = 0; i < 1000 && asked < 3; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    release.set_value();
+    require(first.get() == 200 && second.get() == 200 && job.get() == 200 && handler() == 200, "waiting handlers were cut off");
+}
+
 void checkCollisions() {
     const auto collide = [](actio::Area& area) {
         area.route("GET", "/api/tasks/{other}", Guard::user(), who);
@@ -211,6 +245,7 @@ void checkJobs() {
 int main() try {
     checkRoutes();
     checkServices();
+    checkOutboundLimit();
     checkCollisions();
     checkDiscovery();
     checkJobs();

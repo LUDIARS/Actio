@@ -17,6 +17,10 @@ struct App {
 App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch pm = {},
                 const std::vector<AreaEntry>& areas = areaEntries());
 
+// Lets at most `atOnce` HTTP handlers wait for other services. One more is answered as if the service were unreachable, so
+// that a slow service never takes every worker and the rest of the API stays quick. Call it before the server starts.
+void limitOutbound(App& app, std::size_t atOnce);
+
 // Exposed for tests.
 void orderRoutes(std::vector<portus::RouteDef>& routes);
 

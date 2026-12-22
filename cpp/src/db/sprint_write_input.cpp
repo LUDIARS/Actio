@@ -74,6 +74,17 @@ Json newSprintInput(const Json& input) {
     return result;
 }
 
+namespace {
+// The history keeps this document, and people read it there. Its members always come in the order of Node's schema.
+Json inSchemaOrder(const Json& change) {
+    auto ordered = Json::object();
+    for (const auto* key : {"action", "revision", "goal", "startsOn", "endsOn", "bufferEndsOn", "cadenceDays", "capacityMinutes",
+                            "taskId", "reason"})
+        if (const auto* value = change.find(key)) ordered.set(key, *value);
+    return ordered;
+}
+}
+
 Json sprintChangeInput(const Json& input) {
     auto result = input;
     if (!isInteger(input.at("revision"), 0)) throw WriteError("revision must be a non-negative integer");
@@ -96,6 +107,6 @@ Json sprintChangeInput(const Json& input) {
     } else {
         throw WriteError("Invalid sprint action");
     }
-    return result;
+    return inSchemaOrder(result);
 }
 }

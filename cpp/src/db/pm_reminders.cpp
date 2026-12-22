@@ -67,7 +67,12 @@ Json readPmReminders(portus::DbConnection& connection, portus::DbDeadline deadli
 Json updatePmReminders(portus::DbConnection& connection, portus::DbDeadline deadline,
                        std::string_view project, const Json& input) {
     if (project.empty() || project.contains('\0')) throw WriteError("Project not found", 404);
-    if (!validSettings(input)) throw WriteError("Invalid request");
+    if (!validSettings(input)) {
+        // As in Node, a project that does not exist is reported before the body is judged.
+        if (connection.query({"SELECT 1 FROM pm_projects WHERE id = $1", {project}, 1}, deadline).empty())
+            throw WriteError("Project not found", 404);
+        throw WriteError("Invalid request");
+    }
     const auto rows = connection.query({R"sql(
         UPDATE pm_projects SET reminder_settings = $2::jsonb, updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
         WHERE id = $1 RETURNING id

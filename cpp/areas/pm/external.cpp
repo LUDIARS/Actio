@@ -47,6 +47,8 @@ portus::FetchResponse send(const Services& services, const std::string& origin, 
                 request.body.clear();
             }
         }
+    } catch (const portus::FetchCancelled&) {
+        throw;  // The process is ending. That says nothing about the service.
     } catch (const portus::FetchError& error) {
         // The two messages Node's fetch gives.
         throw ExternalError(std::string_view(error.what()) == "timeout" ? "The operation was aborted due to timeout" : "fetch failed");

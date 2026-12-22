@@ -21,6 +21,11 @@ public:
             pull(external);
             pulled = true;
             pushDirty();
+        } catch (const portus::FetchCancelled&) {
+            // Stopped half way. A stored attempt would hold the next start back for a whole interval, so only the news of
+            // what is already written goes out.
+            if (!news_.empty()) deps_.notify(news_);
+            throw;
         } catch (const std::exception& error) {
             errors_.push_back(error.what());
         }
@@ -187,6 +192,8 @@ private:
                     snapshot(id, "writeback", base, sent, pmChangedFields(base, sent), sent);
                 });
                 news_.push_back(writebackNews(true, ref(task, task.at("title")), "Actio の変更を外部に反映しました", version));
+            } catch (const portus::FetchCancelled&) {
+                throw;
             } catch (const std::exception& error) {
                 errors_.push_back("Writeback failed for " + id + ": " + error.what());
                 news_.push_back(writebackNews(false, ref(task, task.at("title")), error.what(), version));

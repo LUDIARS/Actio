@@ -159,6 +159,12 @@ private:
     std::unique_ptr<portus::DbConnection> connection_;
 };
 
+// One step of a periodic job with a deadline of its own, so that a slow peer never uses up the time of the steps after
+// it. Return the job's own lease before the step takes one.
+inline Call jobStep(Services& services, std::chrono::milliseconds timeout = std::chrono::seconds(60)) {
+    return {services, Principal{}, std::chrono::steady_clock::now() + timeout};
+}
+
 class HttpCall : public Call {
 public:
     HttpCall(Services& services, Principal principal, portus::DbDeadline deadline, portus::RequestContext& request)

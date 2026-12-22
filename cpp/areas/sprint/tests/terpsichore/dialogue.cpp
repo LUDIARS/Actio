@@ -148,6 +148,38 @@ void checkOffAndAddress() {
     }
 }
 
+Json outboxRow(const char* sprint, const std::string& summary) {
+    const auto payload = Json::object({{"dialogueKey", std::string("actio:team:") + sprint}, {"revision", 1}, {"summary", summary}});
+    return Json::object({{"teamId", "team"}, {"sprintId", sprint}, {"revision", 1}, {"payloadJson", payload.dump()},
+                         {"threadUrl", nullptr}});
+}
+
+void checkPublishing() {
+    Conversation c;
+    c.event.set("dialogueKey", "actio:team:other");  // Refused, so the pass ends without a decision.
+    // The middle row is larger than one database value may be.
+    c.pool->rows["sprint_gate_outbox"] = {outboxRow("a", "A"), outboxRow("b", std::string(portus::db_max_value_bytes, 'b')), outboxRow("c", "C")};
+    std::vector<std::string> published;
+    const auto answer = c.services->fetch;
+    c.services->fetch = [&](const std::string& url, const portus::FetchRequest& request) {
+        auto response = answer(url, request);
+        if (request.method != "PUT") return response;
+        const auto sent = Json::parse(request.body);
+        published.push_back(sent.at("dialogueKey").as_string());
+        response.body = Json::object({{"dialogue", Json::object({{"dialogueKey", sent.at("dialogueKey")}, {"revision", 1},
+            {"deliveryStatus", "delivered"}, {"threadUrl", nullptr}, {"lastError", nullptr}})}}).dump();
+        return response;
+    };
+    const auto begun = std::chrono::steady_clock::now();
+    require(c.run() && published == std::vector<std::string>{"actio:team:a", "actio:team:c"}, "oversized row held up the others");
+    std::vector<std::string> states;
+    for (const auto& write : c.pool->writes)
+        if (write.sql.starts_with("UPDATE sprint_gate_outbox")) states.push_back(write.values.at(0));
+    require(states == std::vector<std::string>{"delivered", "failed", "delivered"}, "delivery state differs");
+    // The fixture's job has five seconds. Its steps must not depend on what is left of them.
+    require(c.pool->deadline > begun + std::chrono::seconds(30), "step shares the deadline of the job");
+}
+
 void checkAdmins() {
     using actio::sprint::parseCcAdmins;
     const std::string other = "12345678901234567";
@@ -170,6 +202,7 @@ int main() {
         checkStop();
         checkMalformed();
         checkOffAndAddress();
+        checkPublishing();
         checkAdmins();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "dialogue: %s\n", error.what());

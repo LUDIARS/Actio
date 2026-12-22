@@ -70,6 +70,8 @@ Evidence collectEvidence(const Project& project, const std::string& externalId, 
         evidence.tests = matchTests(evidence.affected,
             files.empty() ? std::nullopt : fetchRepositoryFiles(config, services));
         return evidence;
+    } catch (const portus::FetchCancelled&) {
+        throw;
     } catch (const std::exception& error) {
         Evidence failed;
         failed.error = error.what();

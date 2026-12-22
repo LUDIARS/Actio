@@ -1,6 +1,7 @@
 #include "cycle.hpp"
 #include <cstdio>
 #include <set>
+#include <stdexcept>
 #include "../store/persist.hpp"
 #include "../store/phases.hpp"
 #include "../../dialogue/admins.hpp"
@@ -47,14 +48,16 @@ Outcome handleEvent(Call& call, const DiscordIdentity& identity, const std::map<
 }
 
 void observeSprints(Call& call, const std::set<std::string>& excluded) {
-    for (const auto& [team, sprint] : observedSprints(call)) {
+    const auto sprints = observedSprints(call);
+    call.releaseDb();
+    for (const auto& [team, sprint] : sprints) {
         if (call.services.stopping()) return;
         if (excluded.contains(team)) continue;
         try {
-            viewPhase(call, team, sprint);
+            auto step = jobStep(call.services);
+            viewPhase(step, team, sprint);
         } catch (const std::exception& error) {
             std::fprintf(stderr, "[sprint-gates] スプリント状態を更新できません: %s\n", error.what());
-            call.releaseDb();
         }
     }
 }
@@ -69,25 +72,45 @@ DialogueClient connect(Call& call, const std::vector<Json>& pending) {
     try {
         return DialogueClient(call, call.services.setting("CONCORDIA_URL"));
     } catch (const std::runtime_error& invalid) {
-        for (const auto& row : pending) recordDelivery(call, row, "failed", nullable(row.at("threadUrl")), invalid.what());
+        call.releaseDb();
+        for (const auto& row : pending) {
+            auto step = jobStep(call.services);
+            recordDelivery(step, row, "failed", nullable(row.at("threadUrl")), invalid.what());
+        }
         throw;
     }
 }
 
-void publishAll(Call& call, DialogueClient& client, const std::vector<Json>& pending) {
+std::optional<Json> readPayload(Services& services, const Json& row) {
     portus::JsonParseLimits limits;
     limits.lone_surrogates = portus::JsonLoneSurrogate::keep;  // A shortened title may end in half a pair.
+    auto step = jobStep(services);
+    const auto payload = outboxPayload(step, row);
+    if (!payload) return std::nullopt;
+    return Json::parse(*payload, limits);
+}
+
+void publishAll(Call& call, DialogueClient& client, const std::vector<Json>& pending) {
+    call.releaseDb();
     for (const auto& row : pending) {
         if (call.services.stopping()) return;
-        Delivery delivery;
+        std::optional<Json> payload;
+        Delivery delivery{"failed", nullable(row.at("threadUrl")), "スプリント通知の本文が大きすぎるため送れません"};
         try {
-            delivery = client.publish(Json::parse(row.at("payloadJson").as_string(), limits));
+            payload = readPayload(call.services, row);
+            if (!payload) continue;  // Changed since the pass began. The next one sends the new revision.
+        } catch (const std::length_error&) {
+            // One oversized conversation must not hold up the others.
+        }
+        try {
+            if (payload) delivery = client.publish(*payload);
         } catch (const std::runtime_error& error) {
             if (call.services.stopping()) throw;
             // The answer was lost or unusable, so whether people saw it is unknown. The next pass sends it again.
             delivery = {"unknown", nullable(row.at("threadUrl")), error.what()};
         }
-        recordDelivery(call, row, delivery.status, delivery.threadUrl, delivery.lastError);
+        auto step = jobStep(call.services);
+        recordDelivery(step, row, delivery.status, delivery.threadUrl, delivery.lastError);
     }
 }
 }
@@ -111,7 +134,9 @@ void runSprintGates(Call& call, const DiscordIdentity& identity) {
             continue;
         }
         // The outcome is stored before the confirmation, so a lost confirmation only repeats the same answer.
-        const auto outcome = handleEvent(call, identity, admins, event);
+        auto step = jobStep(call.services);
+        const auto outcome = handleEvent(step, identity, admins, event);
+        step.releaseDb();
         client.acknowledge(id, outcome.outcome, outcome.reason);
     }
 }

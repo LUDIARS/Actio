@@ -3,6 +3,9 @@
 //   node scripts/cpp-parity/run.mjs groups     名前を指定して実行
 //   node scripts/cpp-parity/run.mjs groups -v  Node 版の応答も表示
 //   ACTIO_PARITY_TZ=Asia/Tokyo node scripts/cpp-parity/run.mjs  両方の TZ を変えて流す (既定は UTC)
+//   node scripts/cpp-parity/run.mjs --handover  各 suite の途中で backend を同じ DB のまま入れ替える。Node → C++ (切り替え) と
+//                                               C++ → Node (切り戻し) の両方を、Node を途中で起動し直した結果と比べる
+//   node scripts/cpp-parity/run.mjs --write-schema  本番の DB を調べる SQL (cpp/sql) を作り直してから、すべて実行
 // 先に scripts/cpp-cloud.sh と scripts/cpp-parity/node-ref.mjs を実行しておく。
 // DB は使い捨ての PostgreSQL を 127.0.0.1 に立て、suite ごとに同じ初期状態を 2 つ作る。本番の DB には接続しない。
 // suite の書き方は cpp/parity/README.md。
@@ -14,6 +17,7 @@ import { createServer as createTcp } from "node:net";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { checkSql, keepFile, undeclaredSql, usedTables } from "./schema-sql.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
@@ -21,8 +25,11 @@ const nodeRef = join(work, "node-ref");
 // 判定の中身が読み取れる suite は、非公開の submodule の側に置く。
 const suites = [join(root, "cpp/parity"), join(process.env.ACTIO_TERPSICHORE_DIR ?? join(root, "lib/terpsichore"), "cpp/parity")];
 const binary = process.env.ACTIO_CPP_BINARY ?? findBinary();
-const wanted = process.argv.slice(2).filter(name => name !== "-v");
+const wanted = process.argv.slice(2).filter(name => !name.startsWith("-"));
 const verbose = process.argv.includes("-v");
+const rewrite = process.argv.includes("--write-schema");
+const handover = process.argv.includes("--handover");
+const variants = handover ? [["node", "node"], ["node", "cpp"], ["cpp", "node"]] : [["node"], ["cpp"]];
 const scratch = mkdtempSync(join(tmpdir(), "actio-parity-"));
 const cleanups = [];
 const lockHash = createHash("sha256").update(readFileSync(join(root, "package-lock.json"))).digest("hex");
@@ -57,7 +64,7 @@ const asPostgres = (command, args) => userInfo().uid === 0
   : execFileSync(command, args, { stdio: ["ignore", "pipe", "pipe"], cwd: "/" });
 const url = name => `postgres://postgres@127.0.0.1:${pgPort}/${name}`;
 const sql = (name, text) => execFileSync(join(bin, "psql"), ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-At", url(name)],
-  { input: text, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  { input: `SET client_min_messages = warning;\n${text}`, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 function startPostgres() {
   const data = join(scratch, "pg");
@@ -190,11 +197,13 @@ function mask(value, path) {
   }
 }
 
-async function drive(kind, suite, database) {
+// `kinds` が 2 つなら、要求の半分で 1 つ目を止め、同じ DB で 2 つ目を起動して続ける。
+async function drive(kinds, suite, database) {
   const mocks = {};
   for (const [name, handler] of Object.entries(suite.mocks ?? {})) mocks[name] = await startMock(handler);
-  const env = { ...suite.env, ...Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, mock.url])) };
-  const server = await start(kind, database, env);
+  // 入れ替えの照合では、C++ 版も Node 版と同じく、起動時の定期処理を動かす。
+  const env = { ...handover && { ACTIO_BACKGROUND_JOBS: "1" }, ...suite.env, ...Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, mock.url])) };
+  let server = await start(kinds[0], database, env);
   const replacements = [[server.origin, "<actio>"], ...Object.entries(mocks).map(([name, mock]) => [mock.url, `<${name}>`])];
   const normalize = normalizer(replacements);
   const saved = {};
@@ -202,11 +211,31 @@ async function drive(kind, suite, database) {
   const fillAll = value => JSON.parse(fill(JSON.stringify(value ?? null)));
   const results = [];
   let socket = null;
-  for (const step of suite.steps) {
+  const pushed = [];
+  // 決まった時間を待ち、そのあと外部への要求が 1 秒途切れるまで待つ。途中で止めると、進み具合の差が結果の差に見える。
+  const settle = async least => {
+    await new Promise(done => setTimeout(done, least));
+    const total = () => Object.values(mocks).reduce((sum, mock) => sum + mock.calls.length, 0);
+    for (let round = 0, last = -1; round < 30 && last !== total(); ++round) {
+      last = total();
+      await new Promise(done => setTimeout(done, 1000));
+    }
+  };
+  const replace = async () => {
+    await settle(suite.settleMs ?? 0);
+    leave();
+    await server.stop();
+    server = await start(kinds[1], database, env);
+    replacements.push([server.origin, "<actio>"]);
+    await settle(suite.settleMs ?? 1000);
+  };
+  const leave = () => { pushed.push(...socket?.pushed ?? []); socket?.close(); socket = null; };
+  for (const [index, step] of suite.steps.entries()) {
+    if (kinds.length > 1 && index === Math.ceil(suite.steps.length / 2)) await replace();
     if (step.ws) {
       // {ws: "connect", path?} は接続の応答、{ws: "module.action", payload} はコマンドの応答を比べる。
       const connecting = step.ws === "connect";
-      if (connecting || !socket) { socket?.close(); socket = await openSocket(server.origin, fill(connecting && step.path || "/ws")); }
+      if (connecting || !socket) { leave(); socket = await openSocket(server.origin, fill(connecting && step.path || "/ws")); }
       const [module, ...action] = step.ws.split(".");
       const body = connecting ? socket.connected
         : await socket.send({ type: "module_request", module, action: action.join("."), payload: fillAll(step.payload) });
@@ -227,9 +256,10 @@ async function drive(kind, suite, database) {
     // 決めた違いの応答は別に番号を振る。片方にだけ出た UUID で、以後の番号がずれないようにする。
     results.push((step.differs ? normalizer(replacements) : normalize)({ status: response.status, headers: shown, body: step.ignoreBody ? "(比較しない)" : body }));
   }
-  if (suite.settleMs) await new Promise(done => setTimeout(done, suite.settleMs));
-  const pushes = normalize(socket?.pushed ?? []);
-  socket?.close();
+  if (kinds.length > 1 && !suite.steps.length) await replace();
+  if (suite.settleMs) await settle(suite.settleMs);
+  leave();
+  const pushes = normalize(pushed);
   await server.stop();
   const tables = {};
   for (const table of suite.tables ?? []) {
@@ -249,7 +279,8 @@ async function drive(kind, suite, database) {
   return { results, tables, calls, pushes };
 }
 
-async function compare({ name, suite, id }) {
+async function compare({ name, copies, id }) {
+  const suite = copies[0];
   const lines = [];
   let bad = 0, known = 0;
   const report = (label, diff, reason) => {
@@ -257,20 +288,24 @@ async function compare({ name, suite, id }) {
     if (reason) { ++known; lines.push(`  ~ ${label}: 決めた違い (${reason})`); return; }
     ++bad; lines.push(`  ✗ ${label}\n    ${diff.join("\n    ")}`);
   };
-  const [node, cpp] = await Promise.all(["node", "cpp"].map(kind => drive(kind, suite, `${id}_${kind}`)));
+  // 比べる組。先頭が基準の Node 版で、残りをそれと突き合わせる。
+  const [node, ...others] = await Promise.all(variants.map((kinds, position) => drive(kinds, copies[position], `${id}_${kinds.join("_")}`)));
   const label = step => step.name ?? (step.ws ? `WS ${step.ws}` : `${step.method ?? "GET"} ${step.path}`);
   // 両方が同じ誤りを返しただけの suite に気付けるよう、-v で Node 版の応答を並べる。
   if (verbose) suite.steps.forEach((step, index) =>
     lines.push(`  ${node.results[index].status} ${label(step)}: ${JSON.stringify(node.results[index].body)?.slice(0, 160)}`));
-  suite.steps.forEach((step, index) => {
-    const pair = [node.results[index], cpp.results[index]];
-    // 両方が 500 番台なら応答が同じでも照合になっていない。Node がそう答えると確かめた経路だけ fails に理由を書く。
-    const broken = !step.fails && pair.every(({ status }) => status >= 500) ? [`両方が ${pair[0].status}・${pair[1].status} を返しました: ${JSON.stringify(pair[0].body)?.slice(0, 200)}`] : [];
-    report(label(step), [...broken, ...differences(...pair)], step.differs);
+  others.forEach((other, position) => {
+    const prefix = handover ? `[${variants[position + 1].join(" → ")}] ` : "";
+    suite.steps.forEach((step, index) => {
+      const pair = [node.results[index], other.results[index]];
+      // 両方が 500 番台なら応答が同じでも照合になっていない。Node がそう答えると確かめた経路だけ fails に理由を書く。
+      const broken = !step.fails && pair.every(({ status }) => status >= 500) ? [`両方が ${pair[0].status}・${pair[1].status} を返しました: ${JSON.stringify(pair[0].body)?.slice(0, 200)}`] : [];
+      report(prefix + label(step), [...broken, ...differences(...pair)], step.differs);
+    });
+    for (const query of Object.keys(node.tables)) report(`${prefix}行 ${query}`, differences(node.tables[query], other.tables[query]));
+    report(`${prefix}WebSocket の通知`, differences(node.pushes, other.pushes));
+    for (const mock of Object.keys(node.calls)) report(`${prefix}外部への要求 ${mock}`, differences(node.calls[mock], other.calls[mock]));
   });
-  for (const query of Object.keys(node.tables)) report(`行 ${query}`, differences(node.tables[query], cpp.tables[query]));
-  report("WebSocket の通知", differences(node.pushes, cpp.pushes));
-  for (const mock of Object.keys(node.calls)) report(`外部への要求 ${mock}`, differences(node.calls[mock], cpp.calls[mock]));
   console.log([...lines, `${bad ? "✗" : "✓"} ${name}: ${suite.steps.length} 要求, 差 ${bad}, 決めた違い ${known}`].join("\n"));
   return bad;
 }
@@ -282,7 +317,7 @@ try {
   sql("postgres", "CREATE DATABASE base;");
   await (await start("node", "base", {})).stop();
   // Node の起動時 migration が作らない表 (webhook・通知・設定・予定など) は、宣言されたスキーマから足す。
-  // drizzle-kit push は確認の入力を求めて止まっても終了コードが 0 なので使わず、足りない表の文だけを流して数を確かめる。
+  // drizzle-kit push は確認の入力を求めて止まっても終了コードが 0 なので使わず、足りない表の文だけを流して確かめる。
   const tables = () => new Set(sql("base", "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';").split("\n"));
   const statements = execFileSync(join(nodeRef, "node_modules/.bin/drizzle-kit"), ["export"], { cwd: nodeRef, encoding: "utf8",
     env: { PATH: process.env.PATH, HOME: scratch, DB_DIALECT: "postgres", DATABASE_URL: url("base") } })
@@ -291,10 +326,24 @@ try {
   const declared = statements.filter(text => text.startsWith("CREATE TABLE")).map(target);
   if (!declared.length || statements.some(text => !target(text))) throw new Error("宣言されたスキーマを読めません (drizzle-kit export)");
   const present = tables();
-  sql("base", statements.filter(text => !present.has(target(text))).map(text => `${text};`).join("\n"));
-  const missing = declared.filter(name => !tables().has(name));
+  const extensions = readFileSync(join(root, "cpp/sql/issue_extensions.sql"), "utf8");
+  const extended = [...extensions.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(([, name]) => name);
+  const used = usedTables(root, new Set([...present, ...declared, ...extended]));
+  // 本番の DB に流す SQL を、そのまま照合用の DB に使って確かめる。2 回流せることと、検査が不足を見つけることも見る。
+  const undeclaredFile = join(root, "cpp/sql/node_undeclared.sql"), checkFile = join(root, "cpp/sql/check_schema.sql");
+  const undeclared = used.filter(name => !present.has(name) && !extended.includes(name));
+  keepFile(undeclaredFile, undeclaredSql(statements, undeclared), rewrite);
+  sql("postgres", "CREATE DATABASE started TEMPLATE base;");
+  for (let pass = 0; pass < 2; ++pass) sql("base", readFileSync(undeclaredFile, "utf8") + extensions);
+  const now = tables();
+  sql("base", statements.filter(text => !now.has(target(text))).map(text => `${text};`).join("\n"));
+  const missing = [...declared, ...extended].filter(name => !tables().has(name));
   if (missing.length) throw new Error(`照合用の DB に表が足りません: ${missing.join(", ")}`);
-  sql("base", readFileSync(join(root, "cpp/sql/issue_extensions.sql"), "utf8"));
+  keepFile(checkFile, checkSql(text => sql("base", text).split("\n").filter(Boolean), used), rewrite);
+  const problems = name => sql(name, readFileSync(checkFile, "utf8")).split("\n").filter(Boolean);
+  const lacking = [...undeclared, ...extended.filter(name => !present.has(name))].sort().map(name => `表が無い|${name}|`);
+  if (problems("base").length) throw new Error(`check_schema.sql がそろった DB で不足を返しました: ${problems("base").join(", ")}`);
+  if (problems("started").join() !== lacking.join()) throw new Error(`check_schema.sql の結果が違います: ${problems("started").join(", ")}`);
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
   writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));
@@ -304,13 +353,15 @@ try {
   for (const name of wanted) if (!names.includes(name)) throw new Error(`suite がありません: ${name}`);
   const queue = [];
   for (const name of wanted.length ? wanted : names) {
-    const suite = (await import(pathToFileURL(files.get(name)).href)).default;
+    // 代役が持つ状態を組どうしで共有しないよう、組ごとに読み込む。
+    const copies = await Promise.all(variants.map(async (_, copy) => (await import(`${pathToFileURL(files.get(name)).href}?copy=${copy}`)).default));
+    const suite = copies[0];
     const id = name.replace(/\W/g, "_");
-    for (const kind of ["node", "cpp"]) {
-      sql("postgres", `CREATE DATABASE ${id}_${kind} TEMPLATE base;`);
-      if (suite.seed) sql(`${id}_${kind}`, suite.seed);
+    for (const database of variants.map(kinds => `${id}_${kinds.join("_")}`)) {
+      sql("postgres", `CREATE DATABASE ${database} TEMPLATE base;`);
+      if (suite.seed) sql(database, suite.seed);
     }
-    queue.push({ name, suite, id });
+    queue.push({ name, copies, id });
   }
   // suite ごとに DB も backend も別なので、2 つずつ並べて進める。
   await Promise.all([0, 1].map(async () => {

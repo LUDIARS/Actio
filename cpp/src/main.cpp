@@ -19,6 +19,8 @@
 #define ACTIO_STRINGIFY(value) ACTIO_STRINGIFY_IMPL(value)
 
 namespace {
+constexpr int drain_ms = 5000;
+
 int listenPort(const std::string& value) {
     const auto view = std::as_bytes(std::span(value.data(), value.size()));
     const auto bytes = lorica::byte_view::make(view.data(), view.size(), 5);
@@ -58,10 +60,14 @@ int main() try {
         ? actio::makePmNodeTransport(setting("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
 
     portus::EventLoop loop;
+    std::optional<portus::HttpServer> server;
     // Destroyed after everything below has finished, because Windows ends the process once this is gone.
-    portus::StopSignal stop(loop, [&loop, services](portus::StopReason) {
+    portus::StopSignal stop(loop, [&loop, &server, services](portus::StopReason) {
+        // Waits for other services end at once. What the database already holds still gets its answer, or people would
+        // repeat a write that went through.
         services->stop();
-        loop.stop();
+        if (!server) return loop.stop();
+        server->drain(drain_ms, [&loop] { loop.stop(); });
     });
     // Runs after the server, the jobs and the WebSocket workers below are gone, so work they deferred still completes.
     const std::unique_ptr<actio::Services, decltype([](actio::Services* running) { running->finish(); })> finish(services.get());
@@ -69,13 +75,16 @@ int main() try {
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
-    // A handler that waits for another service holds its thread for seconds; Node has no such limit.
-    app.options.worker_threads = 16;
+    // A handler that waits for another service holds its thread for seconds; Node has no such limit. The threads above the
+    // outbound limit always stay free for everything else.
+    app.options.worker_threads = 64;
+    actio::limitOutbound(app, 48);
     // As in Node: a caller that hangs up cancels the request, so nothing is granted to somebody who cannot hear it.
     app.options.watch_client_close = true;
-    portus::HttpServer server(loop, std::move(app.options));
-    server.listen(port, "127.0.0.1");
+    server.emplace(loop, std::move(app.options));
+    server->listen(port, "127.0.0.1");
     loop.run();
+    server.reset();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "Actio startup failed: %s\n", error.what());

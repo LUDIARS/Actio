@@ -117,4 +117,6 @@ export const model = () => perCaller(call => {
 export const tables = [{ query: "pm_projects", volatile: ["source_config.token"] }, "pm_tasks", "pm_task_snapshots", "pm_milestones",
   "pm_task_validations", "pm_conflicts", { query: "pm_analytics_cache", volatile: ["expires_at"] },
   // 同じ題の通知が複数あるので、どの Issue のものかを添えて並びを決める。
-  "SELECT n.*, t.external_id FROM task_notifications n LEFT JOIN pm_tasks t ON t.id = n.task_id WHERE n.event LIKE 'pm.%'"];
+  // 配送の状態は、同じ backend の配送 (task-notify) がその行に触ったかどうかで変わるので比べない。配送は team_notify で比べる。
+  `SELECT n.id, n.task_id, n.team_id, n.event, n.channel, n.dedupe_key, n.payload, n.created_at, t.external_id
+    FROM task_notifications n LEFT JOIN pm_tasks t ON t.id = n.task_id WHERE n.event LIKE 'pm.%'`];

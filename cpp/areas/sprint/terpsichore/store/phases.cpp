@@ -179,9 +179,19 @@ std::vector<Candidate> observedSprints(Call& call) {
 std::vector<Json> outboxRows(Call& call) {
     return transact(call, {"outbox"}, TaskLock::None, [](Gate& gate) {
         return gate.all(R"sql(SELECT o.team_id AS "teamId", o.sprint_id AS "sprintId", o.revision,
-            o.payload_json AS "payloadJson", o.status, o.thread_url AS "threadUrl", o.last_error AS "lastError"
+            o.thread_url AS "threadUrl"
             FROM sprint_gate_outbox o JOIN sprints s ON s.id = o.sprint_id AND s.team_id = o.team_id
             ORDER BY o.team_id, o.sprint_id)sql", {});
+    });
+}
+
+std::optional<std::string> outboxPayload(Call& call, const Json& row) {
+    return transact(call, {"outbox"}, TaskLock::None, [&](Gate& gate) -> std::optional<std::string> {
+        const auto stored = gate.one(R"sql(SELECT payload_json AS "payloadJson" FROM sprint_gate_outbox
+            WHERE team_id = $1 AND sprint_id = $2 AND revision = $3)sql",
+            {row.at("teamId").as_string(), row.at("sprintId").as_string(), row.at("revision").dump()});
+        if (!stored) return std::nullopt;
+        return stored->at("payloadJson").as_string();
     });
 }
 

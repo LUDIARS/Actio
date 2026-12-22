@@ -26,7 +26,5 @@ export default {
   // 周期の結果は行と外部への要求で比べる。REST の要求を挟むと、外部への要求の順が周期と前後する。
   steps: [{ path: "/api/health/live", ignoreBody: true }],
   settleMs: 3000,
-  // 通知を積んだあと、同じ起動時の配送 (task-notify) がその行に触るかどうかは、2 つの処理の速さで決まる。配送は team_notify で比べる。
-  tables: [...tables.slice(0, -1), `SELECT n.id, n.task_id, n.team_id, n.event, n.channel, n.dedupe_key, n.payload, n.created_at, t.external_id
-    FROM task_notifications n LEFT JOIN pm_tasks t ON t.id = n.task_id WHERE n.event LIKE 'pm.%'`],
+  tables,
 };

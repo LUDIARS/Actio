@@ -42,8 +42,11 @@ Outcome rejectExternal(Call& call, const std::string& team, const std::string& s
 struct Candidate { std::string team, sprint; };
 // Every sprint that is not closed and not under autonomous control.
 std::vector<Candidate> observedSprints(Call& call);
-// Outbox rows: teamId, sprintId, revision, payloadJson, status, threadUrl, lastError.
+// Outbox rows without their payload: teamId, sprintId, revision, threadUrl.
 std::vector<portus::Json> outboxRows(Call& call);
+// The payload of one row as stored text, or nothing when the row has moved on since. Read alone, because one database
+// answer has a size limit and a payload grows with its sprint.
+std::optional<std::string> outboxPayload(Call& call, const portus::Json& row);
 void recordDelivery(Call& call, const portus::Json& row, const std::string& status,
                     const std::optional<std::string>& threadUrl, const std::optional<std::string>& lastError);
 }

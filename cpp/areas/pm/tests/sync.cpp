@@ -47,6 +47,7 @@ struct Fixture {
     Json external = Json::parse(R"({"externalId":"12","externalUrl":"u","title":"題","description":"本文","status":"open","priority":"medium",
         "assignees":["alice"],"labels":["ui"],"dueDate":null,"milestoneExternalId":null,"milestoneName":null,"updatedAt":"v1"})");
     std::string outage, writeFailure;
+    bool stopped = false;
     std::vector<Json> written;
     std::vector<Notification> news;
     std::vector<std::string> reviewed;
@@ -60,6 +61,7 @@ struct Fixture {
                 return {external};
             },
             [&](const Project&, const Json& task) {
+                if (stopped) throw portus::FetchCancelled();
                 if (!writeFailure.empty()) throw ExternalError(writeFailure);
                 written.push_back(actio::pmTrackedTask(task));
                 return written.back();
@@ -164,6 +166,24 @@ void checkOutage() {
         && f.store.results.front().second.at("attemptedAt").is_string(), "outage not recorded");
 }
 
+void checkStop() {
+    // Stopped while writing back: no result is stored, so the next start synchronizes at once and sends the change.
+    Fixture f;
+    f.run();
+    f.edit("title", "内");
+    f.stopped = true;
+    bool cancelled = false;
+    try {
+        f.run();
+    } catch (const portus::FetchCancelled&) {
+        cancelled = true;
+    }
+    require(cancelled && f.store.results.size() == 1 && f.row().at("dirtyFlag") == Json(1), "a stop was recorded as a failure");
+    f.stopped = false;
+    f.run();
+    require(f.written.size() == 1 && f.row().at("dirtyFlag") == Json(0) && f.store.results.back().first, "change lost after a stop");
+}
+
 void checkSchedule() {
     const auto now = parseIso("2026-10-02T10:00:00Z").value();
     Project project{.id = "p"};
@@ -179,5 +199,5 @@ void checkSchedule() {
 }
 
 int main() {
-    return runChecks(checkCreateAndWriteBack, checkExternalChanges, checkConflicts, checkPlans, checkOutage, checkSchedule);
+    return runChecks(checkCreateAndWriteBack, checkExternalChanges, checkConflicts, checkPlans, checkOutage, checkStop, checkSchedule);
 }

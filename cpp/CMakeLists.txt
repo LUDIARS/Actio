@@ -99,6 +99,7 @@ add_library(actio_concordia_http STATIC
     src/app/app.cpp
     src/app/area.cpp
     src/app/jobs.cpp
+    src/app/outbound_limit.cpp
     src/app/services.cpp
     src/db/backlog_fingerprint.cpp
     src/db/backlog_group_create.cpp

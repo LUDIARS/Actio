@@ -118,6 +118,8 @@ void runCycle(Operations& operations, Services& services, std::int64_t now) {
                 // Deleted since the list was read. Nothing is left to remind of either.
                 if (error.status == 404) continue;
                 warn("同期を実行できませんでした (" + project.id + ")", error.what());
+            } catch (const portus::FetchCancelled&) {
+                return;
             } catch (const std::exception& error) {
                 warn("同期を実行できませんでした (" + project.id + ")", error.what());
             }
@@ -142,6 +144,8 @@ void runCycle(Operations& operations, Services& services, std::int64_t now) {
         const auto& id = row.at(0).value();
         try {
             autoMerge(database, id);
+        } catch (const portus::FetchCancelled&) {
+            return;
         } catch (const std::exception& error) {
             warn("LLM マージを人間の解決待ちに戻しました (" + id + ")", error.what());
         }

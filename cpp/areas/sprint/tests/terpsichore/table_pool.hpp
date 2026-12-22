@@ -21,6 +21,7 @@ struct TablePool final : portus::DbPool {
     std::string sent;  // every bound value, to prove what never reaches the database
     std::string failOn;  // a write starting like this fails
     int open = 0;
+    portus::DbDeadline deadline;  // of the newest lease
 
     std::size_t written(std::string_view statement) const {
         std::size_t count = 0;
@@ -49,7 +50,17 @@ struct TablePool final : portus::DbPool {
                 if (sql.contains("status = 'active'")) return;  // No other sprint is running.
                 auto table = sql.substr(sql.find("FROM ", sql.find("SELECT", 7)) + 5);
                 table.resize(table.find_first_of(" \n"));
-                for (const auto& row : pool_.rows[table]) result.append({row.dump()});
+                if (sql.contains("payload_json")) {
+                    // One row at a time, found by its key.
+                    for (const auto& row : pool_.rows[table])
+                        if (row.at("sprintId").as_string() == write.values.at(1)) result.append({row.dump()});
+                    return;
+                }
+                for (auto row : pool_.rows[table]) {
+                    if (row.find("payloadJson")) row.set("payloadJson", nullptr);  // Not selected.
+                    result.append({row.dump()});
+                    if (sql.contains(" LIMIT 1)") || sql.contains(" LIMIT 1 FOR")) return;
+                }
                 return;
             }
             if (!sql.starts_with("INSERT") && !sql.starts_with("UPDATE") && !sql.starts_with("DELETE")) return;
@@ -61,7 +72,10 @@ struct TablePool final : portus::DbPool {
             if (sql.contains("RETURNING")) result.append({"1"});
         }
     };
-    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(*this); }
+    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline until) override {
+        deadline = until;
+        return std::make_unique<Connection>(*this);
+    }
 };
 
 // A team with one sprint, one AI task and a loop bound to the client "dots".

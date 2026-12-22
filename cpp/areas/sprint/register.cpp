@@ -17,7 +17,7 @@ void register_sprint(Area& area) {
 #if ACTIO_HAS_TERPSICHORE
     sprint::addPhaseRoutes(area);
     sprint::addAutonomousRoutes(area);
-    // Ten minutes, because every conversation may take Concordia its full ten seconds.
+    // Every step has its own deadline (jobStep), so a pass is not bounded as a whole.
     area.every("sprint-gates", std::chrono::seconds(30), [](Call& call) {
         sprint::runSprintGates(call, [](Call& current, const std::string& discordId) {
             return access::resolveDiscordUser(current.services, discordId);

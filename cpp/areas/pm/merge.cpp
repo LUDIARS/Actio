@@ -51,6 +51,8 @@ std::string askModel(const Services& services, const std::string& request) {
     portus::FetchResponse response;
     try {
         response = services.fetch(base + "/chat/completions", call);
+    } catch (const portus::FetchCancelled&) {
+        throw;
     } catch (const portus::FetchError& error) {
         throw std::runtime_error(std::string_view(error.what()) == "timeout" ? "The operation was aborted due to timeout" : "fetch failed");
     }
@@ -109,6 +111,8 @@ Json autoMerge(Database& database, std::string_view id) {
         database.release();
         try {
             answer = parseMerge(askModel(database.services, mergeRequest(base, local, external, fields)), fields);
+        } catch (const portus::FetchCancelled&) {
+            throw;  // Still waiting for the model, so the next start asks again.
         } catch (const std::exception& error) {
             database.query("UPDATE pm_conflicts SET resolution = 'manual' WHERE id = $1 AND status = 'pending'", {id}, 0);
             throw WriteError(std::string("LLM マージに失敗しました: ") + error.what(), 503);
