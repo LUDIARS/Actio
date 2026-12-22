@@ -126,7 +126,7 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
                 sessions.send(id, wsError("forbidden", "Role \"" + found->second.role + "\" required for " + found->first));
                 return;
             }
-            const auto deadline = Clock::now() + commandTimeout;
+            const auto deadline = Clock::now() + found->second.timeout;
             if (!worker.submit([this, id, user, &command = found->second, payload = message.at("payload"), deadline] {
                 execute(id, user, command, payload, deadline);
             })) sessions.send(id, wsError("command_error", "Server busy"));

@@ -11,6 +11,8 @@ struct JobRunner::Entry {
     Job job;
     std::uint64_t timer = 0;
     std::atomic<bool> busy{false};
+    // Last member: destruction joins the thread before the job goes away.
+    portus::ThreadPool worker{1, 1};
 };
 
 bool backgroundJobsEnabled(const Setting& setting) {
@@ -22,7 +24,7 @@ bool backgroundJobsEnabled(const Setting& setting) {
 }
 
 JobRunner::JobRunner(portus::EventLoop& loop, std::shared_ptr<Services> services, std::vector<Job> jobs)
-    : loop_(loop), services_(std::move(services)), worker_(std::make_unique<portus::ThreadPool>(1, 64)) {
+    : loop_(loop), services_(std::move(services)) {
     for (auto& job : jobs) {
         const auto entry = entries_.emplace_back(std::make_shared<Entry>(std::move(job)));
         entry->timer = loop_.set_timer(static_cast<int>(entry->job.interval.count()), [this, entry] { submit(entry); }, true);
@@ -32,15 +34,14 @@ JobRunner::JobRunner(portus::EventLoop& loop, std::shared_ptr<Services> services
 
 JobRunner::~JobRunner() {
     for (const auto& entry : entries_) loop_.cancel_timer(entry->timer);
-    worker_.reset();
 }
 
 void JobRunner::submit(const std::shared_ptr<Entry>& entry) {
     if (entry->busy.exchange(true)) return;
-    const bool accepted = worker_->submit([services = services_, entry] {
+    const bool accepted = entry->worker.submit([services = services_, entry = entry.get()] {
         try {
             // Jobs act for the system, so they carry no principal and take their own locks.
-            Call call(*services, Principal{}, std::chrono::steady_clock::now() + std::chrono::seconds(60));
+            Call call(*services, Principal{}, std::chrono::steady_clock::now() + entry->job.timeout);
             entry->job.run(call);
         } catch (const std::exception& error) {
             std::fprintf(stderr, "[job] %s failed: %s\n", entry->job.name.c_str(), error.what());

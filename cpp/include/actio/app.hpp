@@ -2,7 +2,6 @@
 #include "actio/area.hpp"
 #include "actio/pm_operations.hpp"
 #include "portus/event_loop.hpp"
-#include "portus/thread_pool.hpp"
 
 namespace actio {
 // Everything one process serves, before a socket is opened.
@@ -21,7 +20,7 @@ App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch
 // Exposed for tests.
 void orderRoutes(std::vector<portus::RouteDef>& routes);
 
-// Runs jobs on one worker thread. Construct it only when this process owns the periodic work: Node and the
+// Runs each job on its own thread, so a slow sync never delays the others. Construct it only when this process owns the periodic work: Node and the
 // candidate must never both deliver notifications or advance sprints against one database.
 class JobRunner {
 public:
@@ -36,7 +35,6 @@ private:
     portus::EventLoop& loop_;
     std::shared_ptr<Services> services_;
     std::vector<std::shared_ptr<Entry>> entries_;
-    std::unique_ptr<portus::ThreadPool> worker_;
 };
 // ACTIO_BACKGROUND_JOBS: unset or 0 is off, 1 is on, anything else is a startup error.
 bool backgroundJobsEnabled(const Setting& setting);

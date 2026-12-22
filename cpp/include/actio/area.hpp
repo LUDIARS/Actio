@@ -13,6 +13,7 @@
 #include "portus/db.hpp"
 #include "portus/http.hpp"
 #include "portus/net.hpp"
+#include "portus/thread_pool.hpp"
 
 namespace actio {
 // How the request reached Actio. Loopback and CfAccess are the local owner; Token is a Cernere login.
@@ -83,8 +84,13 @@ private:
 using Setting = std::function<std::string(const std::string& key)>;
 using Fetch = std::function<portus::FetchResponse(const std::string& url, const portus::FetchRequest& request)>;
 
-struct Services {
+class Call;
+
+struct Services : std::enable_shared_from_this<Services> {
     bool localMode = false;
+    // Opens a pool for a DATABASE_URL. assembleApp uses it after the areas registered, so a replaced
+    // `setting` also decides the database.
+    std::function<std::shared_ptr<portus::DbPool>(std::string url)> openPool;
     std::shared_ptr<portus::DbPool> pool;
     // Empty when unset. Never put a value into a log, an error body or a contract observation.
     Setting setting;
@@ -96,6 +102,13 @@ struct Services {
     std::shared_ptr<Push> push;
     std::shared_ptr<IssueFields> fields;
     std::shared_ptr<CommentEvents> comments;
+
+    // Run work after the answer has gone out, as Node's `void work()`. Failures are logged and never reach
+    // the caller. One thread serves the queue in order; returns false when 256 entries are already waiting.
+    bool defer(std::string name, std::chrono::milliseconds timeout, std::function<void(Call&)> work);
+
+private:
+    portus::ThreadPool deferred_{1, 256};
 };
 // Defaults: process environment, portus::fetch, the direct loopback owner, placeholder names, logs/activity.log.
 std::shared_ptr<Services> makeServices(bool localMode, std::shared_ptr<portus::DbPool> pool);
@@ -120,6 +133,8 @@ public:
         : services(services), principal(std::move(principal)), deadline(deadline) {}
 
     portus::DbConnection& db();
+    // Return the lease before slow outbound HTTP, then call db() again. Never inside a transaction.
+    void releaseDb() { connection_.reset(); }
     Services& services;
     const Principal principal;
     const portus::DbDeadline deadline;
@@ -136,7 +151,10 @@ public:
         : Call(services, std::move(principal), deadline), request(request) {}
 
     // The JSON object body, parsed on first use so authorization and 404 answers come first, as in Node.
+    // Broken JSON is 400 `invalid_json`, Node's answer for a plain `await c.req.json()`.
     const portus::Json& body();
+    // For Node's `await c.req.json().catch(() => null)`: null when the body is not JSON, any JSON type otherwise.
+    portus::Json bodyOrNull() const;
     // A path parameter. An embedded NUL reads as an empty string, which matches no row.
     std::string param(const std::string& name) const;
     portus::RequestContext& request;
@@ -161,6 +179,7 @@ struct WsCommand {
     // Empty admits every signed-in user; "admin" matches Node's requireRole.
     std::string role;
     WsHandler run;
+    std::chrono::milliseconds timeout{8000};
 };
 
 struct Job {
@@ -168,6 +187,8 @@ struct Job {
     std::chrono::milliseconds interval;
     JobHandler run;
     bool runAtStart = false;
+    // The deadline of the Call each run receives.
+    std::chrono::milliseconds timeout{60000};
 };
 
 // Collects one area's registrations.
@@ -176,10 +197,13 @@ public:
     explicit Area(std::shared_ptr<Services> services) : services_(std::move(services)) {}
 
     void route(std::string method, std::string path, Guard guard, HttpHandler handler, RouteOptions options = {});
-    void command(std::string module, std::string action, WsHandler handler, std::string role = {});
-    // Periodic work. Never overlaps itself, and only runs when ACTIO_BACKGROUND_JOBS=1.
-    void every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart = false);
+    void command(std::string module, std::string action, WsHandler handler, std::string role = {},
+                 std::chrono::milliseconds timeout = std::chrono::seconds(8));
+    // Periodic work. Never overlaps itself, has its own thread, and only runs when ACTIO_BACKGROUND_JOBS=1.
+    void every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart = false,
+               std::chrono::milliseconds timeout = std::chrono::seconds(60));
     // Runs around every matched route, lower order outermost. See cpp/areas/README.md for the assigned orders.
+    // After next() returns, request.state holds the caller's "userId" when an area route identified one.
     void middleware(int order, portus::Middleware middleware);
     // Last-resort access to server options such as allowed_hosts.
     void configure(std::function<void(portus::HttpServerOptions&)> change);

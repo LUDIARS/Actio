@@ -6,7 +6,6 @@
 #include "actio/app.hpp"
 #include "actio/local_access.hpp"
 #include "actio/postgres.hpp"
-#include "actio/public_issues.hpp"
 #include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
 #include "portus/env.hpp"
@@ -44,20 +43,18 @@ int main() try {
     const auto trimmed = portus::trim(injected);
     std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
     const bool localMode = actio::readLocalMode();
-    std::shared_ptr<portus::DbPool> pool;
-    if (localMode || actio::makeConcordiaPublicGet(portus::get_env("CONCORDIA_URL"))) {
-        auto databaseUrl = portus::get_env("DATABASE_URL");
-        if (!databaseUrl.empty()) pool = actio::makePostgresPool(std::move(databaseUrl));
-    }
-    auto services = actio::makeServices(localMode, pool);
+    auto services = actio::makeServices(localMode, {});
+    services->openPool = [](std::string url) -> std::shared_ptr<portus::DbPool> {
+        return actio::makePostgresPool(std::move(url));
+    };
     declareIssueFields(*services->fields);
     const int port = listenPort(portus::get_env("ACTIO_PORT"));
     auto app = actio::assembleApp(std::move(version), services, localMode
         ? actio::makePmNodeTransport(portus::get_env("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
 
     portus::EventLoop loop;
-    if (!localMode) pool.reset();
-    actio::WebSocketService websocket(loop, app.options, localMode, std::move(pool), services, std::move(app.commands));
+    actio::WebSocketService websocket(loop, app.options, localMode,
+        localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
     portus::HttpServer server(loop, std::move(app.options));

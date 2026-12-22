@@ -3,6 +3,7 @@
 // Node 側は src/app.ts のマウント表とルーターの定義、C++ 側は actio_route_list の出力 (実際に登録された表) を読む。
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -90,13 +91,15 @@ export function cppRoutes(binary) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const binary = process.env.ACTIO_ROUTE_LIST;
+  const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
+  const id = execFileSync("sh", ["-c", `printf '%s' "$1" | cksum | cut -d' ' -f1`, "sh", root], { encoding: "utf8" }).trim();
+  const binary = process.env.ACTIO_ROUTE_LIST ?? join(work, `build-${id}`, "actio_route_list");
   const node = nodeRoutes();
-  const cpp = binary ? cppRoutes(binary) : [];
+  const cpp = cppRoutes(binary);
   const have = new Set(cpp.map(key)), known = new Set(node.map(key));
   const rows = node.map(route => ({ ...route, cpp: have.has(key(route)) }));
   if (process.argv.includes("--json")) console.log(JSON.stringify(rows, null, 1));
   else for (const row of rows) if (!process.argv.includes("--missing") || !row.cpp) console.log(`${row.cpp ? "済" : "未"} ${row.method} ${row.path}  ${row.source}`);
   console.error(`Node ${rows.length} 経路, C++ 済 ${rows.filter(row => row.cpp).length}, 未 ${rows.filter(row => !row.cpp).length}`);
-  for (const route of cpp) if (!known.has(key(route))) console.error(`C++ だけにある: ${route.method} ${route.path}`);
+  for (const route of cpp) if (route.path.startsWith("/")) if (!known.has(key(route))) console.error(`C++ だけにある: ${route.method} ${route.path}`);
 }

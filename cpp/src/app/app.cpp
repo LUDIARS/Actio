@@ -35,7 +35,7 @@ void addMigratedRoutes(portus::HttpServerOptions& options, const std::string& ve
     auto pool = services.pool;
     addPublicIssueRoutes(options, pool, makeConcordiaPublicGet(services.setting("CONCORDIA_URL")));
     addConcordiaReadRoutes(options, services.localMode, pool, services.fields, services.comments);
-    // A pool opened for the public issue list is not handed to the loopback-only routes.
+    // Outside local mode these routes stay closed, so they get no pool.
     if (!services.localMode) pool.reset();
     addExternalScheduleRoutes(options, pool);
     addTimetableRoute(options);
@@ -66,6 +66,9 @@ App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch
     // Areas may replace services, so they register before the older routes read them.
     Area area(app.services);
     for (const auto& entry : areas) entry.add(area);
+    if (auto& target = *app.services; !target.pool && target.openPool) {
+        if (auto url = target.setting("DATABASE_URL"); !url.empty()) target.pool = target.openPool(std::move(url));
+    }
     addMigratedRoutes(app.options, version, *app.services, std::move(pm));
     for (auto& route : area.routes) app.options.routes.push_back(std::move(route));
     orderRoutes(app.options.routes);

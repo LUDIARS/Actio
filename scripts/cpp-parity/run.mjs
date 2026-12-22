@@ -101,6 +101,28 @@ async function startMock(handler) {
   return { url: `http://127.0.0.1:${server.address().port}`, calls, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
+// WebSocket のコマンドを 1 つずつ送り、その応答 (module_response か error) を待つ。通知は届いた順に別に溜める。
+async function openSocket(origin, path) {
+  const socket = new WebSocket(origin.replace("http", "ws") + path);
+  const pushed = [], waiting = [];
+  let closed = null;
+  const settle = message => { const next = waiting.shift(); if (next) next(message); };
+  socket.onmessage = event => {
+    const message = parse(event.data);
+    if (message.type === "notification") pushed.push(message);
+    else if (message.type !== "ping") settle(message);
+  };
+  socket.onclose = event => { closed = { type: "closed", code: event.code, reason: event.reason }; while (waiting.length) settle(closed); };
+  socket.onerror = () => {};
+  const receive = () => closed ? Promise.resolve(closed) : new Promise((done, fail) => {
+    const timer = setTimeout(() => fail(new Error(`${path} の応答がありません`)), 15_000);
+    waiting.push(message => { clearTimeout(timer); done(message); });
+  });
+  const connected = await receive();
+  return { pushed, connected, close: () => socket.close(),
+    send: message => { const answer = receive(); if (!closed) socket.send(JSON.stringify(message)); return answer; } };
+}
+
 // ── 比較 ────────────────────────────────────────────────────
 const parse = text => { try { return JSON.parse(text); } catch { return text; } };
 // 生成された UUID は出た順の番号に、実行中の時刻 (文字列・秒・ミリ秒) は印に置き換える。それ以外の違いはすべて差として出す。
@@ -158,8 +180,22 @@ async function drive(kind, suite, database) {
   const normalize = normalizer(replacements);
   const saved = {};
   const fill = value => typeof value === "string" ? value.replace(/\{\{(\w+)\}\}/g, (_, key) => saved[key]) : value;
+  const fillAll = value => JSON.parse(fill(JSON.stringify(value ?? null)));
   const results = [];
+  let socket = null;
   for (const step of suite.steps) {
+    if (step.ws) {
+      // {ws: "connect", path?} は接続の応答、{ws: "module.action", payload} はコマンドの応答を比べる。
+      const connecting = step.ws === "connect";
+      if (connecting || !socket) { socket?.close(); socket = await openSocket(server.origin, fill(connecting && step.path || "/ws")); }
+      const [module, ...action] = step.ws.split(".");
+      const body = connecting ? socket.connected
+        : await socket.send({ type: "module_request", module, action: action.join("."), payload: fillAll(step.payload) });
+      for (const [key, path] of Object.entries(step.save ?? {})) saved[key] = path.split(".").reduce((value, part) => value?.[part], body);
+      for (const path of step.volatile ?? []) mask(body, path);
+      results.push((step.differs ? normalizer(replacements) : normalize)({ status: "ws", body }));
+      continue;
+    }
     const headers = Object.fromEntries(Object.entries(step.headers ?? {}).map(([key, value]) => [key, fill(value)]));
     const raw = step.body === undefined ? undefined : fill(typeof step.body === "string" ? step.body : JSON.stringify(step.body));
     if (raw !== undefined && !Object.keys(headers).some(key => key.toLowerCase() === "content-type")) headers["content-type"] = "application/json";
@@ -173,6 +209,8 @@ async function drive(kind, suite, database) {
     results.push((step.differs ? normalizer(replacements) : normalize)({ status: response.status, headers: shown, body: step.ignoreBody ? "(比較しない)" : body }));
   }
   if (suite.settleMs) await new Promise(done => setTimeout(done, suite.settleMs));
+  const pushes = normalize(socket?.pushed ?? []);
+  socket?.close();
   await server.stop();
   const tables = {};
   for (const table of suite.tables ?? []) {
@@ -187,7 +225,28 @@ async function drive(kind, suite, database) {
   }
   const calls = Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, normalize(mock.calls)]));
   for (const mock of Object.values(mocks)) mock.close();
-  return { results, tables, calls };
+  return { results, tables, calls, pushes };
+}
+
+async function compare({ name, suite, id }) {
+  const lines = [];
+  let bad = 0, known = 0;
+  const report = (label, diff, reason) => {
+    if (!diff.length) return;
+    if (reason) { ++known; lines.push(`  ~ ${label}: 決めた違い (${reason})`); return; }
+    ++bad; lines.push(`  ✗ ${label}\n    ${diff.join("\n    ")}`);
+  };
+  const [node, cpp] = await Promise.all(["node", "cpp"].map(kind => drive(kind, suite, `${id}_${kind}`)));
+  const label = step => step.name ?? (step.ws ? `WS ${step.ws}` : `${step.method ?? "GET"} ${step.path}`);
+  // 両方が同じ誤りを返しただけの suite に気付けるよう、-v で Node 版の応答を並べる。
+  if (verbose) suite.steps.forEach((step, index) =>
+    lines.push(`  ${node.results[index].status} ${label(step)}: ${JSON.stringify(node.results[index].body)?.slice(0, 160)}`));
+  suite.steps.forEach((step, index) => report(label(step), differences(node.results[index], cpp.results[index]), step.differs));
+  for (const query of Object.keys(node.tables)) report(`行 ${query}`, differences(node.tables[query], cpp.tables[query]));
+  report("WebSocket の通知", differences(node.pushes, cpp.pushes));
+  for (const mock of Object.keys(node.calls)) report(`外部への要求 ${mock}`, differences(node.calls[mock], cpp.calls[mock]));
+  console.log([...lines, `${bad ? "✗" : "✓"} ${name}: ${suite.steps.length} 要求, 差 ${bad}, 決めた違い ${known}`].join("\n"));
+  return bad;
 }
 
 let failed = 0;
@@ -203,32 +262,22 @@ try {
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
   writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));
-  for (const file of readdirSync(suites).filter(name => name.endsWith(".mjs")).sort()) {
-    const name = file.slice(0, -4);
-    if (wanted.length && !wanted.includes(name)) continue;
-    const suite = (await import(pathToFileURL(join(suites, file)).href)).default;
+  const names = readdirSync(suites).filter(file => file.endsWith(".mjs")).map(file => file.slice(0, -4)).sort();
+  for (const name of wanted) if (!names.includes(name)) throw new Error(`suite がありません: ${name}`);
+  const queue = [];
+  for (const name of wanted.length ? wanted : names) {
+    const suite = (await import(pathToFileURL(join(suites, `${name}.mjs`)).href)).default;
     const id = name.replace(/\W/g, "_");
     for (const kind of ["node", "cpp"]) {
       sql("postgres", `CREATE DATABASE ${id}_${kind} TEMPLATE base;`);
       if (suite.seed) sql(`${id}_${kind}`, suite.seed);
     }
-    const [node, cpp] = await Promise.all(["node", "cpp"].map(kind => drive(kind, suite, `${id}_${kind}`)));
-    let bad = 0, known = 0;
-    const report = (label, diff, reason) => {
-      if (!diff.length) return;
-      if (reason) { ++known; console.log(`  ~ ${label}: 決めた違い (${reason})`); return; }
-      ++bad; console.log(`  ✗ ${label}\n    ${diff.join("\n    ")}`);
-    };
-    // 両方が同じ誤りを返しただけの suite に気付けるよう、-v で Node 版の応答を並べる。
-    if (verbose) suite.steps.forEach((step, index) => console.log(
-      `  ${node.results[index].status} ${step.name ?? step.path}: ${JSON.stringify(node.results[index].body)?.slice(0, 160)}`));
-    suite.steps.forEach((step, index) => report(step.name ?? `${step.method ?? "GET"} ${step.path}`,
-      differences(node.results[index], cpp.results[index]), step.differs));
-    for (const query of Object.keys(node.tables)) report(`行 ${query}`, differences(node.tables[query], cpp.tables[query]));
-    for (const mock of Object.keys(node.calls)) report(`外部への要求 ${mock}`, differences(node.calls[mock], cpp.calls[mock]));
-    console.log(`${bad ? "✗" : "✓"} ${name}: ${suite.steps.length} 要求, 差 ${bad}, 決めた違い ${known}`);
-    failed += bad;
+    queue.push({ name, suite, id });
   }
+  // suite ごとに DB も backend も別なので、2 つずつ並べて進める。
+  await Promise.all([0, 1].map(async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) failed += await compare(next);
+  }));
 } finally {
   for (const cleanup of cleanups.reverse()) { try { cleanup(); } catch { /* 片付けの失敗は結果を変えない */ } }
   if (process.env.ACTIO_PARITY_KEEP) console.log(`記録: ${scratch}`);

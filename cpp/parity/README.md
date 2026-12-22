@@ -1,0 +1,29 @@
+# cpp/parity — Node 版との応答照合
+
+同じ初期状態の DB を 2 つ作り、Node 版と C++ 候補に同じ要求を送って、応答・書き込んだ行・外部への要求・
+WebSocket の通知を比べる。DB は実行のたびに 127.0.0.1 に立てる使い捨てで、本番には接続しない。
+
+```sh
+scripts/cpp-cloud.sh                       # C++ 候補
+node scripts/cpp-parity/node-ref.mjs       # Node 版の写し (src/・modules/ を変えたら作り直す)
+node scripts/cpp-parity/run.mjs            # すべての suite
+node scripts/cpp-parity/run.mjs tasks -v   # 1 つだけ。-v で Node 版の応答も出る
+node scripts/cpp-parity/routes.mjs --missing   # 未移行の経路
+```
+
+`-v` は必ず 1 度見る。両方が同じ誤りを返しても「差 0」になる。
+
+suite は `<area>*.mjs` の `export default`:
+
+| 項目 | 意味 |
+|---|---|
+| `env` | 両方に渡す環境変数。既定は `ACTIO_LOCAL_MODE=1`、`TZ=UTC` |
+| `mocks` | `{ 環境変数名: call => ({ status, json / text, headers }) }`。代役の URL がその変数に入り、受けた要求も比べる |
+| `seed` | 両方の DB に入れる SQL。表定義は 1 度実行すると `~/.cache/actio-cpp/schema.sql` に出る |
+| `steps` | `{ name, method, path, headers, body, save, volatile, compareHeaders, ignoreBody, differs }` か `{ ws, payload, path }` |
+| `tables` | 終了後に比べる表名か SELECT、または `{ query, volatile }` |
+| `settleMs` | 定期処理や後追いの書き込みを待つ時間 |
+
+- `save: { id: "task.id" }` で応答の値を取り、以後の `{{id}}` に入れる。
+- UUID は出た順の番号、実行中の時刻は `<now>` に置き換わる。指紋やカーソルは `volatile: ["tasks.*.fingerprint"]`。
+- `differs: "理由"` は、設計書 7.3 の決めた違いにだけ付ける。

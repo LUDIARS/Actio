@@ -40,6 +40,10 @@ export default {
     { name: "予定作成", method: "POST", path: "/api/groups/group/events", body: { title: "E", date: "2027-01-05" }, save: { event: "event.id" } },
     { name: "予定更新", method: "PUT", path: "/api/groups/group/events/{{event}}", body: { title: "E2" } },
     { name: "予定削除", method: "DELETE", path: "/api/groups/group/events/{{event}}" },
+    { ws: "connect", volatile: ["session_id"] },
+    { ws: "group.create_event", payload: { groupId: "group", title: "W", date: "2027-01-06" }, save: { wsEvent: "payload.event.id" } },
+    { ws: "group.delete_event", payload: { groupId: "group", eventId: "{{wsEvent}}" } },
+    { ws: "group.create_event", payload: { groupId: "missing", title: "W", date: "2027-01-06" } },
     // Node 版は PostgreSQL で issue_links・comments の表を宣言しておらず 500 になる。C++ 候補は cpp/sql の表を使う。
     { name: "リンク", method: "POST", path: "/api/links", body: { fromType: "task", fromId: "{{a}}", toType: "task", toId: "{{b}}", linkType: "blocks" }, differs: "Node は PostgreSQL で 500" },
     { path: "/api/links/task/{{a}}", differs: "Node は PostgreSQL で 500" },

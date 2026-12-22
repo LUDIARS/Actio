@@ -1,10 +1,12 @@
 // The seam in actio/area.hpp: discovery, route order, guards, one lease per call, and jobs staying off by default.
 #include <atomic>
 #include <cstdio>
+#include <future>
 #include <set>
 #include <stdexcept>
 #include <thread>
 #include "actio/app.hpp"
+#include "planning_scope.hpp"
 #include "write_input.hpp"
 
 namespace {
@@ -19,6 +21,7 @@ void require(bool condition, const char* message) {
 struct FixturePool final : portus::DbPool {
     int leases = 0;
     std::string membership;
+    std::vector<std::string> locks;
 
     class Connection final : public portus::DbConnection {
     public:
@@ -30,6 +33,11 @@ struct FixturePool final : portus::DbPool {
     private:
         FixturePool& pool_;
         void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
+            if (query.sql.contains("pg_advisory_xact_lock")) {
+                pool_.locks.emplace_back(*query.params.at(0));
+                result.append({""});
+            }
+            if (query.sql.starts_with("LOCK TABLE")) pool_.locks.emplace_back("tasks");
             if (query.sql.contains("FROM team_refs") && query.params.at(0) == "team") result.append({"1"});
             if (query.sql.contains("FROM team_members") && !pool_.membership.empty()) result.append({pool_.membership});
         }
@@ -92,7 +100,8 @@ void checkRoutes() {
     require(send(router, "GET", "/api/health/live").status == 200, "migrated route lost");
     require(send(router, "GET", "/api/sample/x", "", "192.0.2.1").status == 403, "remote caller admitted");
     require(send(router, "GET", "/api/sample/x").status == 200 && pool->leases == 0, "lease taken without a query");
-    require(send(router, "POST", "/api/sample", "{").status == 400
+    require(send(router, "POST", "/api/sample", "{").body == R"({"error":"invalid_json"})"
+        && send(router, "POST", "/api/sample", "[]").status == 400
         && send(router, "POST", "/api/sample", R"({"a":1})").status == 201, "body handling differs");
     require(send(router, "GET", "/api/sample/admin/only").status == 403 && pool->leases == 0, "owner became an admin");
     const auto owner = send(router, "PUT", "/api/sample/teams/team");
@@ -111,6 +120,33 @@ void checkRoutes() {
     identity->principal.id = "ai:helper";
     pool->membership = "leader";
     require(send(router, "GET", "/api/sample/teams/team").status == 403, "AI member acted as a leader");
+}
+
+void checkServices() {
+    auto pool = std::make_shared<FixturePool>();
+    auto services = actio::makeServices(true, {});
+    services->setting = [](const std::string& key) { return key == "DATABASE_URL" ? "url" : ""; };
+    services->openPool = [&](std::string url) {
+        require(url == "url", "pool opened with another address");
+        return pool;
+    };
+    actio::assembleApp("test", services, {}, {{"sample", sample}});
+    require(services->pool == pool, "replaced setting did not open the pool");
+
+    std::promise<bool> ran;
+    require(services->defer("fails", std::chrono::seconds(1), [](actio::Call&) { throw std::runtime_error("expected in this test"); })
+        && services->defer("works", std::chrono::seconds(1), [&](actio::Call& call) {
+            call.db();
+            call.releaseDb();
+            call.db();
+            ran.set_value(call.principal.anonymous());
+        }), "deferred work refused");
+    require(ran.get_future().get() && pool->leases == 2, "deferred work differs");
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    auto connection = pool->acquire(deadline);
+    actio::lockPlanScopes(*connection, deadline, {"b", "a", "b"}, actio::TaskLock::Exclusive);
+    require(pool->locks == std::vector<std::string>{"actio-planning:a", "actio-planning:b", "tasks"}, "lock order differs");
 }
 
 void checkCollisions() {
@@ -155,6 +191,7 @@ void checkJobs() {
 
 int main() try {
     checkRoutes();
+    checkServices();
     checkCollisions();
     checkDiscovery();
     checkJobs();

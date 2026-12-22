@@ -15,6 +15,8 @@
 | 5 | 残りの API、予定・カレンダー、プラグイン、管理・設定、WebSocket | マウント表と利用側の method/path を突合。認可エラー、予定操作、購読、再接続、配信対象を含める |
 | 6 | Excubitor の backend command と runtime を更新し、親セッションが反映 | Cc の登録・更新・全ページ取得とフロントのログイン・購読を実経路で確認 |
 
+残りの経路の最新の一覧、担当の分担、共通部品、切り替え前の条件は [残りの設計と分担](portus-migration-design.md) を正とする。以下の段階 5 の表は 2026-12-22 より前の記録で、移行状況が古い行がある。
+
 ## 実装境界
 
 Portus の `HttpServer`、`RouteDef`、`Reply` を使う。大きな応答も所有権のある本文として返し、送信完了と書き込みタイムアウトの管理を Portus に任せる。外部入力は Lorica の byte_view で境界を表現し、checked_size と input_budget で長さと累積量を検査してから変換する。Actio のターゲットは find_package(Lorica CONFIG REQUIRED) と lorica_harden_target を使用する。契約述語は C++23 で記述する。
@@ -76,7 +78,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | AI メンバー `/api/teams` | PUT・DELETE `/:teamId/ai-members/:callName`。GET `/:teamId/members` の `kind`・`callName`。責任者が AI メンバーのタスクの作業者そろえ、AI メンバーを判断者にしない判定、AI 責任者あて通知の `skipped` 記録 | フロントの計画 (チーム設定・担当者選択)。`actio:79b00c78-e45e-4aaf-b251-7b9b9138796d` で Node に追加。未移行 (切り替え前に直接接続候補へ同じ判定を足す。候補の `PUT /:teamId/members/:userId` は `ai:` で始まる id を拒否していない) |
 | Cc プロジェクト `/api/projects` | GET `/cc/:code/sprints` | Cc プロジェクトに紐づくスプリントの参照。未移行 |
 | スプリント移管 `/api/teams/planning/sprint-transfers` | POST | 管理者とローカルモードの持ち主の運用経路。未移行 |
-| 計画 `/api/teams/:teamId/planning` | GET 接頭辞直下、`/sprints/:id/history`。POST `/groups`。DELETE `/groups/:id`。PUT `/order` | フロントのスプリント計画・バックログ。履歴、グループ解除、並び替えは直接接続候補に移行済み。計画の一覧取得とグループ作成は未移行 |
+| 計画 `/api/teams/:teamId/planning` | GET 接頭辞直下、`/sprints/:id/history`。POST `/groups`。DELETE `/groups/:id`。PUT `/order` | フロントのスプリント計画・バックログ。履歴、グループ解除、並び替えは直接接続候補に移行済み。計画の一覧取得とグループ作成も移行済み |
 | 仕様照会 `/api/teams/:teamId/planning/praeforma/projects` | GET 接頭辞直下、`/:pid/specs`、`/:pid/specs/:sid`、`/:pid/implementation`、`/:pid/implementation/service`。POST `/:pid/specs/:sid/backlog`、`/:pid/implementation/:kind/:id` | フロントの計画・仕様取り込みとサービス連携。未移行 |
 | スプリント判定 `/api/teams/:teamId/planning` | GET `/sprints/:id/phase`、`/autonomous-sprint`、`/autonomous-sprint/dots`。PUT `/sprints/:id/phase/context`。POST `/sprints/:id/phase/decisions`、`/autonomous-sprint`、`/autonomous-sprint/:sprintId/{pause,reconcile,release}`、`/autonomous-sprint/dots/{control,claims}` | フロントの計画と Dots の実行制御。未移行 |
 | スクラムマスター `/api/teams/:teamId/planning` | GET・PUT・DELETE `/scrum-master`。`X-Actio-Scrum-Master` を付けた `/sprints/:id/phase`、`/phase/context`、`/phase/decisions` と、同ヘッダー付き要求の書き込みを `/api/*` 全体で制限する middleware | フロントの計画と Terpsichore スキル ([仕様](scrum-master.md))。未移行 |

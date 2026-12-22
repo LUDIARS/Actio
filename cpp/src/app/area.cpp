@@ -1,5 +1,6 @@
 #include "actio/area.hpp"
 #include "actio/local_owner.hpp"
+#include "portus/util.hpp"
 #include "write_body.hpp"
 #include "write_input.hpp"
 
@@ -59,8 +60,25 @@ portus::DbConnection& Call::db() {
 }
 
 const Json& HttpCall::body() {
-    if (!body_) body_ = parseWriteBody(request.body);
+    if (!body_) {
+        // Keep Node's answer for broken JSON apart from the limits parseWriteBody adds to a valid document.
+        try {
+            if (!portus::utf8_valid(request.body)) throw HttpReject(400, "invalid_json");
+            Json::parse(request.body);
+        } catch (const portus::JsonError&) {
+            throw HttpReject(400, "invalid_json");
+        }
+        body_ = parseWriteBody(request.body);
+    }
     return *body_;
+}
+
+Json HttpCall::bodyOrNull() const {
+    try {
+        return portus::utf8_valid(request.body) ? Json::parse(request.body) : Json();
+    } catch (const portus::JsonError&) {
+        return {};
+    }
 }
 
 std::string HttpCall::param(const std::string& name) const {
@@ -74,6 +92,7 @@ void Area::route(std::string method, std::string path, Guard guard, HttpHandler 
             portus::RequestContext& request) {
             try {
                 HttpCall call(*services, services->identity->resolve(request), Clock::now() + timeout, request);
+                if (!call.principal.anonymous()) request.state.set("userId", call.principal.id);
                 admit(call, guard);
                 return handler(call);
             } catch (const HttpReject& rejected) {
@@ -90,12 +109,14 @@ void Area::route(std::string method, std::string path, Guard guard, HttpHandler 
     routes.push_back(std::move(row));
 }
 
-void Area::command(std::string module, std::string action, WsHandler handler, std::string role) {
-    commands.push_back({std::move(module), std::move(action), std::move(role), std::move(handler)});
+void Area::command(std::string module, std::string action, WsHandler handler, std::string role,
+                   std::chrono::milliseconds timeout) {
+    commands.push_back({std::move(module), std::move(action), std::move(role), std::move(handler), timeout});
 }
 
-void Area::every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart) {
-    jobs.push_back({std::move(name), interval, std::move(run), runAtStart});
+void Area::every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart,
+                 std::chrono::milliseconds timeout) {
+    jobs.push_back({std::move(name), interval, std::move(run), runAtStart, timeout});
 }
 
 void Area::middleware(int order, portus::Middleware middleware) {
