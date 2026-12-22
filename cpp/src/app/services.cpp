@@ -100,7 +100,12 @@ std::shared_ptr<Services> makeServices(bool localMode, std::shared_ptr<portus::D
     services->localMode = localMode;
     services->pool = std::move(pool);
     services->setting = [](const std::string& key) { return portus::get_env(key.c_str()); };
-    services->fetch = [](const std::string& url, const portus::FetchRequest& request) { return portus::fetch(url, request); };
+    services->fetch = [stop = services->stopFlag()](const std::string& url, const portus::FetchRequest& request) {
+        if (request.cancel) return portus::fetch(url, request);
+        auto stoppable = request;
+        stoppable.cancel = stop;
+        return portus::fetch(url, stoppable);
+    };
     services->identity = std::make_shared<LoopbackIdentity>(localMode);
     services->users = std::make_shared<PlaceholderUsers>();
     services->activity = std::make_shared<ActivityFile>();
