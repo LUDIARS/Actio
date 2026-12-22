@@ -7,5 +7,23 @@
     "module": "areas/team/contracts/ledger_event_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-191",
+    "criterion": "C-191 alignTaskExecutor(changes, current, input): AI メンバーが責任者のチームタスクは、作業者がその AI メンバーになるか、食い違う指定として拒否される",
+    "symbol": "alignTaskExecutor",
+    "file": "src/db/task_write_rules.cpp",
+    "module": "areas/team/contracts/task_executor_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-192",
+    "criterion": "C-192 aiOnlyReason(recipientIds): 宛先が AI メンバーだけの通知にだけ、送らない理由を付ける",
+    "symbol": "aiOnlyReason",
+    "file": "areas/team/notifications.cpp",
+    "module": "areas/team/contracts/ai_only_reason_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]
