@@ -1,0 +1,32 @@
+# plansupport — 決めた違いと気付いたこと
+
+いまあるのは Praeforma (Pf) の取り込み、仕様修正タスク、実装確認。スプリント支援と委託はここにはまだ無い。
+
+## 構成
+
+- `input/`: zod 4.3.6 (Node 版の `package-lock.json` の版) と同じ文言・キーの順・受け入れる値で検査する `shape`、
+  JavaScript の空白・数値・日時・`localeCompare`。400 の文言も Node と同じなので、照合に `differs` は使っていない。
+- `store/`: 計画ロック付きのトランザクションと、`SELECT *` を postgres.js と同じ形 (日時は PostgreSQL の文字列のまま) で読む `Sql::record`。
+  登録済みタスクの指紋はこの形の `JSON.stringify` から作る。
+- `praeforma/`: Pf のクライアント、登録、実装確認、経路。
+
+## 写した Node の動作 (直すなら 1 か所ずつ)
+
+- `PRAEFORMA_URL` が無い・不正なとき、ほかの経路は 502、`POST .../revision-tasks/:tid/backlog` だけ 500 (`revision_routes.cpp` の `registerTask`)。
+- `GET .../specs/:sid` は、登録済みタスクの読み取りに失敗しても「Pf の仕様を取得できません」の 502 (`spec_routes.cpp` の `showSpec`)。
+  ほかの経路は DB の時間切れ・切断に土台の 503 を返す (Z4)。
+- 仕様修正タスクの書き戻しは、登録済みでも Pf 側が open なら毎回送る。
+
+## Node と違う所
+
+- 登録の本文に U+0000 が入っていると 400 `Invalid input` (Z2)。Node は PostgreSQL のエラーで 500。
+- `.` と `..` だけの ID は、Pf に送らず 502。
+- Pf の応答は 16 MiB、入れ子 512 段まで。超えると 502。Node に上限は無い。
+
+## 未決・未確認
+
+- `GET .../implementation/service` は API キーで入るので、経路は `Guard::open()` にして処理の先頭で確かめる。`canConfirm` は常に false。
+- 画像の応答ヘッダーは単体テストで確かめた。全体の middleware (担当 02) との重ね方は、入ったあとに照合する。
+- トークンの利用者による確認 (`confirm`) は、偽の `Identity` の単体テストだけ。parity は担当 01 の `Identity` が入ってから。
+- Pf は代役だけで照合した。実物の応答、Windows/MSVC でのビルドは未確認。
+- 契約 C-210〜C-216 は述語と断片だけ。注入はまとめて行う (設計書 7.1)。

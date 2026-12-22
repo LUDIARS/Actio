@@ -1,0 +1,47 @@
+[
+  {
+    "id": "C-120",
+    "criterion": "C-120 failureReply(failure, production): 捕まえなかった失敗は 400〜599 の JSON になり、production の 500 は失敗の中身を含まない",
+    "symbol": "failureReply",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/failure_reply_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-121",
+    "criterion": "C-121 preflightReply(policy, request): preflight は本文の無い 204 で、許可する origin は要求が名乗った値か * だけを返す",
+    "symbol": "preflightReply",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/preflight_reply_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-122",
+    "criterion": "C-122 parseActingFor(value): 操作ログに入る申告は discord: か slack: と英数字・_・- の 1〜64 文字だけ",
+    "symbol": "parseActingFor",
+    "file": "areas/platform/envelope.cpp",
+    "module": "areas/platform/contracts/parse_acting_for_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-123",
+    "criterion": "C-123 parseSecretKeys(list): Vault に求めるキーは重複の無い 1〜64 個で、この PC の配備設定を含まない",
+    "symbol": "parseSecretKeys",
+    "file": "areas/platform/settings_source.cpp",
+    "module": "areas/platform/contracts/parse_secret_keys_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-124",
+    "criterion": "C-124 isTableName(name): DB 閲覧と export が SQL に入れる表名は、引用符・空白・区切り文字を含まない",
+    "symbol": "isTableName",
+    "file": "areas/platform/table_json.cpp",
+    "module": "areas/platform/contracts/is_table_name_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]

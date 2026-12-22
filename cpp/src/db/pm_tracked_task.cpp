@@ -98,4 +98,13 @@ std::string pmDescriptionHash(const Json& description) {
     const auto& text = description.as_string();
     return text.empty() ? std::string{} : portus::hex(portus::sha256(text)).substr(0, 16);
 }
+
+std::vector<std::string> pmChangedFields(const Json& base, const Json& version) {
+    std::vector<std::string> changed;
+    for (const auto& [field, value] : base.members())
+        if (!equalField(field, value, version.at(field))) changed.push_back(field);
+    return changed;
+}
+
+bool pmTrackedFieldAccepts(std::string_view field, const Json& value) { return validPatchField(field, value); }
 }

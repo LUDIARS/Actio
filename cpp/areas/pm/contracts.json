@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C-170",
+    "criterion": "C-170 syncProject(project, deps): 外部の変更の取り込みと未送信編集の書き戻しを 1 回行い、件数とエラーを返す。外部の失敗はエラーの一覧に入る",
+    "symbol": "syncProject",
+    "file": "areas/pm/sync.cpp",
+    "module": "areas/pm/contracts/pm_sync_project_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-171",
+    "criterion": "C-171 planConflict(base, local, external): 両側の変更を外部優先・フィールド単位・解決待ちのどれかに分け、解決待ちのときだけ重なったフィールドを返す",
+    "symbol": "planConflict",
+    "file": "areas/pm/sync.cpp",
+    "module": "areas/pm/contracts/pm_conflict_plan_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-172",
+    "criterion": "C-172 autoMerge(database, conflict): 未解決のコンフリクトの重なったフィールドだけをモデルの応答で決め、解決結果と書き戻し要否を返す",
+    "symbol": "autoMerge",
+    "file": "areas/pm/merge.cpp",
+    "module": "areas/pm/contracts/pm_auto_merge_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-173",
+    "criterion": "C-173 matchTests(affected, repository): 変更ファイルに対応するテストを返し、ファイル一覧が無いときは missing と言わない",
+    "symbol": "matchTests",
+    "file": "areas/pm/evidence.cpp",
+    "module": "areas/pm/contracts/pm_match_tests_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-174",
+    "criterion": "C-174 forecastProgress(tasks, closures, now, critical): 観測された完了速度だけから完了予測日を返し、速度が無い担当者が残れば null にする",
+    "symbol": "forecastProgress",
+    "file": "areas/pm/analytics.cpp",
+    "module": "areas/pm/contracts/pm_forecast_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-175",
+    "criterion": "C-175 gompertzReport(project, series, now): 累積バグ数の系列から収束の予測を返し、点の数を変えない",
+    "symbol": "gompertzReport",
+    "file": "areas/pm/analytics.cpp",
+    "module": "areas/pm/contracts/pm_gompertz_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-176",
+    "criterion": "C-176 projectReminders(project, now, loadTasks): チェック時刻を過ぎたプロジェクトの納期と日次の通知を、1 日 1 回に絞れるキー付きで返す",
+    "symbol": "projectReminders",
+    "file": "areas/pm/reminders.cpp",
+    "module": "areas/pm/contracts/pm_project_reminders_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-177",
+    "criterion": "C-177 deleteAnswer(operations, services, project, user): 同期中でないプロジェクトを配下ごと削除し、削除した ID を返す",
+    "symbol": "deleteAnswer",
+    "file": "areas/pm/operations.cpp",
+    "module": "areas/pm/contracts/pm_project_deleted_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]

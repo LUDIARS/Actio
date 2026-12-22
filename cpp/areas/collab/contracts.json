@@ -1,0 +1,65 @@
+[
+  {
+    "id": "C-140",
+    "criterion": "C-140 canManageGroup(systemRole, memberRole): システムの admin か、グループの owner・leader だけに管理を許す",
+    "symbol": "canManageGroup",
+    "file": "areas/collab/groups.cpp",
+    "module": "areas/collab/contracts/can_manage_group_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-141",
+    "criterion": "C-141 changeMemberRole(db, group, target, role): 役割は leader か member だけを保存し、保存した役割を返す",
+    "symbol": "changeMemberRole",
+    "file": "areas/collab/groups.cpp",
+    "module": "areas/collab/contracts/change_member_role_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-142",
+    "criterion": "C-142 requireModules(input): ACTIO_MODULES にある ID だけの配列を通す",
+    "symbol": "requireModules",
+    "file": "areas/collab/groups.cpp",
+    "module": "areas/collab/contracts/require_modules_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-143",
+    "criterion": "C-143 createApiClient(db, user, input): 頼まれた scope だけを持つ API キーを作り、省略時は calendar・reminders・schedules に限る",
+    "symbol": "createApiClient",
+    "file": "areas/collab/api_clients.cpp",
+    "module": "areas/collab/contracts/create_api_client_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-144",
+    "criterion": "C-144 updateProjectTask(db, id, body): project_id のあるタスクだけを変え、done への変更で完了時刻を入れ、done からの変更で消す",
+    "symbol": "updateProjectTask",
+    "file": "areas/collab/external_tasks.cpp",
+    "module": "areas/collab/contracts/update_project_task_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-145",
+    "criterion": "C-145 applyCodeBlock(body, language, platform): 本文を変えずに、LINE は ---、ほかは ``` で囲む",
+    "symbol": "applyCodeBlock",
+    "file": "areas/collab/templates.cpp",
+    "module": "areas/collab/contracts/apply_code_block_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-146",
+    "criterion": "C-146 createWebhook(db, user, input): webhook を作り、32 バイトの乱数の secret を hex で 1 度だけ返す",
+    "symbol": "createWebhook",
+    "file": "areas/collab/webhooks.cpp",
+    "module": "areas/collab/contracts/create_webhook_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]

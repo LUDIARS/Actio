@@ -118,7 +118,7 @@ void verifySourceChange(DbConnection& connection, DbDeadline deadline, const Jso
 TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-33", "a3bad6b1", "src/db/task_write.cpp:105"}, actio::contracts::task_create, [&]() -> TaskCreation { /* augur-inject:contract-wrap:a3bad6b1 */
     auto result = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) -> TaskCreation {
         auto changes = taskChanges(input, Json());
-        validateTaskWrite(connection, deadline, changes, Json());
+        validateTaskWrite(connection, deadline, changes, Json(), input);
         auto task = insertTask(connection, deadline, changes);
         if (!task.is_null()) return {std::move(task), true};
         // A conflicting concurrent insert has committed by the time ON CONFLICT returns.
@@ -143,7 +143,7 @@ Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view i
         before = lockTask(connection, deadline, id);
         if (!ownsOrAssigned(before)) throw WriteError("Forbidden", 403);
         auto changes = taskChanges(input, before);
-        validateTaskWrite(connection, deadline, changes, before);
+        validateTaskWrite(connection, deadline, changes, before, input);
         verifySourceChange(connection, deadline, changes, before);
         for (const auto* key : {"blockedBy", "durationDays", "estimatedMinutes", "status", "lane", "teamId"})
             refresh = refresh || changes.find(key);
@@ -151,6 +151,7 @@ Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view i
     });
     queueTaskNotifications(connection, deadline, before, after);
     if (refresh) refreshTaskCriticalPath(connection, deadline, before.at("teamId"), after);
+    observeTaskUpdate(before, after);
     return after;
 }, connection, deadline, id, input); /* augur-inject:contract-end:e3b8dc63 */ }
 
