@@ -1,7 +1,9 @@
 #include "actio/area.hpp"
 #include "actio/team/ledger.hpp"
 #include "routes.hpp"
+#include "sync.hpp"
 #include "task_notifications.hpp"
+#include "task_notify.hpp"
 
 namespace actio {
 void register_team(Area& area) {
@@ -19,5 +21,9 @@ void register_team(Area& area) {
     });
     team::addAiMemberRoutes(area);
     team::addTaskRoutes(area);
+    team::addPlanningRoutes(area);
+    // Each scope, project list or delivery may wait 10 seconds for a silent service. The deadline covers the run.
+    area.every("team-sync", std::chrono::minutes(10), team::runTeamSync, true, std::chrono::minutes(9));
+    area.every("task-notify", std::chrono::minutes(1), team::runTaskNotify, true, std::chrono::minutes(10));
 }
 }

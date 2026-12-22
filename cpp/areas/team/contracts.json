@@ -25,5 +25,50 @@
     "module": "areas/team/contracts/ai_only_reason_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-193",
+    "criterion": "C-193 syncTeamScopes(call, base, scopes): 本社と子会社の範囲ごとに 1 件ずつ、順番どおりに成否を返す",
+    "symbol": "syncTeamScopes",
+    "file": "areas/team/sync.cpp",
+    "module": "areas/team/contracts/team_sync_scopes_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-194",
+    "criterion": "C-194 parseCcProjects(payload): 形の正しい応答は全件を残し、改名元に自分の code を含めない",
+    "symbol": "parseCcProjects",
+    "file": "areas/team/project_plan.cpp",
+    "module": "areas/team/contracts/cc_project_contracts.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-195",
+    "criterion": "C-195 planProjectRenames(projects): Cc に残っている code は付け替えず、消えた code は最初に名乗ったプロジェクトへ 1 回だけ付け替える",
+    "symbol": "planProjectRenames",
+    "file": "areas/team/project_plan.cpp",
+    "module": "areas/team/contracts/cc_project_contracts.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-196",
+    "criterion": "C-196 planTeamBindings(projects, previous): チームが変わって 1 つになったプロジェクトだけが、タスクにチームを付ける",
+    "symbol": "planTeamBindings",
+    "file": "areas/team/project_plan.cpp",
+    "module": "areas/team/contracts/cc_project_contracts.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-197",
+    "criterion": "C-197 transferTeamSprints(connection, deadline, input, actor): 指定した 2 チームと下見かどうかを返し、実際に移したときだけ記録の id を付ける",
+    "symbol": "transferTeamSprints",
+    "file": "areas/team/sprint_transfer.cpp",
+    "module": "areas/team/contracts/sprint_transfer_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]

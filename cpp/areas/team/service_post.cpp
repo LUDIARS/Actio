@@ -13,6 +13,8 @@ void postToService(const Services& services, const std::string& url, const portu
     int status = 0;
     try {
         status = services.fetch(url, request).status;
+    } catch (const portus::FetchCancelled&) {
+        throw;
     } catch (const std::exception&) {
         throw std::runtime_error(service + " is unreachable");
     }
