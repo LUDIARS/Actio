@@ -150,9 +150,11 @@ void checkStopping() {
         "a request was refused at the stop");
 }
 
-// Until the sprint area's phases are linked, an open sprint is neither published nor reported as missing.
+// In a build without the judgment engine an open sprint is neither published nor reported as missing.
 void checkUnlinkedPhases() {
     test::Fixture fixture;
+    require(static_cast<bool>(runtimeHooks(*fixture.services).phases.view) == static_cast<bool>(ACTIO_HAS_TERPSICHORE),
+        "phases linked without the engine, or missing with it");
     fixture.settings["FRONTEND_URL"] = "https://actio.example";
     fixture.pool->put("team", "connection", "discord", test::connection());
     int calls = 0;
