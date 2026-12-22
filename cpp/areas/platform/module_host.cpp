@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdio>
 #include <optional>
+#include "actio/access/cernere.hpp"
 #include "input.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -53,12 +54,18 @@ bool isEnabled(Call& call, std::string_view module) {
     return rows.empty() || rows.front().at(0) == "t";
 }
 
-// The role as Cernere states it, or nothing when Cernere did not answer. UserDirectory reports that with a
-// placeholder, recognised by its address.
+// The role as Cernere states it now, or nothing when Cernere did not answer. Asked every time: a cached user can
+// come from the caller's own token, which must not vouch for itself here.
 std::optional<std::string> verifiedRole(Call& call) {
-    const auto user = call.services.users->find(call.principal.id);
-    if (user.email == call.principal.id + "@unknown.local") return std::nullopt;
-    return user.role;
+    try {
+        const auto profile = access::fetchProfile(call.services, call.principal.id);
+        if (!profile.is_object()) return std::nullopt;
+        const auto& role = profile.at("role").as_string();
+        return role.empty() ? "general" : role;
+    } catch (const access::CernereError& error) {
+        std::fprintf(stderr, "[admin] Cernere did not verify the role: %s\n", error.what());
+        return std::nullopt;
+    }
 }
 
 void requireAdministrator(Call& call) {

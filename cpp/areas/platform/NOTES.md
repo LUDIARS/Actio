@@ -68,8 +68,7 @@ Node の動作のうち、写したもの。
 - `limit`・`offset` が負や数値以外なら 400 ではなく 500 (`showTable`)。
 - `GET /` の `version` は固定の `1.0.0` (`serviceInfo`)。
 
-モジュール管理の管理者の確認は、`UserDirectory::find` が代役 (`<id>@unknown.local`) を返したときを「Cernere に届かない」と読む (`verifiedRole`)。
-Node はここだけキャッシュを通さず問い合わせる。担当 01 が問い合わせの部品を出したら差し替える。**未決**
+モジュール管理の管理者の確認は、Node と同じく Cernere に毎回問い合わせる (`verifiedRole`、担当 01 の `fetchProfile`)。`UserDirectory` は使わない。
 
 `module_installations` の行は、Node では起動時、C++ では管理者が一覧を最初に開いたときに書く (area の登録時にはまだ DB が開いていない)。
 
@@ -82,8 +81,7 @@ Node はここだけキャッシュを通さず問い合わせる。担当 01 �
 ## 照合
 
 - `platform.mjs`・`platform_config.mjs` は持ち主として比べる。
-- 管理者としての照合 (`platform_admin.mjs`・`platform_vault.mjs`) は 01 のトークン検証が要るので、まだ入れていない。
-  手元で、トークンの中身を信じるだけの仮の `Identity` を足した候補を使い、59 要求と 9 要求で差 0 を確かめた。01 の後に足す。
+- `platform_admin.mjs`・`platform_vault.mjs` は、管理者・一般の利用者のトークンと、トークンなしで比べる (担当 01 のトークン検証が要る)。
 
 ## 契約
 

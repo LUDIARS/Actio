@@ -1,5 +1,6 @@
 // The administration and settings routes: who may enter, what each refuses, and that secrets stay masked.
 #include <cstdio>
+#include "actio/access/cernere.hpp"
 #include "contracts/is_table_name_contract.hpp"
 #include "harness.hpp"
 #include "input.hpp"
@@ -65,6 +66,15 @@ struct Directory final : actio::UserDirectory {
     }
 };
 
+struct Cernere final : actio::access::CernereGateway {
+    Answer answer;
+    std::string asked;
+    std::vector<Answer> request(std::string_view module, std::string_view action, std::vector<Json> payloads) override {
+        asked = std::string(module) + '.' + std::string(action) + ' ' + payloads.at(0).at("userId").as_string();
+        return std::vector<Answer>(payloads.size(), answer);
+    }
+};
+
 struct Fixture {
     std::shared_ptr<ScriptedPool> pool = std::make_shared<ScriptedPool>();
     std::shared_ptr<FixedIdentity> identity = std::make_shared<FixedIdentity>();
@@ -125,10 +135,24 @@ void checkModuleAdministrator() {
     Fixture production({{"NODE_ENV", "production"}});
     production.as("u", "admin");
     expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin verification unavailable"})", "unverified admin entered");
-    production.users->known["u"] = {"u", "U", "u@example.invalid", "general"};
-    expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin role required"})", "Cernere's role was ignored");
-    production.users->known["u"].role = "admin";
-    require(production.send("GET", "/api/admin/modules").status == 200, "verified admin refused");
+    production.users->known["u"] = {"u", "U", "u@example.invalid", "admin"};
+    expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin verification unavailable"})", "a known user stood in for Cernere");
+    const auto cernere = std::make_shared<Cernere>();
+    production.services->users = actio::access::makeCernereUsers(cernere);
+    for (const char* profile : {R"({"role":"general"})", R"({"role":""})", R"({"displayName":"U"})"}) {
+        cernere->answer = {Json::parse(profile), std::nullopt};
+        expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin role required"})", "Cernere's role was ignored");
+    }
+    cernere->answer = {Json::parse(R"({"displayName":"U","email":"u@example.invalid","role":"admin"})"), std::nullopt};
+    require(production.services->users->find("u").role == "admin" && production.send("GET", "/api/admin/modules").status == 200, "verified admin refused");
+    // The answer above is cached by now. Losing the role, or Cernere, still closes the door at once.
+    cernere->answer.payload = Json::parse(R"({"role":"general"})");
+    expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin role required"})", "a cached role was trusted");
+    for (const auto& answer : {actio::access::CernereGateway::Answer{{}, "Request timeout"}, actio::access::CernereGateway::Answer{}}) {
+        cernere->answer = answer;
+        expect(production.send("GET", "/api/admin/modules"), 403, R"({"error":"Admin verification unavailable"})", "unverified admin entered");
+    }
+    require(cernere->asked == "profile.get u", "the role was asked for differently");
 
     Fixture fixture;
     fixture.as("u", "admin");
