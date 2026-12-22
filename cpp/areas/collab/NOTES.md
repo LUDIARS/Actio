@@ -37,8 +37,8 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 
 - 並び順: Node は `ORDER BY` を付けない一覧が多い。C++ は作成 (所属) の時刻と id の順に固定する。更新した行が末尾へ動く
   PostgreSQL の並びは再現しない。
-- 外部タスクの期限: Node の `new Date()` は `Jan 8, 2027` のような書き方も受ける。C++ は ISO 8601 とエポックのミリ秒だけを受け、
-  ほかは 400 `Invalid deadline` (移行済みの `/api/tasks` と同じ)。
+- 外部タスクの期限: Node の `new Date()` は `Jan 8, 2027` のような書き方も受ける。C++ は年月日と時刻を数字で書く形と
+  エポックのミリ秒だけを受け、ほかは 400 `Invalid deadline`。受ける形は Node と同じ時刻になる (`cpp/src/db/js_date.hpp`)。
 - 必須の列に null を入れる更新: Node は DB の制約違反で 500。C++ も本文を合わせて 500 `Internal server error`。
 - 型の違う入力: `name` に数を渡すような入力は、移行済みの経路と同じく 400 `<key> must be a string`。Node は変換して保存するか 500。
 - `GET /api/groups/:id` の 500 の `detail`: Node は SQL を含む例外の文、C++ は値も SQL も含まない Portus の文。
