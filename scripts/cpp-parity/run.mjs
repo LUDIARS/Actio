@@ -265,7 +265,8 @@ async function drive(kinds, suite, database) {
   for (const table of suite.tables ?? []) {
     const { query, volatile = [] } = typeof table === "string" ? { query: table } : table;
     const statement = /\s/.test(query) ? query : `SELECT * FROM ${query}`;
-    const rows = sql(database, `SELECT to_jsonb(q) FROM (${statement}) q;`).split("\n").filter(Boolean).map(row => JSON.parse(row));
+    // 時刻は UTC で読む。どのタイムゾーンで動かしても、実行中の時刻を見分けられる。
+    const rows = sql(database, `SET TimeZone = 'UTC'; SELECT to_jsonb(q) FROM (${statement}) q;`).split("\n").filter(Boolean).map(row => JSON.parse(row));
     for (const row of rows) for (const path of volatile) mask(row, path);
     // 並びは UUID と時刻を伏せた内容で決め、番号はそのあとで振る。
     const order = row => JSON.stringify(normalizer(replacements)(row)).replace(/<uuid \d+>/g, "<uuid>");

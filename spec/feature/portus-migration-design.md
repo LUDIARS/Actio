@@ -2,7 +2,7 @@
 
 要件 ID `AT-PORTUS-BACKEND` の続き。[C++ 移行仕様](portus-backend.md) の段階 5 の残りを、Portus (C++23) の上で 8 つの area に分けて移した。この文書は、いまの構成、決めたこと、残っている作業をまとめる。
 
-書いてある状態は 2026-12-22 20:50 JST のもの。統合ブランチ `feat/cpp-backend` の `72cea1d` (PR #152〜#177 をマージ済み)、Portus `57c5a18`、Lorica `6a7af5d`。
+書いてある状態は 2026-12-23 01:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177 と、閉鎖テストの直しまで)、Portus `57c5a18`、Lorica `6a7af5d`。
 
 書いていないことは決めていない。確かめていないことは「未確認」と書く。
 
@@ -26,6 +26,7 @@
 |---|---|
 | CTest (Linux) | 57 件すべて合格。判定の部品 (9 章) が無いビルドでは 53 件すべて合格 |
 | Node 版との照合 (7.2) | 42 組 1,446 要求で差 0。UTC と日本時間で 2 回ずつ流した。決めた違いは 54 step (7.3) |
+| Node と C++ の入れ替え (7.2) | 同じ DB のまま、途中で Node → C++、C++ → Node に入れ替える。42 組すべて差 0 |
 | HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
 | 定期処理 | 7 本すべて移行済み (3.3) |
@@ -382,6 +383,7 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 - 時間切れは Node の値を `FetchRequest::timeout_ms` に入れる (Concordia の遮断照会 5 秒、チーム同期 10 秒、Genius 8 秒、Cc 委託 15 秒、Discord 20 秒 など)。
 - 接続先の URL は Node と同じ検査をする (http/https だけ、利用者名・パスワード・クエリ・フラグメントなし)。
 - トランザクションを開いたまま外へ出ない (4.9)。
+- 定期処理は、手順ごとに `jobStep(services)` で新しい `Call` を作る。期限が手順ごとに分かれ、遅い相手が後ろの手順の時間を使い切らない。停止による中断 (`portus::FetchCancelled`) は失敗として記録せず、そのまま投げ直す。
 - 停止の合図 (`Services::stop`) が立つと、既定の `fetch` は応答を待たずに `portus::FetchCancelled` で終わる。自分で打ち切りを持つ要求は `Services::stopFlag()` を渡す。
 - 同じ相手のクライアントを 2 つの area が書かない。Concordia は用途ごと (05 チーム同期と通知、06 委託、07 遮断照会と会話、08 チャット中継)。Praeforma は 06、Cernere は 01、GitHub・Notion は 04、Discord・Slack・Discutere は 08。
 
@@ -496,6 +498,8 @@ area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) 
 
 - 準備: `scripts/cpp-cloud.sh` (依存・ビルド・CTest) と `node scripts/cpp-parity/node-ref.mjs` (Node 版の写し)。写しの依存は `package-lock.json` の版をそのまま入れる。
 - 実行: `node scripts/cpp-parity/run.mjs [suite] [-v]`。使い捨ての PostgreSQL に同じ初期状態を 2 つ作り、Node 版と C++ に同じ要求を送って、応答・行・外部への要求・WebSocket の通知を比べる。`-v` で Node 版の応答も出るので、両方が同じ誤りを返しているだけでないかを見る。
+- 入れ替え: `node scripts/cpp-parity/run.mjs --handover`。各 suite の半分で backend を止め、同じ DB でもう片方を起動して続ける。Node → C++ (切り替え) と C++ → Node (切り戻し) の両方を、Node を途中で起動し直した結果と比べる。片方が書いた行を、もう片方が読めて直せることを確かめる。
+- 本番の DB に流す SQL (8.2) は、照合のたびに照合用の DB で使う。スキーマと合わなくなると照合が止まる。`--write-schema` で作り直す。
 - 経路の網羅: `node scripts/cpp-parity/routes.mjs --missing`。
 - suite は `cpp/parity/<area>*.mjs`。判定の部品を使う経路の suite は submodule 側の `cpp/parity` に置き、道具は両方を読む。書き方は `cpp/parity/README.md`。
 - UUID は出た順の番号に、実行中の時刻は `<now>` に置き換わる。毎回変わる値は `volatile` で有無だけの比較にする。
@@ -513,7 +517,7 @@ area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) 
 | Z2 | Node が 500 や型の読み替えで扱う入力を 400 で拒否する (NUL を含む文字列、型の違う値など) |
 | Z3 | Node が PostgreSQL で 500 になる表 (`issue_links`、`comments`、`custom_field_values`) を C++ は扱える |
 | Z4 | DB の時間切れ・切断に 503 `Database unavailable` |
-| Z5 | 来た `X-Request-Id` を応答に返さない。応答には Portus の作った値が付く。ハンドラには元の値が届く。Portus に引き継ぎの口が要る |
+| Z5 | 来た `X-Request-Id` を応答に返さない。応答には Portus の作った値が付く。ハンドラには元の値が届く。Portus の変更待ち (9 章) |
 
 Z のほかに、使う人や運用に影響のある違い。詳しくは各 `NOTES.md`。
 
@@ -575,7 +579,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 設定と接続。
 
-- Portus の WebSocket クライアントは `wss://` に対応していない。`CERNERE_URL` が `https://` だと、名前とプロフィールの取得が動かない (名前は代役、プロフィールは 502)。Discord からのスプリントの判断も、`ACTIO_SPRINT_CC_ADMINS` に載っている人のほかは本人を照合できず、拒否で確定する。Portus の変更が要る。
+- Portus の WebSocket クライアントは `wss://` に対応していない。`CERNERE_URL` が `https://` だと、名前とプロフィールの取得が動かない (名前は代役、プロフィールは 502)。Discord からのスプリントの判断も、`ACTIO_SPRINT_CC_ADMINS` に載っている人のほかは本人を照合できず、拒否で確定する。`http://` のループバックなら関係しない。Portus の変更待ち (9 章)。
 - `ACTIO_CLOUDFLARE_ENABLED`、`ACTIO_CF_ACCESS_TEAM_DOMAIN`、`ACTIO_CF_PUBLIC_ORIGIN` を C++ 版にも同じ値で渡し、本物の Access で確かめる。テスト用の鍵でしか確かめていない。
 - Discord のコマンド (`/api/chat/commands/discord/...`) は、Cloudflare Access の既定の設定では 403 になる可能性がある。Concordia が受けて中継するなら別。
 - AWS SSM から secret を読む方法は移していない。使っているなら起動時に止まる。
@@ -585,8 +589,12 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 DB。
 
-- 本番の DB に、Node の起動時 migration が作らない表 (`app_settings`、`webhook_endpoints`、`webhook_delivery_logs`、`notifications`、`notification_preferences`、`personal_events`、`plans`、`my_plans`、`sessions` など) と `cpp/sql/issue_extensions.sql` の表があること。C++ はスキーマを作らない。未確認。
-- 切り戻し: 旧 catalog と配布物で Node に戻せること。C++ が書いた行を Node が読めること (時刻・JSON の表現)。
+- C++ はスキーマを作らない。本番の DB に、C++ 版が使う 55 の表がそろっているかは未確認。次の順で確かめる。
+  1. Node 版をいまの版で 1 度起動し、起動時 migration を終わらせる。
+  2. `psql "$DATABASE_URL" -f cpp/sql/check_schema.sql` を流す。読むだけの SQL で、足りない表・列・一意の索引、型の違い、C++ 版が知らない必須の列を 1 行ずつ返す。0 行なら足りている。
+  3. 「表が無い」と出たら、バックアップを取ってから `cpp/sql/node_undeclared.sql` (Node の起動時 migration が作らない 8 表) と `cpp/sql/issue_extensions.sql` (3 表) を流す。どちらも `IF NOT EXISTS` で、ある表は変えない。
+  4. もう一度 2 を流し、0 行になることを確かめる。ほかの種類の行が出たら、手で直さずに中身を見て決める。
+- 切り戻し: 旧 catalog と配布物で Node に戻せること。C++ が書いた行を Node が読めることは、入れ替えの照合で確かめた (7.2)。
 
 移していない起動時処理。
 
@@ -603,8 +611,8 @@ DB。
 1. `platform::installSettings` で設定の全層を組み立てる (4.5)。
 2. area を名前順に登録する。CMake が `cpp/areas/*/register.cpp` を見つけて組み込む。
 3. 登録のあとに `DATABASE_URL` を読んで DB のプールを開く。
-4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 16 本。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
-5. 停止の合図で `Services::stop` を呼ぶ。外部への要求を打ち切り、定期処理を新しく始めない。サーバーと定期処理が止まったあと、`Services::finish` が応答後の仕事を待つ。
+4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 64 本。ほかのサービスを待つ要求は同時に 48 件までで、超えた分は「届かない」として答える (`limitOutbound`)。残りのスレッドが空くので、遅いサービスが 1 つあっても、ほかの要求はすぐ返る。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
+5. 停止の合図で `Services::stop` を呼ぶ。外部への要求を打ち切り、定期処理を新しく始めない。HTTP は新しい接続を受けず、処理中の要求に応答を返し終えてから閉じる (上限 5 秒)。サーバーと定期処理が止まったあと、`Services::finish` が応答後の仕事を待つ。
 
 判定の部品 (lib/terpsichore)。
 
@@ -630,7 +638,12 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 土台に残っていること。
 
 1. `cpp/augur.inject.json` の対象に `areas/**` が無い (7.1)。
-2. 来た `X-Request-Id` を応答に返せない (Z5)。`wss://` に繋げない (8.2)。どちらも Portus の変更が要る。
+2. Portus の変更待ちのもの。変更とテストは用意してある。Portus に出すかは K.M. が決める。
+   - `wss://` に繋ぐ (8.2)。証明書と接続先の名前を検証する。
+   - 来た `X-Request-Id` を応答とログに使う (Z5)。
+   - DB を再起動したあと、切れた待機中の接続を貸し出さない。いまは、残っていた接続の数だけ 503 を返す。
+   - 状態コードだけを使う要求で、応答の本文が途中で切れても成否を正しく扱う。いまは、200 を受け取ったあとに切れた通知を次の回にもう一度送る。
+   - 想定外の Host への HEAD に、本文を付けずに 421 を返す。
 3. Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
@@ -666,4 +679,4 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 **N11. AWS SSM からの secret の読み取り。** 移していない。catalog の指定は `env`。本番で使っていなければ、このままにする。
 
-**N12. 来た `X-Request-Id` を応答に返すか。** 返すには Portus の変更が要る。仮: 返さない (Z5)。
+**N12. 来た `X-Request-Id` を応答に返すか。** Portus の変更を用意した (9 章)。入るまでは返さない (Z5)。
