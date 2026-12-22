@@ -98,6 +98,7 @@ void scanDeadlines(Call& call, std::int64_t nowMs) {
 DeliveryResult deliverPending(Call& call) {
     DeliveryResult result;
     for (const auto& row : pendingRows(call)) {
+        if (call.services.stopping()) break;
         if (row.channel != "concordia" && row.channel != "memoria") {
             markFailed(call, row.id, "unknown channel: " + row.channel, true);
             ++result.failed;
@@ -111,6 +112,8 @@ DeliveryResult deliverPending(Call& call) {
         } catch (const MissingAddress& missing) {
             error = missing.what();
             final = true;
+        } catch (const portus::FetchCancelled&) {
+            break;
         } catch (const std::exception& failure) {
             error = failure.what();
         }

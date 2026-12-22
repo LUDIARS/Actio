@@ -92,6 +92,48 @@ void checkDelivery() {
     app.outside.requests.clear();
     require(deliverPending(app.call).failed == 6 && app.outside.requests.empty(), "an unset address was retried");
 }
+
+// Stopping is not the receiver's failure: what was not delivered stays pending with its attempts as they were.
+void checkStopDuringDelivery() {
+    Fixture app;
+    app.pool->answer = [](const ScriptedPool::Query& query, portus::DbResult& result) {
+        if (!query.sql.starts_with("SELECT")) return;
+        result.append({"delivered", "memoria", "", R"({"title": "ok"})", "0"});
+        result.append({"interrupted", "memoria", "", R"({"title": "wait"})", "4"});
+        result.append({"waiting", "memoria", "", R"({"title": "ok"})", "4"});
+        result.append({"odd", "unknown", "", "{}", "0"});
+    };
+    app.outside.answer = [&](const Outside::Request& request) {
+        if (request.body.contains("wait")) {
+            app.services->stop();
+            throw portus::FetchCancelled();
+        }
+        return Outside::reply(200, "");
+    };
+    const auto result = deliverPending(app.call);
+    const auto updates = app.pool->matching("UPDATE task_notifications");
+    require(result.sent == 1 && result.retrying == 0 && result.failed == 0 && app.outside.requests.size() == 2
+        && updates.size() == 1 && updates[0].params.at(0) == "delivered", "stopping counted a failure or went on");
+    require(deliverPending(app.call).sent == 0 && app.outside.requests.size() == 2, "a delivery started after the stop");
 }
 
-int main() { return run({checkDeadlines, checkInvalidSettings, checkDelivery}); }
+// The answer that arrived counts, even when the stop came while waiting for it.
+void checkStopAfterDelivery() {
+    Fixture app;
+    app.pool->answer = [](const ScriptedPool::Query& query, portus::DbResult& result) {
+        if (!query.sql.starts_with("SELECT")) return;
+        result.append({"delivered", "memoria", "", "{}", "0"});
+        result.append({"waiting", "memoria", "", "{}", "4"});
+    };
+    app.outside.answer = [&](const Outside::Request&) {
+        app.services->stop();
+        return Outside::reply(200, "");
+    };
+    require(deliverPending(app.call).sent == 1 && app.outside.requests.size() == 1
+        && app.pool->matching("UPDATE task_notifications").size() == 1, "a delivered notification was not recorded");
+}
+}
+
+int main() {
+    return run({checkDeadlines, checkInvalidSettings, checkDelivery, checkStopDuringDelivery, checkStopAfterDelivery});
+}
