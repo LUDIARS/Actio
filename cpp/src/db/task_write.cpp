@@ -151,6 +151,7 @@ Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view i
     });
     queueTaskNotifications(connection, deadline, before, after);
     if (refresh) refreshTaskCriticalPath(connection, deadline, before.at("teamId"), after);
+    observeTaskUpdate(before, after);
     return after;
 }, connection, deadline, id, input); /* augur-inject:contract-end:e3b8dc63 */ }
 
