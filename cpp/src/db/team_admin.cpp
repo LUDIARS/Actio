@@ -1,4 +1,5 @@
 #include "team_admin.hpp"
+#include "actio/team/ai_member.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
 #include "team_settings.hpp"
@@ -41,9 +42,15 @@ Json listTeamMembers(DbConnection& connection, DbDeadline deadline, std::string_
     }, deadline);
     auto members = Json::array();
     for (const auto& row : rows) {
-        members.push_back(Json::object({{"userId", row.at(0).value()}, {"role", row.at(1).value()}}));
+        members.push_back(teamMemberView(row.at(0).value(), row.at(1).value()));
     }
     return Json::object({{"members", std::move(members)}});
+}
+
+Json teamMemberView(std::string_view user, std::string_view role) {
+    const auto callName = team::aiCallName(user);
+    return Json::object({{"userId", user}, {"role", role}, {"kind", callName ? "ai" : "human"},
+                         {"callName", callName ? Json(*callName) : Json()}});
 }
 
 std::string teamMemberRole(const Json& input) {
@@ -55,6 +62,7 @@ std::string teamMemberRole(const Json& input) {
 
 Json putTeamMember(DbConnection& connection, DbDeadline deadline, std::string_view team,
                    std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-45", "bc71fc47", "src/db/team_admin.cpp:54"}, actio::contracts::team_member, [&]() -> Json { /* augur-inject:contract-wrap:bc71fc47 */
+    if (team::isAiMember(user)) throw WriteError(team::ai_member_route_error);
     const auto role = teamMemberRole(input);
     if (!usableKey(team)) throw WriteError("Team not found", 404);
     if (!usableKey(user)) throw WriteError("Invalid userId");
@@ -71,6 +79,7 @@ Json putTeamMember(DbConnection& connection, DbDeadline deadline, std::string_vi
 
 Json removeTeamMember(DbConnection& connection, DbDeadline deadline, std::string_view team,
                       std::string_view user) {
+    if (team::isAiMember(user)) throw WriteError(team::ai_member_route_error);
     if (!usableKey(team) || !usableKey(user)) throw WriteError("Member not found", 404);
     const auto rows = connection.query({
         "DELETE FROM team_members WHERE team_id = $1 AND user_id = $2 RETURNING role",
