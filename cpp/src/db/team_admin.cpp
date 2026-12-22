@@ -1,8 +1,8 @@
 #include "team_admin.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
 #include "team_settings.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:23019454 */
 #include "../../contracts/team_member_contract.hpp" /* augur-inject:contract-predicate:17ae88d1 */
 
@@ -93,7 +93,7 @@ Json readTeamSettings(DbConnection& connection, DbDeadline deadline, std::string
 Json patchTeamSettings(DbConnection& connection, DbDeadline deadline, std::string_view team,
                        const Json& patch) {
     if (!usableKey(team)) throw WriteError("Team not found", 404);
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         // Lock the row so concurrent patches merge in order instead of overwriting each other.
         const auto rows = connection.query({
             "SELECT settings::text FROM team_refs WHERE id = $1 FOR UPDATE", {team}, 1

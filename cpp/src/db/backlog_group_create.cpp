@@ -5,7 +5,8 @@
 #include "planning_lock.hpp"
 #include "planning_unicode.hpp"
 #include "portus/id.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
+#include "task_write_lock.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:51faad51 */
 #include "../../contracts/backlog_group_create_contract.hpp" /* augur-inject:contract-predicate:ed740f90 */
 
@@ -62,7 +63,7 @@ std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadl
     const auto reason = readLabel(input, "reason", 2000);
     auto ids = Json::array();
     for (const auto& snapshot : snapshots) ids.push_back(snapshot.first);
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         lockTaskWrites(connection, deadline);
         verifySnapshots(lockBacklogRows(connection, deadline, team, ids), snapshots);

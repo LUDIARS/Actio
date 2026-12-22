@@ -1,8 +1,8 @@
 #include "task_categories.hpp"
 #include <algorithm>
 #include "actio/local_owner.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:69b94abb */
 #include "../../contracts/task_categories_contract.hpp" /* augur-inject:contract-predicate:13d516de */
 
@@ -61,7 +61,7 @@ Json changeRegistration(DbConnection& connection, DbDeadline deadline, std::stri
         if (add) throw WriteError("name required");
         return readTaskCategories(connection, deadline);
     }
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         // The owner row exists before routing here and serializes even the first registration.
         connection.query({"SELECT id FROM users WHERE id = $1 FOR UPDATE", {local_owner_id}, 1}, deadline);
         auto registered = Json::Array(readRegistered(connection, deadline).items());

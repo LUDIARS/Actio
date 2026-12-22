@@ -1,14 +1,15 @@
 #include "task_write.hpp"
 #include "actio/local_owner.hpp"
 #include "portus/id.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "task_critical_path.hpp"
 #include "task_notifications.hpp"
 #include "task_projection.hpp"
 #include "task_read.hpp"
 #include "task_write_input.hpp"
+#include "task_write_lock.hpp"
 #include "task_write_rules.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:a251aa1e */
 #include "../../contracts/task_create.hpp" /* augur-inject:contract-predicate:975888a4 */
 #include "../../contracts/task_patch.hpp" /* augur-inject:contract-predicate:b728496c */
@@ -115,7 +116,7 @@ void verifySourceChange(DbConnection& connection, DbDeadline deadline, const Jso
 }
 
 TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-33", "a3bad6b1", "src/db/task_write.cpp:105"}, actio::contracts::task_create, [&]() -> TaskCreation { /* augur-inject:contract-wrap:a3bad6b1 */
-    auto result = inWriteTransaction(connection, deadline, [&]() -> TaskCreation {
+    auto result = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) -> TaskCreation {
         auto changes = taskChanges(input, Json());
         validateTaskWrite(connection, deadline, changes, Json());
         auto task = insertTask(connection, deadline, changes);
@@ -138,7 +139,7 @@ TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Jso
 Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-34", "e3b8dc63", "src/db/task_write.cpp:126"}, actio::contracts::task_patch, [&]() -> Json { /* augur-inject:contract-wrap:e3b8dc63 */
     Json before;
     bool refresh = false;
-    auto after = inWriteTransaction(connection, deadline, [&] {
+    auto after = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         before = lockTask(connection, deadline, id);
         if (!ownsOrAssigned(before)) throw WriteError("Forbidden", 403);
         auto changes = taskChanges(input, before);
@@ -155,7 +156,7 @@ Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view i
 
 Json changeTaskLane(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-43", "646bbc1a", "src/db/task_write.cpp:155"}, actio::contracts::task_lane, [&]() -> Json { /* augur-inject:contract-wrap:646bbc1a */
     if (id.empty() || id.contains('\0')) throw WriteError("Task not found", 404);
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto before = lockTask(connection, deadline, id);
         if (before.at("teamId").as_string().empty())
             throw WriteError("Lane transitions are only available for team tasks");

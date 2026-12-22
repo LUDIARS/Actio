@@ -2,16 +2,21 @@ cmake_minimum_required(VERSION 4.2)
 project(actio_backend LANGUAGES CXX)
 find_package(Lorica CONFIG REQUIRED COMPONENTS boundary)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
+# portus::postgres needs libpq. The tests below also use its location to find libpq.dll.
 find_package(PostgreSQL REQUIRED)
-find_package(Threads REQUIRED)
 
 set(PORTUS_SOURCE_DIR "" CACHE PATH "Path to the Portus cpp source distribution")
-if(NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/db.hpp"
-        OR NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/http_websocket.hpp")
-    message(FATAL_ERROR "Set PORTUS_SOURCE_DIR to the Portus cpp directory from a3cf046 or later")
+# The PostgreSQL layer and the Augur contract runtime both come from Portus.
+if(NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/postgres.hpp"
+        OR NOT EXISTS "${PORTUS_SOURCE_DIR}/include/portus/http_websocket.hpp"
+        OR NOT EXISTS "${PORTUS_SOURCE_DIR}/include/augur/contract_runtime.hpp")
+    message(FATAL_ERROR "Set PORTUS_SOURCE_DIR to the Portus cpp directory with portus/postgres.hpp, "
+        "portus/http_websocket.hpp and augur/contract_runtime.hpp")
 endif()
 set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+# Fail the configuration instead of silently skipping portus::postgres when libpq is missing.
+set(PORTUS_WITH_POSTGRES ON CACHE STRING "" FORCE)
 add_subdirectory("${PORTUS_SOURCE_DIR}" portus-build EXCLUDE_FROM_ALL)
 
 add_library(actio_health STATIC src/liveness.cpp)
@@ -20,18 +25,13 @@ target_include_directories(actio_health PUBLIC include)
 target_link_libraries(actio_health PUBLIC portus::portus)
 lorica_harden_target(actio_health)
 
+# Actio's adapters over portus::postgres: its policy (C-29) and the DATABASE_URL pool factory.
 add_library(actio_postgres STATIC
     src/db/postgres_policy.cpp
-    src/db/postgres_wire.cpp
-    src/db/postgres_connection.cpp
-    src/db/postgres_pool.cpp)
+    src/db/postgres_pool_factory.cpp)
 target_compile_features(actio_postgres PUBLIC cxx_std_23)
 target_include_directories(actio_postgres PUBLIC include PRIVATE src/db contracts)
-target_link_libraries(actio_postgres PUBLIC portus::portus
-    PRIVATE PostgreSQL::PostgreSQL Lorica::boundary Threads::Threads)
-if(WIN32)
-    target_link_libraries(actio_postgres PRIVATE ws2_32)
-endif()
+target_link_libraries(actio_postgres PUBLIC portus::postgres)
 lorica_harden_target(actio_postgres)
 
 add_library(actio_concordia_http STATIC
@@ -108,7 +108,9 @@ if(MSVC)
 endif()
 target_compile_features(actio_concordia_http PUBLIC cxx_std_23)
 target_include_directories(actio_concordia_http PUBLIC include PRIVATE contracts src/db src/http)
-target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE Lorica::boundary OpenSSL::Crypto)
+# Write transactions use portus::run_postgres_transaction. It goes through DbConnection only, so the
+# fake connections in the tests below need no libpq.
+target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE portus::postgres Lorica::boundary OpenSSL::Crypto)
 if(WIN32)
     target_link_libraries(actio_concordia_http PRIVATE icu)
 else()
@@ -133,7 +135,7 @@ if(BUILD_TESTING)
 
     add_executable(actio_postgres_test tests/postgres.cpp)
     target_include_directories(actio_postgres_test PRIVATE src/db)
-    target_link_libraries(actio_postgres_test PRIVATE actio_postgres PostgreSQL::PostgreSQL)
+    target_link_libraries(actio_postgres_test PRIVATE actio_postgres)
     lorica_harden_target(actio_postgres_test)
     add_test(NAME actio_postgres_boundary COMMAND actio_postgres_test)
     add_executable(actio_concordia_http_test tests/concordia_http.cpp)

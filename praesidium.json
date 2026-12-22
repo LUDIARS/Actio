@@ -5,36 +5,25 @@
       "file": "cpp/src/http/local_access.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts"],
-      "packages": ["portus-142d69e", "lorica-5e8281b"]
-    },
-    {
-      "file": "cpp/src/db/postgres_wire.cpp",
-      "standard": "c++23",
-      "includes": ["cpp/src/db"],
-      "packages": ["portus-142d69e", "libpq-18", "lorica-5e8281b"]
-    },
-    {
-      "file": "cpp/src/db/postgres_connection.cpp",
-      "standard": "c++23",
-      "includes": ["cpp/src/db"],
-      "packages": ["portus-142d69e", "libpq-18"]
-    },
-    {
-      "file": "cpp/src/db/postgres_pool.cpp",
-      "standard": "c++23",
-      "includes": ["cpp/include", "cpp/src/db"],
-      "packages": ["portus-142d69e", "libpq-18"]
+      "packages": ["pt-57c5a182e836", "lorica-5e8281b"]
     },
     {
       "file": "cpp/tests/postgres.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/db"],
-      "packages": ["portus-142d69e", "libpq-18"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/postgres_policy.cpp",
       "standard": "c++23",
-      "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"]
+      "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"],
+      "packages": ["pt-57c5a182e836"]
+    },
+    {
+      "file": "cpp/src/db/postgres_pool_factory.cpp",
+      "standard": "c++23",
+      "includes": ["cpp/include", "cpp/src/db"],
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/main.cpp",
@@ -47,7 +36,7 @@
       "file": "cpp/src/http/local_owner.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/http/concordia_catalog.cpp",
@@ -83,7 +72,7 @@
       "file": "cpp/src/db/task_read.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/task_read_sql.cpp",
@@ -101,7 +90,7 @@
       "file": "cpp/tests/task_read.cpp",
       "standard": "c++23",
       "includes": ["cpp/include"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/concordia_http.cpp",
@@ -113,7 +102,7 @@
       "file": "cpp/src/liveness.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts"],
-      "packages": ["portus-9a73450"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/liveness.cpp",
@@ -125,7 +114,7 @@
       "file": "cpp/src/db/sprint_write.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/sprint_write_input.cpp",
@@ -137,7 +126,7 @@
       "file": "cpp/src/db/task_critical_path.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/task_notifications.cpp",
@@ -149,7 +138,7 @@
       "file": "cpp/src/db/task_write.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/task_write_input.cpp",
@@ -185,25 +174,25 @@
       "file": "cpp/src/db/task_delete.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/pm_project_read.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/pm_critical_path.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/db", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/http/timetable.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/src/http", "cpp/contracts"],
-      "packages": ["portus-142d69e"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/stage5_http.cpp",
@@ -215,7 +204,7 @@
       "file": "cpp/src/db/task_categories.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/task_organization.cpp",
@@ -227,13 +216,13 @@
       "file": "cpp/src/db/team_admin.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/team_settings.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/team_admin.cpp",
@@ -245,7 +234,7 @@
       "file": "cpp/src/db/backlog_plan.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/backlog_plan.cpp",
@@ -263,13 +252,13 @@
       "file": "cpp/src/db/group_events.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/group_schedule.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/tests/group_events.cpp",
@@ -281,7 +270,7 @@
       "file": "cpp/src/ws/group_commands.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http", "cpp/src/ws"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/ws/protocol.cpp",
@@ -365,7 +354,7 @@
       "file": "cpp/src/db/pm_conflict_write.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/pm_decomposition.cpp",
@@ -377,7 +366,7 @@
       "file": "cpp/src/db/pm_project_write.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/pm_reminders.cpp",
@@ -401,7 +390,7 @@
       "file": "cpp/src/db/pm_task_validation.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/pm_token_box.cpp",
@@ -437,7 +426,7 @@
       "file": "cpp/src/db/backlog_group_create.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/backlog_rows.cpp",
@@ -455,7 +444,7 @@
       "file": "cpp/src/db/planning_read.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/planning_unicode.cpp",
@@ -497,7 +486,7 @@
       "file": "cpp/src/db/issue_links.cpp",
       "standard": "c++23",
       "includes": ["cpp/include", "cpp/contracts", "cpp/src/db", "cpp/src/http"],
-      "packages": ["portus-a3cf046"]
+      "packages": ["pt-57c5a182e836"]
     },
     {
       "file": "cpp/src/db/issue_target.cpp",

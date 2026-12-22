@@ -1,12 +1,13 @@
 #include "sprint_write.hpp"
 #include "actio/local_owner.hpp"
 #include "portus/id.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "planning_lock.hpp"
 #include "sprint_projection.hpp"
 #include "sprint_write_input.hpp"
+#include "task_write_lock.hpp"
 #include "task_write_rules.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:fb59856d */
 #include "../../contracts/sprint_create.hpp" /* augur-inject:contract-predicate:a85ec6c0 */
 #include "../../contracts/sprint_change.hpp" /* augur-inject:contract-predicate:a1ddff3b */
@@ -120,7 +121,7 @@ void changeAssignment(DbConnection& connection, DbDeadline deadline, const Json&
 }
 
 Json createSprint(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-35", "7c4360b8", "src/db/sprint_write.cpp:124"}, actio::contracts::sprint_create, [&]() -> Json { /* augur-inject:contract-wrap:7c4360b8 */
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         const auto values = newSprintInput(input);
         ensureNoOverlap(connection, deadline, team, "", values.at("startsOn").as_string(),
@@ -148,7 +149,7 @@ Json createSprint(DbConnection& connection, DbDeadline deadline, std::string_vie
 
 Json changeSprint(DbConnection& connection, DbDeadline deadline, std::string_view team,
                   std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-36", "3b758c98", "src/db/sprint_write.cpp:151"}, actio::contracts::sprint_change, [&]() -> Json { /* augur-inject:contract-wrap:3b758c98 */
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         const auto change = sprintChangeInput(input);
         const auto before = findSprint(connection, deadline, team, id);

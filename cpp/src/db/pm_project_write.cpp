@@ -5,7 +5,7 @@
 #include "portus/env.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:7fb01162 */
 #include "../../contracts/pm_project_created.hpp" /* augur-inject:contract-predicate:ba67a9c4 */
 #include "../../contracts/pm_project_updated.hpp" /* augur-inject:contract-predicate:3a8c0c1b */
@@ -31,7 +31,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
     const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {},
                                            portus::get_env("ACTIO_CONFIG_KEY"));
     const auto id = portus::uuidv4();
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         connection.query({R"sql(
             INSERT INTO pm_projects (id, name, source, source_config, sync_interval_minutes, owner_id, created_at, updated_at)
             VALUES ($1, $2, $3, $4::jsonb, $5::integer, $6,
@@ -46,7 +46,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
 portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
                              std::string_view id, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "28d00eed", "src/db/pm_project_write.cpp:43"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:28d00eed */
     if (id.empty() || id.contains('\0')) throw WriteError("Project not found", 404);
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto* proposed = input.find("sourceConfig");
         const bool retainsToken = proposed && !proposed->find("token");
         const auto rows = connection.query({R"sql(

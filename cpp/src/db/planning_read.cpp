@@ -4,12 +4,12 @@
 #include "backlog_suggestions.hpp"
 #include "sprint_impact.hpp"
 #include "sprint_projection.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 
 namespace actio {
 std::string readPlanning(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view team) {
     // Hold one read snapshot across pages. Compute the response after releasing it.
-    auto [tasks, groups, sprints] = inWriteTransaction(connection, deadline, [&] {
+    auto [tasks, groups, sprints] = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         connection.query({"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY", {}, 0}, deadline);
         return std::tuple{
             listBacklogRows(connection, deadline, team),

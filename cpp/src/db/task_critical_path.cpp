@@ -3,8 +3,9 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
-#include "write_transaction.hpp"
+#include "task_write_lock.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:150b43be */
 #include "../../contracts/team_critical_path.hpp" /* augur-inject:contract-predicate:3e7e4e3b */
 
@@ -213,7 +214,7 @@ void lockTeamTasks(DbConnection& connection, DbDeadline deadline, std::string_vi
 }
 
 void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::string& team) {
-    inWriteTransaction(connection, deadline, [&] {
+    portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto key = "actio-critical-path:" + team;
         connection.query({"SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", {key}, 1}, deadline);
         lockTaskWrites(connection, deadline);

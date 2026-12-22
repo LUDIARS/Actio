@@ -1,9 +1,10 @@
 #include "backlog_plan.hpp"
 #include <set>
 #include <string>
+#include "portus/postgres_transaction.hpp"
 #include "planning_lock.hpp"
+#include "task_write_lock.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:d06a063c */
 #include "../../contracts/sprint_history_contract.hpp" /* augur-inject:contract-predicate:17f5bfc5 */
 #include "../../contracts/backlog_ungroup_contract.hpp" /* augur-inject:contract-predicate:d1e94bc1 */
@@ -42,7 +43,7 @@ Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::strin
 }, connection, deadline, team, sprint); /* augur-inject:contract-end:1f8725af */ }
 
 Json ungroupBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-47", "f241cf5c", "src/db/backlog_plan.cpp:40"}, actio::contracts::backlog_ungroup, [&]() -> Json { /* augur-inject:contract-wrap:f241cf5c */
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         if (group.contains('\0')
             || connection.query({"SELECT id FROM backlog_groups WHERE id = $1 AND team_id = $2", {group, team}, 1},
@@ -71,7 +72,7 @@ Json reorderBacklog(DbConnection& connection, DbDeadline deadline, std::string_v
     validateBacklogOrder(input);
     const auto ids = input.at("taskIds").dump();
     const auto submitted = std::to_string(input.at("taskIds").items().size());
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         lockTaskWrites(connection, deadline);
         // Lock the team's backlog rows, then compare the set in SQL so large backlogs stay within the row cap.

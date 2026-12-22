@@ -1,16 +1,9 @@
 #pragma once
-#include <chrono>
-#include <cstddef>
+#include "portus/postgres.hpp"
 
 namespace actio::db {
-// PostgreSQL limits shared by pool acquisition, connection setup and queries.
-struct PostgresPolicy {
-    std::size_t capacity;
-    std::chrono::seconds acquire_timeout;
-    std::chrono::milliseconds statement_timeout;
-    std::chrono::seconds keepalive_idle;
-    std::chrono::seconds idle_timeout;
-};
+// The connection layer lives in Portus. Actio keeps only its own limits (contract C-29).
+using PostgresPolicy = portus::PostgresPolicy;
 
 // Match the production limits of the existing Actio PostgreSQL adapter.
 PostgresPolicy postgresPolicy();

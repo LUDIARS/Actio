@@ -25,6 +25,21 @@ DB アクセスには libpq のパラメーター付きクエリを使う。接�
 
 結果は一行ずつ Portus の `DbResult` に渡し、SQL NULL と空文字を区別する。サーバーが応答を完了した SQL エラーは同じ接続でロールバックできる。通信断、クライアント側の期限切れ、応答の上限超過は接続を破棄する。コミットの応答を受け取れなかった場合は対象 ID で結果を確認する。HTTP の readiness と各 API への配線は後続 PR で行う。
 
+### 接続層は Portus にある
+
+PostgreSQL の接続層 (libpq の送受信、行のコピー、接続、プール、トランザクション補助) は Portus の任意ターゲット `portus::postgres` に移した (Aedilis の C++ 移行の段階 0。仕様は Portus の `spec/feature/postgres.md`)。Actio と Aedilis が同じ実装を使う。Actio に残すのは Actio 固有の部分だけとする。
+
+| Actio に残すもの | 中身 |
+|---|---|
+| `cpp/src/db/postgres_policy.{hpp,cpp}` | `actio::db::PostgresPolicy` は `portus::PostgresPolicy` の別名。`postgresPolicy()` は `{10, 10s, 7000ms, 15s, 30s, 10s, ""}` を返す。接続上限 10、取得上限 10 秒、文の上限 7 秒、keepalive 15 秒、遊休 30 秒は従来どおり。1 本の接続の上限は取得上限と同じ 10 秒、`application_name` は送らない (どちらも移す前と同じ動作)。契約 C-29 の述語と値は変えない |
+| `cpp/src/db/postgres_pool_factory.cpp` | `makePostgresPool(url)` は Actio の方針で `portus::PostgresPool` を作る。URL の検査 (`postgres://`・`postgresql://`、16 KiB 以下、NUL なし) と `std::invalid_argument` は Portus が行う。`makeInjectedPostgresPool()` は `DATABASE_URL` を読む (Portus は環境変数を読まない) |
+| `cpp/src/db/task_write_lock.hpp` | タスク表の書き込みロック `lockTaskWrites` |
+
+- 書き込みのトランザクションは `portus::run_postgres_transaction` (advisory lock なし) で、`BEGIN` → 処理 → `COMMIT` の順に送り、失敗したら `ROLLBACK` を試みてから元の例外を投げる。旧 `inWriteTransaction` との違いは 1 点だけで、`BEGIN` が `std::logic_error` 以外で失敗したときも `ROLLBACK` を試みる。その失敗は捨て、元の例外を投げる
+- 移したことで変わる動作。接続の試行のスレッドは detach せず、プールが join する。プールの破棄は走っている接続の試行の終了を待つ (libpq 内の名前解決には期限が効かないため、その分だけ待つことがある)。SQLSTATE 付きの拒否は `std::runtime_error` から派生した `portus::DbRejected` になり、文言 `PostgreSQL statement rejected` は変わらない。不正な URL を拒否する文言は Portus のもの (`PostgreSQL connection URL must be a postgres:// or postgresql:// URI`) になる。どの文言にも接続文字列は含めない
+- Augur の契約の実行時 `augur/contract_runtime.hpp` は Portus の公開ヘッダ (テンプレートの版 3) を読み、Actio の写しは消した。消す前の写しとバイト単位で同じなので API も観測の動作も変わらない。Actio の `augur.contracts.json` には `runtimeFile` が無いので、`augur contracts runtime sync` が写しを作り直すことはない。Actio と Portus の翻訳単位はどれも C++23 なので、ヘッダの機能検査マクロによる定義の食い違い (ODR) は起きない
+- `actio_concordia_http` はトランザクション補助のために `portus::postgres` をリンクする。補助は `DbConnection` だけを通して SQL を送るので、偽の接続を使う回帰テストは libpq を呼ばない
+
 段階 2 の直接接続候補は `actio:1b8e85b2-0b76-45d5-bf67-2597f0d0e73e` に対応する。候補の待受は IPv4 ループバックに限定し、`ACTIO_LOCAL_MODE=1` の時だけ直接接続を持ち主として扱う。接続元ソケット、Host、Origin、Fetch Metadata と転送を示すヘッダーを検査してから、共有 PostgreSQL に `actio-local` の FK アンカーを競合安全に作る。DB 接続は許可された最初の要求まで遅延し、同じ単調時計の期限を取得・問い合わせに渡す。候補は `GET /api/auth/me` で `localMode: true` と `access: "loopback"` を返し、`GET /api/teams` では全チームの `leader`、`GET /api/projects/cc` では有効なプロジェクトの一覧を返す。
 
 Cloudflare Access と Cernere のトークン処理は、Portus の共通認証部品を追加した後に配線する。公開経路と既存ログインには移行前の backend を使用する。候補の回帰確認 `actio_concordia_http_boundary` は接続を開始せず、持ち主判定、DB 取得前の拒否、DB 障害後の再試行、チームとプロジェクトの応答を検査する。
@@ -147,7 +162,7 @@ PM 同期実行・状態照会・削除の併走経路は `actio:510ace27-9bcc-4
 
 Revisor の登録コマンド `npm test` は Vitest 成功後に CMake で候補版をビルドし、CTest の `actio_health_response` で死活応答を検査する。審査ホストには CMake 4.2 以上、VS 2026、OpenSSL 3 と Portus・Lorica のソースを用意する。配置の上書きには `PORTUS_SOURCE_DIR` と `LORICA_SOURCE_DIR`、導入済み Lorica には `Lorica_DIR` を使う。
 
-DB 接続層のビルドには Portus `142d69e` 以降、PostgreSQL の開発用ヘッダーと libpq が必要になる。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、取得期限、接続ポリシー、設定欠落、SQL NULL と空文字の取り扱いを確認する。
+DB 接続層のビルドには、`portus::postgres` と公開ヘッダ `augur/contract_runtime.hpp` を持つ Portus (`57c5a18` 以降の main。審査の C++ 静的解析は Structor で取り込んだ同じ版のヘッダ `pt-57c5a182e836` を使う) と、PostgreSQL の開発用ヘッダーと libpq が必要になる。CMake は `PORTUS_WITH_POSTGRES=ON` で Portus を取り込むので、libpq が見つからなければ構成で失敗する。`PORTUS_SOURCE_DIR` にどちらかのヘッダが無い場合も構成で失敗する。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、Actio の方針の値 (C-29)、空の URL の拒否、期限切れの取得を `actio::makePostgresPool` 越しに確認する。SQL NULL と空文字の取り扱いなど接続層そのものの検査は Portus の `portus_postgres_tests` に移した。
 
 2026-11-25、Portus 9a73450 の cpp を CMake 4.4.4、Visual Studio 18 2026、MSVC 19.52、OpenSSL 3.2.1 で構成した。Release x64 の portus.lib の生成と portus_hello.exe のリンクを確認した。サンプルを実行する検証は反映担当に引き継ぐ。
 

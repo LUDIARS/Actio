@@ -7,7 +7,7 @@
 #include "protocol.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:9a973a21 */
 #include "../../contracts/ws_recipients_contract.hpp" /* augur-inject:contract-predicate:65c80333 */
 
@@ -87,7 +87,7 @@ GroupCommandResult runLocalGroupCommand(DbConnection& connection, DbDeadline dea
                                        std::string_view action, const Json& payload) {
     if (!isGroupScheduleCommand(action)) throw WriteError("Unknown group command");
     const auto group = requiredId(payload, "groupId");
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         requireGroupMember(connection, deadline, group);
         auto result = applyCommand(connection, deadline, action, payload, group);
         // Resolve the authoritative recipients before commit so a lookup failure rolls back the write.

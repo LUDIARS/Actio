@@ -200,7 +200,9 @@ struct FixturePool final : portus::DbPool {
                 if (owns(pool_.events, query)) result.append({"1"});
             } else if (sql.contains("FROM personal_events WHERE user_id = $1")) {
                 listOwned(pool_.events, query, result, true);
-            } else if (sql.contains("FROM personal_events WHERE id = $1 AND user_id = $2")) {
+            } else if (sql.starts_with("SELECT ")
+                       && sql.contains("FROM personal_events WHERE id = $1 AND user_id = $2")) {
+                // The DELETE in deleteCalendarEvent has the same WHERE clause; only the detail read is answered here.
                 if (owns(pool_.events, query)) emit(pool_.events.at(owned(query.params.at(0))), result);
             } else if (sql.contains("FROM plans WHERE user_id = $1")) {
                 listOwned(pool_.plans, query, result, false);

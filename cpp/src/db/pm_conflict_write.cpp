@@ -2,7 +2,7 @@
 #include "pm_tracked_task.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:a51beb32 */
 #include "../../contracts/pm_conflict_resolved.hpp" /* augur-inject:contract-predicate:1c5af1df */
 
@@ -47,7 +47,7 @@ Json resolvePmConflict(portus::DbConnection& connection, portus::DbDeadline dead
         || (patch && !patch->is_object())) throw WriteError("Invalid request");
     if (resolution == "manual" && !patch) throw WriteError("manual では resolvedData が必要です");
     if (id.empty() || id.contains('\0')) throw WriteError("Conflict not found", 404);
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto rows = connection.query({R"sql(
             SELECT task_id, project_id, status, base_version, local_version, external_version
             FROM pm_conflicts WHERE id = $1 FOR UPDATE

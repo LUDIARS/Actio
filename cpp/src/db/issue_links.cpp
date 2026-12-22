@@ -3,7 +3,7 @@
 #include "json_query.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:9517217e */
 #include "../../contracts/issue_links_contract.hpp" /* augur-inject:contract-predicate:c630abef */
 
@@ -54,7 +54,7 @@ Json createIssueLink(DbConnection& connection, DbDeadline deadline, const Json& 
     if (kind != "blocks" && kind != "blocked_by" && kind != "relates_to" && kind != "duplicates")
         throw WriteError("invalid body");
     if (from == to) throw WriteError("self-link not allowed");
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         // Serialize inverse inserts too. The unique index still enforces deduplication.
         connection.query({"LOCK TABLE issue_links IN SHARE ROW EXCLUSIVE MODE", {}, 0}, deadline);
         requireIssueTarget(connection, deadline, from);

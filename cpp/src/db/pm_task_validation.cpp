@@ -4,7 +4,7 @@
 #include "pm_resource_read.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
-#include "write_transaction.hpp"
+#include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:c9a6f52f */
 #include "../../contracts/pm_task_validation.hpp" /* augur-inject:contract-predicate:55a41acc */
 
@@ -62,7 +62,7 @@ Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augu
 }, task, validatedAt); /* augur-inject:contract-end:c65579f8 */ }
 
 Json validatePmTask(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view taskId) {
-    return inWriteTransaction(connection, deadline, [&] {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto task = readPmTask(connection, deadline, taskId);
         if (task.is_null()) return Json{};
         const auto previous = readPmTaskValidation(connection, deadline, taskId);
