@@ -71,6 +71,26 @@ std::string clipCodePoints(std::string_view text, std::size_t max) {
     return std::string(text);
 }
 
+std::string sliceUtf16(std::string_view text, std::size_t units) {
+    std::size_t used = 0, at = 0;
+    while (at < text.size()) {
+        const auto first = static_cast<unsigned char>(text[at]);
+        const std::size_t width = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+        const std::size_t cost = width == 4 ? 2 : 1;
+        if (used + cost > units) break;
+        used += cost;
+        at += width;
+    }
+    std::string head(text.substr(0, at));
+    if (at < text.size() && used < units) {
+        const auto byte = [&](std::size_t index) { return static_cast<unsigned char>(text[at + index]) & 0x3fu; };
+        const auto code = (static_cast<unsigned char>(text[at]) & 0x07u) << 18 | byte(1) << 12 | byte(2) << 6 | byte(3);
+        const auto high = 0xd800u + ((code - 0x10000u) >> 10);
+        head += {static_cast<char>(0xe0 | high >> 12), static_cast<char>(0x80 | (high >> 6 & 0x3f)), static_cast<char>(0x80 | (high & 0x3f))};
+    }
+    return head;
+}
+
 std::optional<double> jsNumber(std::string_view text) {
     const auto trimmed = jsTrim(text);
     std::string_view rest = trimmed;
