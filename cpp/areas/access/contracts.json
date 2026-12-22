@@ -16,5 +16,23 @@
     "module": "areas/access/contracts/can_view_task_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-102",
+    "criterion": "C-102 isTunnelRequest(peer, headers, access): この PC の cloudflared から公開 host に来た同一 origin の要求だけをトンネルと認める",
+    "symbol": "isTunnelRequest",
+    "file": "areas/access/deployment.cpp",
+    "module": "areas/access/contracts/tunnel_request_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-103",
+    "criterion": "C-103 isPublicRead(method, path): ローカルモードの境界の外に置くのは公開イシューの読み取りだけで、書き込みは常に境界の内に残す",
+    "symbol": "isPublicRead",
+    "file": "areas/access/deployment.cpp",
+    "module": "areas/access/contracts/public_read_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]
