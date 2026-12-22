@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include "blowfish_pi.hpp"
+#include "portus/crypto.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:de918d36 */
 #include "../../contracts/bcrypt_verify_contract.hpp" /* augur-inject:contract-predicate:227d2f5a */
 
@@ -162,6 +163,40 @@ std::optional<int> parseCost(std::string_view hash) {
     if (cost < 4 || cost > max_cost) return std::nullopt;
     return cost;
 }
+
+// The whole hash text for a "$2?$NN$" head, its work factor and salt.
+std::string hashWith(std::string_view head, int cost, const std::array<unsigned char, salt_size>& salt,
+                     std::string_view secret) {
+    // bcryptjs hashes the UTF-8 bytes plus a terminating NUL, keeping at most 72 bytes.
+    auto key = bytesOf(secret.substr(0, key_limit));
+    if (key.size() < key_limit) key.push_back(0);
+    const Bytes keyBytes(key.data(), key.size());
+    const Bytes saltBytes(salt.data(), salt.size());
+
+    std::string text(head);
+    {
+        EksState state;
+        state.expand(keyBytes, saltBytes);
+        const std::uint64_t rounds = std::uint64_t{1} << cost;
+        for (std::uint64_t round = 0; round < rounds; ++round) {
+            state.expand(keyBytes, {});
+            state.expand(saltBytes, {});
+        }
+        auto digest = state.digest();
+        encode(saltBytes, text);
+        encode(Bytes(digest.data(), digest.size()), text);
+        OPENSSL_cleanse(digest.data(), digest.size());
+    }
+    OPENSSL_cleanse(key.data(), key.size());
+    return text;
+}
+}
+
+std::string hashBcrypt(std::string_view secret) {
+    std::array<unsigned char, salt_size> salt{};
+    std::ranges::transform(portus::random_bytes(salt.size()), salt.begin(),
+                           [](char byte) { return static_cast<unsigned char>(byte); });
+    return hashWith("$2b$10$", 10, salt, secret);
 }
 
 bool verifyBcrypt(std::string_view secret, std::string_view hash) { return ::augur::invoke_observed(::augur::ContractSpec{"C-54", "9659891e", "src/http/bcrypt_verify.cpp:153"}, actio::contracts::bcrypt_verify, [&]() -> bool { /* augur-inject:contract-wrap:9659891e */
@@ -169,27 +204,7 @@ bool verifyBcrypt(std::string_view secret, std::string_view hash) { return ::aug
     if (!cost) return false;
     auto salt = decodeSalt(hash.substr(7, 22));
     if (!salt) return false;
-    // bcryptjs hashes the UTF-8 bytes plus a terminating NUL, keeping at most 72 bytes.
-    auto key = bytesOf(secret.substr(0, key_limit));
-    if (key.size() < key_limit) key.push_back(0);
-    const Bytes keyBytes(key.data(), key.size());
-    const Bytes saltBytes(salt->data(), salt->size());
-
-    std::string expected(hash.substr(0, 7));
-    {
-        EksState state;
-        state.expand(keyBytes, saltBytes);
-        const std::uint64_t rounds = std::uint64_t{1} << *cost;
-        for (std::uint64_t round = 0; round < rounds; ++round) {
-            state.expand(keyBytes, {});
-            state.expand(saltBytes, {});
-        }
-        auto digest = state.digest();
-        encode(saltBytes, expected);
-        encode(Bytes(digest.data(), digest.size()), expected);
-        OPENSSL_cleanse(digest.data(), digest.size());
-    }
-    OPENSSL_cleanse(key.data(), key.size());
+    auto expected = hashWith(hash.substr(0, 7), *cost, *salt, secret);
     // bcryptjs compares the rebuilt string, so a salt with stray low bits never matches.
     const bool matched = expected.size() == hash.size() && CRYPTO_memcmp(expected.data(), hash.data(), hash.size()) == 0;
     OPENSSL_cleanse(expected.data(), expected.size());
