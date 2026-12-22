@@ -238,6 +238,9 @@ struct LocalRoutes {
         if (!enabled) return error("Forbidden", 403);
         const auto access = authorize(request, "Forbidden");
         if (access.status != 204) return access;
+        // Node looks at the ID before it reads the body.
+        if (request.params.at("userId").as_string().starts_with("ai:"))
+            return error("AI members are managed through /api/teams/:teamId/ai-members", 400);
         try {
             portus::Json input;
             try {

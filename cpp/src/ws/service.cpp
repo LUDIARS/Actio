@@ -1,5 +1,8 @@
 #include "actio/websocket.hpp"
+#include <deque>
 #include <map>
+#include <set>
+#include "actio/access/group_activity.hpp"
 #include "actio/local_owner.hpp"
 #include "group_commands.hpp"
 #include "portus/id.hpp"
@@ -19,6 +22,26 @@ using Clock = std::chrono::steady_clock;
 constexpr auto commandTimeout = std::chrono::seconds(8);
 constexpr auto pingIntervalMs = 30'000;
 constexpr std::size_t queuedCommands = 64;
+constexpr int retryMs = 50;
+constexpr std::size_t shortThreads = 4;
+constexpr std::size_t longThreads = 2;
+// Repeats of one command that one session may have waiting.
+constexpr std::size_t queuedRepeats = 16;
+
+// Node's isAnonymous: a session whose token names nobody may connect but runs no command.
+bool namesNobody(std::string_view user) {
+    const auto name = portus::to_lower(portus::trim(user));
+    return name.empty() || name == "anonymous" || name == "unknown";
+}
+
+// Node's roleSatisfies: administrators pass every gate, and a group role includes the lower ones.
+bool roleSatisfies(std::string_view required, std::string_view actual) {
+    if (actual == "admin" || actual == "system_admin" || actual == required) return true;
+    const auto rank = [](std::string_view role) {
+        return role == "group_member" ? 1 : role == "group_leader" ? 2 : role == "group_owner" ? 3 : 0;
+    };
+    return rank(required) > 0 && rank(actual) >= rank(required);
+}
 }
 
 struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::Impl> {
@@ -34,13 +57,25 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
     std::map<std::string, Json, std::less<>> users;
     std::uint64_t heartbeatTimer = 0;
     portus::ThreadPool& worker;
+    portus::ThreadPool& longWorker;
+    // Work that has to wait for an earlier run of the same command in the same session. Different commands run
+    // side by side, as in Node, while the browser can match the answers of one command by their order.
+    struct Lane {
+        portus::ThreadPool& threads;
+        std::deque<std::function<void()>> waiting;  // the first one is running
+    };
+    // Event loop thread only.
+    std::map<std::string, Lane, std::less<>> lanes;
+    std::set<std::string, std::less<>> modules{"group"};
 
     Impl(portus::EventLoop& loop, std::shared_ptr<portus::DbPool> pool, portus::ThreadPool& worker,
+         portus::ThreadPool& longWorker,
          std::shared_ptr<Services> services, std::vector<WsCommand> registered)
         : loop(loop), pool(std::move(pool)), services(std::move(services)),
           identity(this->services ? std::dynamic_pointer_cast<access::AccessIdentity>(this->services->identity) : nullptr),
-          worker(worker) {
+          worker(worker), longWorker(longWorker) {
         for (auto& command : registered) {
+            modules.insert(command.module);
             auto key = command.module + '.' + command.action;
             commands.emplace(std::move(key), std::move(command));
         }
@@ -143,8 +178,42 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         } else if (type == "module_request") {
             dispatch(id, message);
         } else {
-            sessions.send(id, wsError("unknown_message_type", "Unknown message type"));
+            sessions.send(id, wsError("unknown_message_type", "Unknown type: " + (type.empty() ? "undefined" : type)));
         }
+    }
+
+    // Queue work behind earlier runs with the same key. False when too much is waiting already.
+    bool enqueue(const std::string& key, portus::ThreadPool& threads, std::function<void()> work) {
+        const auto [lane, idle] = lanes.try_emplace(key, Lane{threads, {}});
+        if (lane->second.waiting.size() >= queuedRepeats) return false;
+        lane->second.waiting.push_back(std::move(work));
+        if (!idle || start(key, lane->second)) return true;
+        lanes.erase(lane);
+        return false;
+    }
+
+    bool start(const std::string& key, const Lane& lane) {
+        return lane.threads.submit([this, key, work = lane.waiting.front()] {
+            work();
+            loop.post([service = weak_from_this(), key] {
+                if (const auto state = service.lock()) state->advance(key);
+            });
+        });
+    }
+
+    void advance(const std::string& key) {
+        const auto lane = lanes.find(key);
+        lane->second.waiting.pop_front();
+        if (lane->second.waiting.empty()) lanes.erase(lane);
+        else resume(key);
+    }
+
+    void resume(const std::string& key) {
+        if (start(key, lanes.at(key))) return;
+        // The threads have no room. Their own work ends soon, so ask again instead of dropping accepted work.
+        loop.set_timer(retryMs, [service = weak_from_this(), key] {
+            if (const auto state = service.lock()) state->resume(key);
+        });
     }
 
     void dispatch(const std::string& id, const Json& message) {
@@ -154,42 +223,53 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
             sessions.send(id, wsError("invalid_request", "module and action are required"));
             return;
         }
-        if (const auto found = commands.find(module + '.' + action); found != commands.end()) {
-            const auto user = users.at(id);
-            if (!found->second.role.empty() && user.at("role") != Json(found->second.role)) {
-                sessions.send(id, wsError("forbidden", "Role \"" + found->second.role + "\" required for " + found->first));
+        const auto name = module + '.' + action;
+        const auto found = commands.find(name);
+        const bool migratedGroup = found == commands.end() && module == "group" && isGroupScheduleCommand(action);
+        if (found == commands.end() && !migratedGroup) {
+            sessions.send(id, wsError("command_error",
+                modules.contains(module) ? "Unknown action: " + name : "Unknown module: " + module));
+            return;
+        }
+        const auto user = users.at(id);
+        if (namesNobody(user.at("id").as_string())) {
+            sessions.send(id, wsError("auth_required", "Authentication required for " + name));
+            return;
+        }
+        bool accepted = false;
+        if (migratedGroup) {
+            // These commands act as the local owner and know no other caller.
+            if (user.at("localMode") != Json(true)) {
+                sessions.send(id, wsError("command_error", "This command serves only the local owner for now"));
                 return;
             }
-            const auto deadline = Clock::now() + found->second.timeout;
-            if (!worker.submit([this, id, user, &command = found->second, payload = message.at("payload"), deadline] {
-                execute(id, user, command, payload, deadline);
-            })) sessions.send(id, wsError("command_error", "Server busy"));
-            return;
+            accepted = enqueue(id + ' ' + name, worker, [this, id, action, payload = message.at("payload")] {
+                execute(id, action, payload, Clock::now() + commandTimeout);
+            });
+        } else {
+            const auto& command = found->second;
+            if (!command.role.empty() && !roleSatisfies(command.role, user.at("role").as_string())) {
+                sessions.send(id, wsError("forbidden", "Role \"" + command.role + "\" required for " + name));
+                return;
+            }
+            accepted = enqueue(id + ' ' + name, command.timeout > commandTimeout ? longWorker : worker,
+                [this, id, user, &command, payload = message.at("payload")] {
+                    execute(id, user, command, payload, Clock::now() + command.timeout);
+                });
         }
-        if (module != "group" || !isGroupScheduleCommand(action)) {
-            sessions.send(id, wsError("command_error", "Unknown command"));
-            return;
-        }
-        // The migrated group commands act as the local owner and know no other caller.
-        if (users.at(id).at("localMode") != Json(true)) {
-            sessions.send(id, wsError("command_error", "This command serves only the local owner for now"));
-            return;
-        }
-        const auto deadline = Clock::now() + commandTimeout;
-        if (!worker.submit([this, id, action, payload = message.at("payload"), deadline] {
-            execute(id, action, payload, deadline);
-        })) sessions.send(id, wsError("command_error", "Server busy"));
+        if (!accepted) sessions.send(id, wsError("command_error", "Server busy"));
     }
 
     void execute(const std::string& id, const Json& user, const WsCommand& command, const Json& payload,
                  portus::DbDeadline deadline) {
         Json response;
         try {
-            if (Clock::now() >= deadline) throw portus::DbTimeout("Command expired in queue");
             Call call(*services, sessionPrincipal(user), deadline);
             response = wsResponse(command.module, command.action, command.run(call, payload));
         } catch (const WriteError& error) {
             response = wsError("command_error", error.what());
+        } catch (const HttpReject& rejected) {
+            response = wsError("command_error", rejected.body.at("error").as_string());
         } catch (const std::exception&) {
             response = wsError("command_error", "Database operation failed");
         }
@@ -203,9 +283,10 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         GroupCommandResult result;
         Json response;
         try {
-            if (Clock::now() >= deadline) throw portus::DbTimeout("Command expired in queue");
             auto connection = pool->acquire(deadline);
             result = runLocalGroupCommand(*connection, deadline, action, payload);
+            // The name the pushed notification carries as well.
+            if (services) access::logGroupEntry(*services->activity, localOwnerProfile().at("name").as_string(), result.response);
             response = wsResponse("group", action, std::move(result.response));
         } catch (const WriteError& error) {
             response = wsError("command_error", error.what());
@@ -225,9 +306,9 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
 WebSocketService::WebSocketService(portus::EventLoop& loop, portus::HttpServerOptions& options,
                                    bool localMode, std::shared_ptr<portus::DbPool> pool,
                                    std::shared_ptr<Services> services, std::vector<WsCommand> commands)
-    // Serial replies preserve the browser's FIFO matching for the same command.
-    : worker_(std::make_unique<portus::ThreadPool>(1, queuedCommands)),
-      impl_(std::make_shared<Impl>(loop, std::move(pool), *worker_, std::move(services), std::move(commands))) {
+    : worker_(std::make_unique<portus::ThreadPool>(shortThreads, queuedCommands)),
+      longWorker_(std::make_unique<portus::ThreadPool>(longThreads, queuedCommands)),
+      impl_(std::make_shared<Impl>(loop, std::move(pool), *worker_, *longWorker_, std::move(services), std::move(commands))) {
     if (impl_->services) {
         impl_->services->push->connect([service = std::weak_ptr<Impl>(impl_)](std::vector<std::string> users, Json message) {
             if (const auto state = service.lock()) {
@@ -253,6 +334,8 @@ WebSocketService::WebSocketService(portus::EventLoop& loop, portus::HttpServerOp
 
 WebSocketService::~WebSocketService() {
     if (impl_->services) impl_->services->push->connect({});
+    // Join both before the state their work uses goes away.
     worker_.reset();
+    longWorker_.reset();
 }
 }

@@ -80,6 +80,7 @@ export default {
     { ws: "connect", path: `/ws?token=${paseto({ sub: "lonely" })}` },
     { ws: "connect", path: `/ws?token=${jwt({ sub: "user", name: "N", role: "general" })}`, volatile: ["session_id"] },
     { ws: "connect", path: `/ws?token=${jwt({})}`, volatile: ["session_id"] },
+    { ws: "group.create_event", payload: { groupId: "group", title: "W", date: "2027-01-06" } },
   ],
   tables: ["SELECT id, name, email, role FROM users ORDER BY id", "SELECT user_id, group_id, role_name FROM user_project_roles ORDER BY role_name"],
 };

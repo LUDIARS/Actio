@@ -32,6 +32,10 @@ struct FixturePool final : portus::DbPool {
                 for (const auto& row : pool_.users) result.append({row.at(0), row.at(1)});
             } else if (query.sql.contains("SELECT 1 FROM group_members")) {
                 if (pool_.member) result.append({"1"});
+            } else if (query.sql.contains("INSERT INTO group_events")) {
+                result.append({R"({"id":"event","title":"花見"})"});
+            } else if (query.sql.contains("INSERT INTO group_schedules")) {
+                result.append({R"({"id":"schedule","title":"朝会"})"});
             } else if (query.sql.contains("FROM user_project_roles") && query.sql.starts_with("SELECT")) {
                 result.append({"role-1", "user", "group", "Lead"});
             } else if (!query.sql.starts_with("INSERT INTO users")) {
@@ -192,9 +196,38 @@ void checkProfile() {
     for (const char* bad : {R"({"roles":"Lead"})", R"({"roles":[1]})", R"({"roles":["a","a "]})"})
         require(fixture.call("PUT", "/api/profile/me/roles/group", "user", bad).status == 400, "bad roles accepted");
 }
+
+struct ActivityLines final : actio::ActivityLog {
+    std::vector<std::string> lines;
+    void write(std::string_view user, std::string_view name, std::string_view action, std::string_view detail) override {
+        lines.push_back(std::string(user) + '|' + std::string(name) + '|' + std::string(action) + '|' + std::string(detail));
+    }
+    Json recent(std::size_t) override { return Json::array(); }
+};
+
+void checkGroupActivity() {
+    AppFixture fixture;
+    const auto pool = std::make_shared<FixturePool>();
+    const auto log = std::make_shared<ActivityLines>();
+    fixture.start(true, pool);
+    fixture.services->activity = log;
+    const auto post = [&](const char* path, const char* body) {
+        return send(fixture.app, makeRequest("POST", path, "127.0.0.1", "localhost", {}, body)).status;
+    };
+    require(post("/api/groups/group/events", R"({"title":"花見","date":"2027-04-01"})") == 201
+        && post("/api/groups/group/schedules", R"({"title":"朝会","day":1,"period":2})") == 201, "group entry was not added");
+    const std::vector<std::string> expected{"actio-local|Unknown|グループ予定追加|グループ個別予定「花見」が追加されました",
+                                            "actio-local|Unknown|グループ予定追加|グループ予定「朝会」が追加されました"};
+    require(log->lines == expected, "group activity differs");
+    require(post("/api/groups/group/events", "{}") == 400, "empty event accepted");
+    pool->member = false;
+    require(post("/api/groups/group/schedules", R"({"title":"朝会","day":1,"period":2})") == 403 && log->lines == expected,
+        "a refused entry was logged");
+}
 }
 
 int main() try {
+    checkGroupActivity();
     checkSignIn();
     checkUsers();
     checkProfile();
