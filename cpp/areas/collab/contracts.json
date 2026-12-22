@@ -25,5 +25,23 @@
     "module": "areas/collab/contracts/require_modules_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-143",
+    "criterion": "C-143 createApiClient(db, user, input): 頼まれた scope だけを持つ API キーを作り、省略時は calendar・reminders・schedules に限る",
+    "symbol": "createApiClient",
+    "file": "areas/collab/api_clients.cpp",
+    "module": "areas/collab/contracts/create_api_client_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-144",
+    "criterion": "C-144 updateProjectTask(db, id, body): project_id のあるタスクだけを変え、done への変更で完了時刻を入れ、done からの変更で消す",
+    "symbol": "updateProjectTask",
+    "file": "areas/collab/external_tasks.cpp",
+    "module": "areas/collab/contracts/update_project_task_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]

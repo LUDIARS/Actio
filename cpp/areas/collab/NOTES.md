@@ -15,7 +15,12 @@ Node の応答と C++ の応答の関係を、経路のまとまりごとに書�
 | `GET /api/groups/:id`、`GET /api/groups/:id/modules` | `enabledModules` は常に `[]` | `groups.cpp` `readGroupDetail`、`group_routes.cpp` `readModules` |
 | `PUT /api/groups/:id/modules` | 検査を通ると必ず 500 | `group_routes.cpp` `updateModules` |
 
-最後の 2 行は設計書 2.2 に無い。SQLite の宣言 (`src/db/schema.ts`) には `groups.enabled_modules` があるが、PostgreSQL の宣言
+| `/api/external/clients` の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
+| `GET /api/external/reminders/webhooks` | `platform`・`sendMethod`・`channelId` を出さない。PostgreSQL の宣言に列が無い | `preferences.cpp` `listWebhooks` |
+| `GET /api/external/docs` | scope の既定を「全スコープ」と書いているが、実際は 3 つ | `external_docs.cpp` |
+| `POST /api/external/tasks` | `ownerId` の存在を確かめない。空文字の `priority` はそのまま保存する | `external_tasks.cpp` `createProjectTask` |
+
+`enabledModules` の 2 行は設計書 2.2 に無い。SQLite の宣言 (`src/db/schema.ts`) には `groups.enabled_modules` があるが、PostgreSQL の宣言
 (`src/db/dialects/postgres.ts`) と起動時 migration には無い。読むと `undefined`、書くと列の無い `UPDATE` になって失敗する。
 frontend のモジュール切り替えは、PostgreSQL の配備では Node 版でも保存できない。
 
@@ -28,6 +33,9 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 
 - 並び順: Node は `ORDER BY` を付けない一覧が多い。C++ は作成 (所属) の時刻と id の順に固定する。更新した行が末尾へ動く
   PostgreSQL の並びは再現しない。
+- 外部タスクの期限: Node の `new Date()` は `Jan 8, 2027` のような書き方も受ける。C++ は ISO 8601 とエポックのミリ秒だけを受け、
+  ほかは 400 `Invalid deadline` (移行済みの `/api/tasks` と同じ)。
+- 必須の列に null を入れる更新: Node は DB の制約違反で 500。C++ も本文を合わせて 500 `Internal server error`。
 - 型の違う入力: `name` に数を渡すような入力は、移行済みの経路と同じく 400 `<key> must be a string`。Node は変換して保存するか 500。
 - `GET /api/groups/:id` の 500 の `detail`: Node は SQL を含む例外の文、C++ は値も SQL も含まない Portus の文。
 - `PUT /api/groups/:id/modules` の 500: `error` は同じ。Node が開発時に足す `message` (SQL を含む) は付けない。
@@ -36,7 +44,8 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 
 ## 残り
 
-- WebSocket の `group.invite`・`group.update_member_role`・`group.update_modules`、外部 API の残り、通知管理。
+- WebSocket の `group.invite`・`group.update_member_role`・`group.update_modules`、通知管理、
+  `POST /api/external/reminders/notifications/:id/read`。
 
 ## WebSocket のグループ予定
 
