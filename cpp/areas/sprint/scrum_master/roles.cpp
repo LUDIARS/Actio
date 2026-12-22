@@ -22,11 +22,11 @@ std::optional<Json> findScrumMaster(Gate& gate, std::string_view team, std::stri
 }
 
 void recordScrumMaster(Gate& gate, std::string_view team, const std::optional<std::string>& sprint,
-                       std::string_view action, std::string_view actor, const std::optional<std::string>& gateEvent) {
+                       std::string_view action, std::string_view actor, const std::optional<std::string>& gateEvent,
+                       const std::string& now) {
     gate.run(R"sql(INSERT INTO sprint_scrum_master_events(id, team_id, sprint_id, action, actor_id, gate_event_id, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7))sql",
-        {portus::uuidv4(), std::string(team), sprint, std::string(action), std::string(actor), gateEvent,
-         portus::iso_time(portus::now_ms())});
+        {portus::uuidv4(), std::string(team), sprint, std::string(action), std::string(actor), gateEvent, now});
 }
 
 std::optional<Json> readScrumMaster(Call& call, const std::string& team) {
@@ -35,6 +35,7 @@ std::optional<Json> readScrumMaster(Call& call, const std::string& team) {
 
 void assignScrumMaster(Call& call, const std::string& team, const std::optional<std::string>& client,
                        const std::string& actor) {
+    const auto now = portus::iso_time(portus::now_ms());
     transact(call, {team}, TaskLock::None, [&](Gate& gate) {
         if (findLoop(gate, team))
             throw PlanError("自律モードのチームには割り当てられません。手動運用に戻してください");
@@ -42,16 +43,17 @@ void assignScrumMaster(Call& call, const std::string& team, const std::optional<
             VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT(team_id) DO UPDATE SET holder = excluded.holder, client_id = excluded.client_id,
                 assigned_by = excluded.assigned_by, assigned_at = excluded.assigned_at)sql",
-            {team, std::string(scrumMasterHolder), client, actor, portus::iso_time(portus::now_ms())});
-        recordScrumMaster(gate, team, std::nullopt, "assign", actor, std::nullopt);
+            {team, std::string(scrumMasterHolder), client, actor, now});
+        recordScrumMaster(gate, team, std::nullopt, "assign", actor, std::nullopt, now);
     });
 }
 
 void removeScrumMaster(Call& call, const std::string& team, const std::string& actor) {
+    const auto now = portus::iso_time(portus::now_ms());
     transact(call, {team}, TaskLock::None, [&](Gate& gate) {
         if (!findScrumMaster(gate, team)) throw PlanError("スクラムマスターは割り当てられていません", 404);
         gate.run("DELETE FROM sprint_scrum_masters WHERE team_id = $1", {team});
-        recordScrumMaster(gate, team, std::nullopt, "remove", actor, std::nullopt);
+        recordScrumMaster(gate, team, std::nullopt, "remove", actor, std::nullopt, now);
     });
 }
 }

@@ -14,7 +14,8 @@ std::optional<std::string> aiSessionActor(const std::optional<std::string>& sess
 // holder, clientId (null: an AI session on this PC), assignedBy, assignedAt.
 std::optional<portus::Json> findScrumMaster(Gate& gate, std::string_view team, std::string_view lock = {});
 void recordScrumMaster(Gate& gate, std::string_view team, const std::optional<std::string>& sprint,
-                       std::string_view action, std::string_view actor, const std::optional<std::string>& gateEvent);
+                       std::string_view action, std::string_view actor, const std::optional<std::string>& gateEvent,
+                       const std::string& now);
 
 std::optional<portus::Json> readScrumMaster(Call& call, const std::string& team);
 // 409 while the team runs autonomously: one AI decides for a team.
