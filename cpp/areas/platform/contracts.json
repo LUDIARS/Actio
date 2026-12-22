@@ -25,5 +25,23 @@
     "module": "areas/platform/contracts/parse_acting_for_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-123",
+    "criterion": "C-123 parseSecretKeys(list): Vault に求めるキーは重複の無い 1〜64 個で、この PC の配備設定を含まない",
+    "symbol": "parseSecretKeys",
+    "file": "areas/platform/settings_source.cpp",
+    "module": "areas/platform/contracts/parse_secret_keys_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-124",
+    "criterion": "C-124 isTableName(name): DB 閲覧と export が SQL に入れる表名は、引用符・空白・区切り文字を含まない",
+    "symbol": "isTableName",
+    "file": "areas/platform/table_json.cpp",
+    "module": "areas/platform/contracts/is_table_name_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]

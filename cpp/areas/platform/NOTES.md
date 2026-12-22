@@ -27,6 +27,63 @@ Node の動作のうち、写したもの。
 ルーター全体に `use("*")` を掛けている所 (`/api/tasks/*` の 401 など) は、存在しない経路でも 404 より先に拒否する。
 その担当が `/api/tasks/{rest:*}` のような経路を足して合わせる。
 
+## 設定と secret (`settings_source.cpp`)
+
+`Services::setting` が読む順: Excubitor の接続先 (`ACTIO_PORT`・`ACTIO_URL`・`ACTIO_FRONTEND_URL` が決める 3 キー) > 注入された環境変数 >
+`EXCUBITOR_SERVICE_CONFIG_JSON` > 暗号化 config > secret-agent から受け取った secret。未設定は空文字。
+
+- **環境変数からしか読めない値:** `main.cpp` が area の登録より前に読む `ACTIO_LOCAL_MODE`・`ACTIO_PORT`・`ACTIO_PM_NODE_PORT`・
+  `ACTIO_ISSUE_CUSTOM_FIELDS`・`EXCUBITOR_SERVICE_VERSION` と、`readLocalMode` が確かめる `ACTIO_PUBLIC_URL`・`FRONTEND_URL`。
+  保存した側の `ACTIO_LOCAL_MODE` が実際のモードと食い違うときは起動を止める。土台で `setting` から読む形に変えたい。**未決**
+- **登録の順番:** area は名前順に登録される。`platform` より前の area (`access`・`chat`・`collab`) が登録中に `setting` を読むと、
+  環境変数しか見えない。値は要求を受けてから読む。
+- **SSM は移していない。** `SECRETS_PROVIDER=ssm`、または未指定で `SSM_PATH_PREFIX` があるときは起動エラーにする。catalog は `env`。**未決**
+- **開発機での CTest:** `actio_areas_boundary` と `actio_route_list` は本物の環境変数で登録する。既定の場所に暗号化 config があり、
+  `ACTIO_CONFIG_KEY` が無い PC では起動エラーと同じ理由で失敗する。Windows で流すときは `LOCALAPPDATA` を空の場所に向ける。
+- 空文字を注入した `CORS_ORIGIN` は、Node では空の origin、C++ では未設定と同じ (`setting` が区別しない)。
+
+## 経路
+
+| 項目 | Node | C++ | 理由 |
+|---|---|---|---|
+| `/api/ready`・`/api/health` の `db_error` | drizzle の文 | Portus の文 | 文は実装ごとに違う。値は含まない |
+| 同 `last_connection_drop` | あれば出す | 出さない | Node のプロセス内の記録 (設計書) |
+| 同 `redis_status` | Redis の状態 | 常に `not_configured` | 設計書 N10 |
+| `/api/setup/*` の 429 | request id・CORS・セキュリティヘッダー・ログの外 | 内側 | 境界を通った要求だけを数えるため、ハンドラの前で数える。preflight は数えない |
+| `/api/settings` と `/api/user-prefs` の PUT | 1 件ずつ保存 | 1 つのトランザクション | 途中で失敗したときに一部だけ残らない |
+| `/api/settings/export` | 全行を一度に読む | カーソルで 256 行ずつ | 1 クエリ 1,024 行の上限。期限は 60 秒。大きな DB での時間は確かめていない |
+| DB 閲覧と export の `detail` | drizzle の文 | Portus の文 | `limit`・`offset` の誤りだけは同じ文にした |
+| モジュールの切り替えに `null`・文字列でない `scopeId` | `null` は 500、数値は文字列として保存 | 400 | 設計書 7.3 の Z2 |
+| `install-package` の失敗の文 | Node の読み込みエラー | 読み込めないことを示す文 | 設計書 N3。status は同じ 500 |
+| 有効・無効の判定 | プロセス内に覚える | 毎回 DB を読む | もう一方の backend が変えた値も効く |
+
+値の表現 (設計書 N4) は、使い捨ての DB で整数・bigint・実数・numeric・真偽・json・jsonb・日時・uuid を Node と比べて一致した。
+配列と bytea の列はいまのスキーマに無く、PostgreSQL の文字列のまま返す (Node は配列と Buffer)。
+
+写した Node の動作 (設計書 N1)。1 か所ずつ直せる。
+
+- `PUT /api/settings` の壊れた JSON は 400 ではなく 500 `設定の保存に失敗しました` (`orFailure`)。
+- `PUT /api/settings` の操作ログの名前は `Unknown` (`updateSettings`)。
+- 配列を渡した `settings`・`preferences` は、添字をキーにして保存する (`entriesOf`)。
+- `limit`・`offset` が負や数値以外なら 400 ではなく 500 (`showTable`)。
+- `GET /` の `version` は固定の `1.0.0` (`serviceInfo`)。
+
+モジュール管理の管理者の確認は、`UserDirectory::find` が代役 (`<id>@unknown.local`) を返したときを「Cernere に届かない」と読む (`verifiedRole`)。
+Node はここだけキャッシュを通さず問い合わせる。担当 01 が問い合わせの部品を出したら差し替える。**未決**
+
+`module_installations` の行は、Node では起動時、C++ では管理者が一覧を最初に開いたときに書く (area の登録時にはまだ DB が開いていない)。
+
+## 移していない起動時処理
+
+- 初回設定画面 (`src/setup/`、設計書 N5)、Cernere へのスキーマ同期と peer adapter (N6)。
+- 必須の設定の確認 (`FRONTEND_URL`、公開モードの `JWT_SECRET`、トンネルのログインの `CERNERE_URL`)。`JWT_SECRET` と `CERNERE_URL` は 01 の範囲。
+- 接続断の見張り (`connection-drop-guard`)。Node の Promise に固有。
+
+## 照合
+
+- `platform.mjs`・`platform_config.mjs` は持ち主として比べる。
+- 管理者としての照合は 01 のトークン検証が要る。それまでは `tests/admin.cpp` で確かめる。
+
 ## 契約
 
-C-120〜C-122。Node の `src/auth/acting-for.ts` と `src/app.ts` の `onError` には契約が無い。
+C-120〜C-124。secret や DB の値を受け取る関数 (`maskSecret`、`openLocalConfig`、`columnJson`) は、観測に値が入るので契約にしない。
