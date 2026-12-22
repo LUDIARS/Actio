@@ -1,5 +1,7 @@
 #include "runtime.hpp"
+#include <chrono>
 #include <cstdio>
+#include "actio/sprint/gates.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
 
@@ -50,7 +52,13 @@ RuntimeHooks runtimeHooks(Services& services) {
             return result;
         });
     };
-    // hooks.phases.view waits for actio/sprint/gates.hpp (see NOTES.md).
+#if ACTIO_HAS_TERPSICHORE
+    // Reading a phase may move it on, so each read is a call of its own, outside every other transaction.
+    hooks.phases.view = [&services](const std::string& team, const std::string& sprint) {
+        Call call(services, Principal{}, std::chrono::steady_clock::now() + std::chrono::seconds(8));
+        return sprint::gateView(call, team, sprint);
+    };
+#endif
     return hooks;
 }
 

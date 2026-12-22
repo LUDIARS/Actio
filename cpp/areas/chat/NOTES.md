@@ -2,15 +2,12 @@
 
 対象: `/api/teams/chat/*`・`/api/teams/{teamId}/chat/*`・`/api/chat/commands/*` の 12 経路と、30 秒ごとの定期処理 `chat`。
 
-## 07 (スプリント) を待っている部分
+## スプリントの公開
 
-- フェーズの状態を読む `actio/sprint/gates.hpp` は、宣言だけが PR #155 にあり、いまの実装は常に 503 を返す。
-  つなぐと定期処理のその接続の回が毎回失敗になるので、実装が入るまで `runtimeHooks` は `phases.view` を空にしている。
-  つなぐときは `runtime.cpp` の `runtimeHooks` に 1 行足す (要求ごとに新しい `Call` を作り、`actio::sprint::gateView` を呼ぶ)。
-- 空の間、終わっていないスプリントか保管前のチャンネルがあるチームでは、スプリントの投稿と「活動中のスプリントはありません」の
-  投稿の両方を止める。あるのに「ない」と投稿しないため。取り込み・審査・配送・議論はそのまま動く。
-- 投稿の本文と状態の進み方 (`sprint_publication.cpp`) は実装済みで、`tests/delivery.cpp` が Node 版の `sprintSummary` の出力と比べている。
-  つないだ後の parity は未実施。
+- フェーズの状態は `actio/sprint/gates.hpp` の `gateView` で読む。読むだけで状態が進むことがあるので、1 件ごとに新しい `Call` で呼ぶ。
+- フェーズの判定の部品を取得できないビルドでは `phases.view` が空のまま。終わっていないスプリントか保管前のチャンネルがあるチームでは、
+  スプリントの投稿と「活動中のスプリントはありません」の投稿の両方を止める。あるのに「ない」と投稿しないため。
+  取り込み・審査・配送・議論はそのまま動く。
 
 ## Node 版と違う所 (応答の status と本文は同じ)
 
@@ -33,6 +30,7 @@
 ## 確かめたこと、確かめていないこと
 
 - parity: `chat` (経路)、`chat_discord` (署名と応答)、`chat_cycle` (定期処理の 1 回分。Discord・Slack は Concordia の中継の代役、Discutere も代役)、`chat_stop` (配送の途中で停止)。
+  スプリントの公開の suite は、保存済みのフェーズの状態を使うので判定の部品の側に置いた。
 - 直接の Discord (`https://discord.com`) と LLM の審査 (`ACTIO_INTAKE_LLM_*`) は接続先を代役にできない、または独立モード専用なので parity に無い。
   Discord は `tests/` の代役だけで確かめた。LLM の審査は、応答の検査を Concordia の審査と共有しているほかは未確認。
 - 本物の Discord・Slack・Concordia・Discutere・LLM には、どれも接続していない。
