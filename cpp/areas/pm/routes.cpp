@@ -128,6 +128,9 @@ void addRoutes(Area& area, const std::shared_ptr<Operations>& operations) {
         const auto project = requireProject(call);
         return privateJson(readFullReport(call.db(), call.deadline, project));
     });
+    // Node guards the whole prefix, so an unknown address below it is refused before it is a 404.
+    for (const char* method : {"GET", "POST", "PUT", "PATCH", "DELETE"})
+        area.route(method, "/api/pm/{rest:*}", Guard::user(), [](HttpCall&) { return portus::text("404 Not Found", 404); });
     takeOverOperations(area, operations);
     logCreatedProjects(area);
 }

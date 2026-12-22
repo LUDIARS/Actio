@@ -115,6 +115,6 @@ export const model = () => perCaller(call => {
   return { json: { choices: [{ message: { content: JSON.stringify({ fields: { description: "両方の本文" }, reason: "両方残した" }) } }] } };
 });
 export const tables = [{ query: "pm_projects", volatile: ["source_config.token"] }, "pm_tasks", "pm_task_snapshots", "pm_milestones",
-  "pm_task_validations", "pm_conflicts", { query: "pm_analytics_cache", volatile: ["expires_at"] }, 
+  "pm_task_validations", "pm_conflicts", { query: "pm_analytics_cache", volatile: ["expires_at"] },
   // 同じ題の通知が複数あるので、どの Issue のものかを添えて並びを決める。
   "SELECT n.*, t.external_id FROM task_notifications n LEFT JOIN pm_tasks t ON t.id = n.task_id WHERE n.event LIKE 'pm.%'"];

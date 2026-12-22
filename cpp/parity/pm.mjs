@@ -86,6 +86,8 @@ export default {
     { name: "無いプロジェクトの削除", method: "DELETE", path: "/api/pm/projects/missing" },
     { name: "削除", method: "DELETE", path: "/api/pm/projects/many" },
     { path: "/api/pm/projects/many" },
+    { name: "無い経路", path: "/api/pm/nothing/here" },
+    { name: "無いメソッド", method: "PATCH", path: "/api/pm/projects/missing" },
   ],
   settleMs: 700,
   tables,

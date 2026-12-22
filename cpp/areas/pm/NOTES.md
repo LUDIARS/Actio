@@ -7,6 +7,7 @@ Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写�
 - 同期実行・状態照会・削除の 3 経路は、`cpp/src/http/pm_operations.cpp` が先に登録し、Node のポートが無いと 503 を返す。`assembleApp` は変えられないので、`routes.cpp` の `takeOverOperations` が登録後にハンドラを包み、`ACTIO_PM_NODE_PORT` があれば従来の中継、無ければ C++ の実装に回す。
 - プロジェクト作成の活動ログも同じ方法で足している (`logCreatedProjects`)。
 - 01 が `concordia_routes.cpp` を載せ替えたら、`POST /api/pm/projects` の所有者と活動ログの利用者を `local_owner_id` から本人に変える。
+- `/api/pm/{rest:*}` は、Node がプレフィックス全体に掛けている 401 を存在しない経路にも効かせるためにある。ログインの無い要求での照合は、01 の認証が入ってから。`routes.mjs` には「C++ だけにある」と出る。
 - 通知の送信箱への書き込みは `notifications.cpp` の `enqueue` に置いた。05 の `task_notifications.cpp` に、チームの無い通知をそのまま積める公開関数がまだ無い。出たら差し替える。
 
 ## 同期の持ち主
