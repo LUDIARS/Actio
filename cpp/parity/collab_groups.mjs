@@ -3,6 +3,8 @@ const at = "2026-12-01T00:00:00Z";
 const later = "2026-12-02T00:00:00Z";
 const last = "2026-12-03T00:00:00Z";
 const groups = "/api/groups";
+// PostgreSQL の宣言 (src/db/dialects/postgres.ts) に groups.enabled_modules が無く、Node の UPDATE は SET が空になって構文エラーになる。
+const noColumn = "Node は PostgreSQL に groups.enabled_modules が無く、必ず 500";
 export default {
   seed: `
     INSERT INTO users(id, created_at, updated_at) VALUES ('actio-local', '${at}', '${at}'), ('other', '${later}', '${at}'), ('guest', '${last}', '${at}')
@@ -54,8 +56,8 @@ export default {
 
     { path: `${groups}/led/modules` },
     { name: "無いグループのモジュールは所属で落ちる", path: `${groups}/missing/modules` },
-    { name: "モジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: ["pm", "voting"] }, ignoreBody: true },
-    { name: "空のモジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: [] }, ignoreBody: true },
+    { name: "モジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: ["pm", "voting"] }, ignoreBody: true, fails: noColumn },
+    { name: "空のモジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: [] }, ignoreBody: true, fails: noColumn },
     { name: "無い ID のモジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: ["pm", "x", "y"] } },
     { name: "配列でないモジュール変更", method: "PUT", path: `${groups}/led/modules`, body: { enabledModules: "pm" } },
     { name: "役割不足のモジュール変更", method: "PUT", path: `${groups}/joined/modules`, body: "{" },
