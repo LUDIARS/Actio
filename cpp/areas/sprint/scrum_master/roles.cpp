@@ -1,11 +1,28 @@
 #include "roles.hpp"
 #include <algorithm>
 #include "../autonomous/loop.hpp"
+#include "../store/clients.hpp"
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 
 namespace actio::sprint {
 using portus::Json;
+namespace {
+void requireRole(Gate& gate, const std::string& team, const Delegate& delegate) {
+    // Keep the assignment and the credentials in place until the decision commits.
+    const auto assignment = findScrumMaster(gate, team, " FOR SHARE");
+    if (!assignment || nullable(assignment->at("clientId")) != delegate.client)
+        throw PlanError("このチームのスクラムマスターに割り当てられていません", 403);
+    if (delegate.client && !clientActive(gate, *delegate.client, scrumMasterScope))
+        throw PlanError("スクラムマスター用の API クライアントが無効です", 403);
+}
+
+bool heldByPerson(Gate& gate, const std::string& team, const std::string& sprint) {
+    const auto hold = gate.one(R"sql(SELECT actor_id AS "actorId" FROM sprint_gate_history
+        WHERE team_id = $1 AND sprint_id = $2 AND action = 'hold' ORDER BY revision DESC)sql", {team, sprint});
+    return !hold || hold->at("actorId") != Json(scrumMasterActor);
+}
+}
 
 std::optional<std::string> aiSessionActor(const std::optional<std::string>& session) {
     const auto allowed = [](char c) {
@@ -54,6 +71,29 @@ void removeScrumMaster(Call& call, const std::string& team, const std::string& a
         if (!findScrumMaster(gate, team)) throw PlanError("スクラムマスターは割り当てられていません", 404);
         gate.run("DELETE FROM sprint_scrum_masters WHERE team_id = $1", {team});
         recordScrumMaster(gate, team, std::nullopt, "remove", actor, std::nullopt, now);
+    });
+}
+
+void verifyScrumMaster(Call& call, const std::string& team, const Delegate& delegate) {
+    transact(call, {team}, TaskLock::None, [&](Gate& gate) { requireRole(gate, team, delegate); });
+}
+
+Delegation scrumMasterDelegation(const std::string& team, const Delegate& delegate, bool startPermitted) {
+    return {
+        [=](Gate& gate) { requireRole(gate, team, delegate); },
+        [=](Gate& gate, const std::string& sprint, const DelegatedChange& change) {
+            if (change.held && heldByPerson(gate, team, sprint))
+                throw PlanError("人が保留したスプリントはスクラムマスターが操作できません。人の保留解除を待ってください");
+            if (change.effect != "none" && !startPermitted)
+                throw PlanError("Concordia の許可を確認していないため開始できません。最新の状態を読み直してください");
+            recordScrumMaster(gate, team, sprint, change.action, delegate.actor, change.eventId, Moment().iso);
+        }};
+}
+
+void recordBlockedStart(Call& call, const std::string& team, const std::string& sprint, std::string_view verdict,
+                        const std::string& actor) {
+    transact(call, {team}, TaskLock::None, [&](Gate& gate) {
+        recordScrumMaster(gate, team, sprint, "breaker_" + std::string(verdict), actor, std::nullopt, Moment().iso);
     });
 }
 }

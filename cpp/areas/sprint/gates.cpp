@@ -1,9 +1,11 @@
 #include "actio/sprint/gates.hpp"
 #include "write_input.hpp"
 
+#if !ACTIO_HAS_TERPSICHORE
 namespace actio::sprint {
-// The phase rules are not in this repository yet, so callers build and link but every read is refused.
+// Without the judgment engine callers still build and link, but every read is refused. See terpsichore/gates.cpp.
 portus::Json gateView(Call&, std::string_view, std::string_view) {
-    throw WriteError("スプリントのフェーズは C++ 版でまだ利用できません", 503);
+    throw WriteError("スプリントのフェーズはこのビルドでは利用できません", 503);
 }
 }
+#endif

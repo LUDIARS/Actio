@@ -1,6 +1,6 @@
 // GET, PUT and DELETE /api/teams/{teamId}/planning/scrum-master (modules/task/scrum-master/role-routes.ts).
 #include "role_routes.hpp"
-#include "../scrum_master/roles.hpp"
+#include "roles.hpp"
 #include "../store/clients.hpp"
 #include "../store/input.hpp"
 
