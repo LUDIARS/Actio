@@ -17,12 +17,6 @@ using portus::Json;
 using portus::DbConnection;
 using portus::DbDeadline;
 
-// The row as Drizzle returns it to Node, with created_at stored as UTC.
-constexpr std::string_view eventJson = R"sql(json_build_object(
-    'id', id, 'groupId', group_id, 'title', title, 'description', description, 'date', date,
-    'endDate', end_date, 'allDay', all_day, 'period', period, 'duration', duration, 'eventType', event_type,
-    'createdBy', created_by, 'createdAt', to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')))sql";
-
 Json single(const std::vector<portus::DbRow>& rows) {
     if (rows.empty()) throw WriteError("Event not found", 404);
     return Json::parse(rows.front().at(0).value());
@@ -52,7 +46,7 @@ void requireGroupEvent(DbConnection& connection, DbDeadline deadline, std::strin
 }
 
 Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-49", "88302bfa", "src/db/group_events.cpp:49"}, actio::contracts::group_event_list, [&]() -> Json { /* augur-inject:contract-wrap:88302bfa */
-    const auto sql = "SELECT " + std::string(eventJson)
+    const auto sql = "SELECT " + std::string(group_event_document)
         + " FROM group_events WHERE group_id = $1 ORDER BY date, created_at, id";
     auto events = Json::array();
     for (const auto& row : connection.query({sql, {group}, portus::db_max_rows}, deadline))
@@ -70,7 +64,7 @@ Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string
             event_type, created_by, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7::boolean, $8::integer, $9::integer, $10, $11,
             statement_timestamp() AT TIME ZONE 'UTC')
-        RETURNING )sql" + std::string(eventJson);
+        RETURNING )sql" + std::string(group_event_document);
     return single(connection.query({sql, bind(values), 1}, deadline));
 }, connection, deadline, group, input); /* augur-inject:contract-end:9f57d07c */ }
 
@@ -94,7 +88,7 @@ Json updateGroupEvent(DbConnection& connection, DbDeadline deadline, std::string
             duration = CASE WHEN $15::boolean THEN $16::integer ELSE duration END,
             event_type = CASE WHEN $17::boolean THEN $18::text ELSE event_type END
         WHERE id = $1 AND group_id = $2
-        RETURNING )sql" + std::string(eventJson);
+        RETURNING )sql" + std::string(group_event_document);
     return single(connection.query({sql, bind(values), 1}, deadline));
 }, connection, deadline, group, event, input); /* augur-inject:contract-end:697edc74 */ }
 
