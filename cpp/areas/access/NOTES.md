@@ -34,6 +34,8 @@
 - グループ予定の追加の活動ログ: HTTP の 2 経路は `Services` を知らないので、`group_activity.cpp` が経路の外側から書く。`Identity` に
   載せ替えたら経路の中へ移す。利用者名は、HTTP では Node と同じ `Unknown`。WebSocket では Node は Cernere に聞いて仮の名前
   `user-actio-lo` になるが、C++ は聞かずに、配信の `createdBy` と同じ `Local user` を書く。
+- ローカルモードの境界は、Node と同じく全経路の外側 (order 250) に置く。Access の証明を確かめた要求には `request.state` の
+  `localAccess` に印を付け、`Services` を知らない移行済みの経路は `isLocalOwnerRequest` でそれを見る。
 - 公開モード (`ACTIO_LOCAL_MODE=0`) では `allowed_hosts` を空にした。だれも「この PC だから」で信用しないので、Node と同じく
   どの Host も受ける。
 - トンネル越しの email は、Node と同じくプロセスごとに 1 回だけ標準出力に出す。DB、応答、ほかのログには出さない。
@@ -44,6 +46,9 @@
 
 - **Cernere が `https://` のとき**: Portus の WebSocket クライアントは `wss://` に対応していない。名前とプロフィールは代役・502 に、
   `resolveDiscordUser` は `CernereError` になる。`http://` (同じ PC や閉じた経路) なら動く。Portus の変更が要る。
-- 移行済み 77 経路と WebSocket の `group.*` (予定の 4 コマンド) は、直接ループバックの持ち主だけを通す。Cloudflare Access の
-  持ち主とトークンの利用者は、設計書 N2 の答えが出てから載せ替える。`GET /api/auth/me` もこの中にある。
+- **Cernere のログインでの利用** (`ACTIO_TUNNEL_AUTH=cernere` と公開モード): `concordia_routes.cpp` の 59 経路と WebSocket の `group.*`
+  (予定の 4 コマンド) は、トークンの利用者を通さない。本番に該当する利用者がいないので、対応は切り替えのあとに回すと決まった
+  (設計書 N2、12/22)。入れるときは、Node の閲覧範囲を SQL に足してから `Identity` に載せ替える。
+- `ACTIO_PM_NODE_PORT` で PM の 3 経路 (同期、状態、削除) を Node に中継しているあいだは、中継 (`pm_operations.cpp`) が直接の接続だけを
+  通す。中継しなければ、Cloudflare Access の持ち主も使える。
 - Cernere の実物とは繋いでいない。ログインと `/ws/project` の形は、Node のクライアントの送り方に合わせた代役で確かめた。

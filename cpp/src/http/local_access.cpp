@@ -88,6 +88,10 @@ bool allowsLocalOwner(const portus::RequestContext& request) { return ::augur::i
         && localBrowserRequest(request.headers);
 }, request); /* augur-inject:contract-end:19b0bf2d */ }
 
+bool isLocalOwnerRequest(const portus::RequestContext& request) {
+    return request.state.at(localAccessKey) == portus::Json(throughAccess) || allowsLocalOwner(request);
+}
+
 void requireLoopbackSettings(const std::function<std::string(const std::string&)>& setting) {
     if (!setting("TUNNEL_TOKEN").empty() || !setting("CLOUDFLARE_TUNNEL_TOKEN").empty())
         throw std::invalid_argument("Actio local mode must not run its own Cloudflare tunnel");

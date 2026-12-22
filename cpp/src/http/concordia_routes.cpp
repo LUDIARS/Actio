@@ -55,7 +55,7 @@ struct LocalRoutes {
     portus::Reply authorize(const portus::RequestContext& request,
                             std::string_view unauthenticated) const {
         if (!enabled) return error(unauthenticated, 401);
-        if (!allowsLocalOwner(request)) return error("local_access_required", 403);
+        if (!isLocalOwnerRequest(request)) return error("local_access_required", 403);
         return portus::Reply::no_content();
     }
 
@@ -82,10 +82,15 @@ struct LocalRoutes {
                        std::string_view unauthenticated) {
         const auto access = authorize(request, unauthenticated);
         if (access.status != 204) return access;
+        const auto profile = [&request] {
+            auto owner = localOwnerProfile();
+            if (request.state.at(localAccessKey) == portus::Json(throughAccess)) owner.set("access", throughAccess);
+            return privateJson(owner);
+        };
         // Profile reads stop needing a DB lease once the idempotent insert succeeds.
-        if (!operation && ownerProvisioned.load()) return privateJson(localOwnerProfile());
-        return run([operation](portus::DbConnection& connection, portus::DbDeadline deadline) {
-            return privateJson(operation ? operation(connection, deadline) : localOwnerProfile());
+        if (!operation && ownerProvisioned.load()) return profile();
+        return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
+            return operation ? privateJson(operation(connection, deadline)) : profile();
         });
     }
 

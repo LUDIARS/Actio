@@ -34,5 +34,14 @@
     "module": "areas/access/contracts/public_read_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-104",
+    "criterion": "C-104 isLocalOwnerRequest(request): 持ち主と認めるのは、この PC からの直接の要求か、Access の証明を持って境界を通った要求だけ",
+    "symbol": "isLocalOwnerRequest",
+    "file": "src/http/local_access.cpp",
+    "module": "areas/access/contracts/local_owner_request_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]
