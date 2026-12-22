@@ -4,6 +4,7 @@
 
 | 場所 | Node | C++ | 理由 |
 |---|---|---|---|
+| 期限の珍しい書き方 | `Date.parse` が読める `Dec 31, 2026`、`2026-12-31  18:00` (空白が続く) なども受ける | 400 `Invalid deadline` | 年月日と時刻を数字で書く形だけを読む (`js_date.hpp`)。読める形では Node と同じ時刻になる |
 | Cc・Memoria への送信のリダイレクト | `fetch` の既定で 3xx の転送先へ進む | 3xx は「届かない」として扱う | `portus::fetch` は転送に従わない。Cc と Memoria の経路は転送を返さない前提 (相手側のコードは未確認) |
 | 変更列の送信の並び | 要求ごとに独立して送る | 応答後の処理の 1 本のスレッドで順に送る。待ちが 256 件に達したら、警告を残して捨てる | `Services::defer` の作り。Cc が無応答だと 1 件 10 秒待つので、同じ列に並ぶほかの担当の処理も待つ |
 | `GET /api/teams/:teamId/members` の並び | 並びを決めていない (表の並び) | 利用者 ID の順 | 移行済みの動作。変えていない |
@@ -28,6 +29,7 @@
 
 - `cpp/src/db/task_write.cpp` は `Services` を持たないので、更新の確定後に `observeTaskUpdate` を呼び、`register_team` が登録した処理が変更列へ送る。通知のリンクの付け根 `FRONTEND_URL` も、同じ登録を通して `Services::setting` から読む。
 - 外部タスクの更新 (03) は `taskStatusLedgerEvent(before, after, "system")` を自分で作って `recordLedgerEvent` に渡す。委託 (06) の `sprint-decision` は 06 が JSON を作って渡す。
+- 期限の文字列は `cpp/src/db/js_date.hpp` が Node の `Date.parse` と同じ時刻に読む。日付だけなら UTC、オフセットの無い時刻はプロセスの TZ (`TZ`、無ければ PC の設定)。DB のセッションの TZ は使わない。タスクの期限は `taskDeadline` (秒まで、数値は Unix 秒)、外部タスク (03) は `jsDate` (ミリ秒まで、数値はミリ秒)。
 - スプリント移管と集計の権限 (持ち主か管理者、ループバックか管理者) は、01 の `localOwnerOrAdmin`・`loopbackOrAdmin` と同じ条件を `planning_routes.cpp` に直接書いた。#152 が入ったら関数に置き換える。
 - `team/cc-project-backfill-plan.ts` は移していない。使うのは 1 回だけ流す `scripts/cc-project-backfill.ts` で、バックエンドの経路や定期処理ではない。
 

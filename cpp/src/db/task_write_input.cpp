@@ -1,4 +1,6 @@
 #include "task_write_input.hpp"
+#include <regex>
+#include "js_date.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
 
@@ -100,6 +102,24 @@ void applySizing(Json& changes, const Json& input) {
 }
 }
 
+portus::Json taskDeadline(const Json& value) {
+    if (value.is_null()) return {};
+    constexpr double earliest = -62'135'596'800, latest = 253'402'300'799;  // Years 1 to 9999.
+    auto seconds = value.as_number();
+    if (value.is_string()) {
+        // Epoch seconds written as text would be read as a year, so they are refused.
+        static const std::regex numeric(R"(\s*[+-]?[0-9]+(\.[0-9]+)?\s*)");
+        const auto& text = value.as_string();
+        const auto parsed = text.size() > 128 || std::regex_match(text, numeric) ? std::nullopt : parseJsDate(text);
+        if (!parsed) throw WriteError("Invalid deadline");
+        seconds = std::floor(static_cast<double>(*parsed) / 1000);
+    } else if (!value.is_number()) {
+        throw WriteError("Invalid deadline");
+    }
+    if (!(seconds >= earliest && seconds <= latest) || std::trunc(seconds) != seconds) throw WriteError("Invalid deadline");
+    return jsIsoString(static_cast<std::int64_t>(seconds) * 1000);
+}
+
 portus::Json taskChanges(const Json& input, const Json& current) {
     const bool creating = current.is_null();
     Json changes = Json::object();
@@ -113,17 +133,13 @@ portus::Json taskChanges(const Json& input, const Json& current) {
     copyText(changes, input, "sprintId", true, "sprint_id");
     copyText(changes, input, "sourceRef", true, "source_ref");
     copyText(changes, input, "lane", false);
-    constexpr std::pair<const char*, const char*> fields[] = {{"description", "details"}, {"deadline", "due_at"}};
-    for (const auto& mapping : fields) {
-        const auto* key = mapping.first;
-        const auto* alias = mapping.second;
-        if (creating && input.at(key).is_null() && input.find(alias)) {
-            copyText(changes, Json::object({{key, input.at(alias)}}), key);
-        } else {
-            copyText(changes, input, key, true, alias);
-        }
-    }
-    if (creating && changes.at("deadline") == Json("")) changes.set("deadline", Json());
+    // When a task is created, null gives way to the alias. On an update null clears the field.
+    const auto aliased = [&](std::string_view key, std::string_view alias) {
+        return creating && input.at(key).is_null() && input.find(alias) ? input.find(alias) : field(input, key, alias);
+    };
+    if (const auto* description = aliased("description", "details"))
+        copyText(changes, Json::object({{"description", *description}}), "description");
+    if (const auto* due = aliased("deadline", "due_at")) changes.set("deadline", taskDeadline(*due));
     if (const auto* project = field(input, "projectId", "project_id"))
         changes.set("projectId", validString(*project) ? *project : Json());
     if (const auto* category = input.find("category")) {
