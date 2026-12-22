@@ -32,13 +32,16 @@
 
 ## 確かめたこと、確かめていないこと
 
-- parity: `chat` (経路)、`chat_discord` (署名と応答)、`chat_cycle` (定期処理の 1 回分。Discord・Slack は Concordia の中継の代役、Discutere も代役)。
+- parity: `chat` (経路)、`chat_discord` (署名と応答)、`chat_cycle` (定期処理の 1 回分。Discord・Slack は Concordia の中継の代役、Discutere も代役)、`chat_stop` (配送の途中で停止)。
 - 直接の Discord (`https://discord.com`) と LLM の審査 (`ACTIO_INTAKE_LLM_*`) は接続先を代役にできない、または独立モード専用なので parity に無い。
   Discord は `tests/` の代役だけで確かめた。LLM の審査は、応答の検査を Concordia の審査と共有しているほかは未確認。
 - 本物の Discord・Slack・Concordia・Discutere・LLM には、どれも接続していない。
 - Node 版と C++ を同じ DB で同時に動かし、投稿が重ならないことを手元で 1 度確かめた。suite には入っていない。
 
-## 土台への要望
+## 停止したとき
 
-- 定期処理に停止の合図が無い。Node は停止時に実行中の要求を打ち切るが、C++ は終わるまで待つ (Discutere の 1 要求で最長 100 秒)。
-  `Call` に取り消しの印があれば、`Remote::cancel` にそのまま渡せる。
+- 停止の合図 (`Services::stopping`) が立つと、応答を待っている要求を打ち切り、次の取り込み・審査・配送を始めない。Node の `runtime.ts` と同じ。
+  打ち切られた 1 件だけは Node と同じ扱いで残る (配送は「結果不明」、審査は「人間による内容確認が必要」)。残りは次の起動で続ける。
+- 元の投稿を読んでいる間に打ち切られたとき、Node はその依頼に「受付できません」の返信を積むが、C++ は積まず、次の起動で読み直す。
+  受け付けられる依頼を断ってしまうため、ここだけ変えた。
+- 経路の中の外部への要求は、停止の合図でなく呼び出し元の切断で打ち切る。停止のときは時間切れ (最長 35 秒) まで待つことがある (コードを読んだ判断。未確認)。

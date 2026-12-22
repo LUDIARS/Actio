@@ -114,6 +114,11 @@ void Records::releaseLease(std::string_view owner) {
     });
 }
 
+void Records::abandonLease(std::string_view owner) {
+    if (request_) request_->releaseDb();
+    Records(services_).releaseLease(owner);
+}
+
 void requireRevision(double actual, double expected) {
     if (actual != expected) throw ChatError("内容が更新されています。再読み込みして確認してください");
 }

@@ -42,6 +42,8 @@ struct Tables {
 struct FakePool final : portus::DbPool {
     Tables tables;
     bool broken = false;
+    // The statement during which the server drops the connection. Only a new connection works afterwards.
+    std::string dropDuring;
     int open = 0;
 
     class Connection final : public portus::DbConnection {
@@ -55,10 +57,15 @@ struct FakePool final : portus::DbPool {
     private:
         FakePool& pool_;
         Tables saved_;
+        bool dropped_ = false;
 
         void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
-            if (pool_.broken) throw portus::DbDisconnected("fixture");
             const auto sql = query.sql;
+            if (!pool_.dropDuring.empty() && sql.contains(pool_.dropDuring)) {
+                pool_.dropDuring.clear();
+                dropped_ = true;
+            }
+            if (pool_.broken || dropped_) throw portus::DbDisconnected("fixture");
             auto& tables = pool_.tables;
             const auto text = [&](std::size_t i) { return std::string(query.params.at(i).value_or("")); };
             if (sql.contains("pg_advisory_xact_lock")) return result.append({""});

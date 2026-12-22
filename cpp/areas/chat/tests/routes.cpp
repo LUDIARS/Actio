@@ -102,6 +102,9 @@ void checkDestination() {
         require(pool.tables.lease.empty(), "lease kept after a refusal");
         pool.tables.records.erase({"team", kind, "pending"});
     }
+    pool.dropDuring = "WHERE kind='connection'";
+    site.expect("PUT", base + "destination", move, 503, "");
+    require(pool.tables.lease.empty(), "lease kept after the database connection was lost");
     pool.put("team", "message", "old", Json::object({{"content", "retained"}}));
     site.expect("PUT", base + "destination", move, 200, "200002");
     require(pool.all("team", "connection-history").size() == 1 && !pool.record("team", "message", "old").is_null(), "history lost");

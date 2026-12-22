@@ -56,7 +56,8 @@ RuntimeHooks runtimeHooks(Services& services) {
 
 void runChatTick(Services& services, std::string_view owner, const RuntimeHooks& hooks) {
     Records records(services);
-    const OwnsLease ownsLease = [&] { return records.lease(owner, hooks.now(), lease_ms); };
+    // The stop comes first: once it is set every request is cut off, and claiming more work would leave it undecided.
+    const OwnsLease ownsLease = [&] { return !services.stopping() && records.lease(owner, hooks.now(), lease_ms); };
     try {
         if (ownsLease()) {
             for (const auto& connection : records.connections()) {
@@ -65,7 +66,7 @@ void runChatTick(Services& services, std::string_view owner, const RuntimeHooks&
             }
         }
     } catch (const std::exception&) {
-        warn("チャット処理の保存領域を確認してください");
+        if (!services.stopping()) warn("チャット処理の保存領域を確認してください");
     }
     try {
         records.releaseLease(owner);

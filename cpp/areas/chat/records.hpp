@@ -71,6 +71,8 @@ public:
     // A lost lease stops a worker before its next external operation.
     bool lease(std::string_view owner, std::int64_t now, std::int64_t duration);
     void releaseLease(std::string_view owner);
+    // For a failed request: on a new connection with its own deadline, because either may be what failed.
+    void abandonLease(std::string_view owner);
 
     Services& services() const { return services_; }
 

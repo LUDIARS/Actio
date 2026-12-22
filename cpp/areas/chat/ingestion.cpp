@@ -40,6 +40,8 @@ bool ingestChannel(Records& records, const Json& connection, Transport& transpor
             try {
                 refreshSource(intakes, connection, transport, request, now);
             } catch (const std::exception&) {
+                // Cut off by the stop, not refused: the next start reads this page again.
+                if (records.services().stopping()) throw;
                 // Neither the source nor a provider error may be shown in the destination channel.
                 Outbox(records).enqueue(team, "intake-rejected:" + textAt(message, "id"), messageOperation(channel,
                     textAt(message, "url") + "\n受付できません。同じ受付チャンネルの閲覧可能な投稿を、返信または正しいメッセージリンクで指定してください。"), now);

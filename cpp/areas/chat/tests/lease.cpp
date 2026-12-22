@@ -1,5 +1,6 @@
 // The runtime lease: Node and this process share one row, and only its holder works.
 #include "fixture.hpp"
+#include "outbox.hpp"
 #include "runtime.hpp"
 
 namespace {
@@ -88,6 +89,67 @@ void checkFailures() {
     runChatTick(*fixture.services, "cpp", hooksFor(calls));
 }
 
+// Once the process is ending, every request is cut off.
+struct StoppingProvider final : Transport, IntakeReviewer {
+    actio::Services& services;
+    int& calls;
+    std::vector<Json> page;
+    StoppingProvider(actio::Services& services, int& calls) : services(services), calls(calls) {}
+    [[noreturn]] void cutOff() { ++calls; services.stop(); throw std::runtime_error("This operation was aborted"); }
+    void validate(const Json&) override {}
+    std::vector<std::string> threads(const Json&, const std::string&) override { return {}; }
+    MessagePage messages(const Json&, const std::string&, const Json&) override { return {page, Json("c"), true}; }
+    Json sourceMessage(const Json&, const std::string&, const std::string&) override { cutOff(); }
+    std::vector<std::string> deleted(const Json&, const std::string&, const std::vector<std::string>&) override { return {}; }
+    std::string deliver(const Json&, const Json&) override { cutOff(); }
+    Json review(const std::string&, const std::vector<std::string>&) override { cutOff(); }
+};
+
+std::map<std::string, int> states(const test::Fixture& fixture, const char* kind) {
+    std::map<std::string, int> count;
+    for (const auto& row : fixture.pool->all("team", kind)) ++count[textAt(row, "state")];
+    return count;
+}
+
+// Only the request that was under way may end undecided; the rest waits for the next start.
+void checkStopping() {
+    const auto runUntilStopped = [](test::Fixture& fixture, std::vector<Json> page = {}) {
+        fixture.settings["FRONTEND_URL"] = "https://actio.example";
+        fixture.pool->put("team", "connection", "discord", test::connection({{"dailyAt", "23:59"}}));
+        int calls = 0;
+        auto hooks = hooksFor(calls);
+        auto& services = *fixture.services;
+        hooks.providers = [&](const actio::Services&, const Json&) {
+            auto transport = std::make_unique<StoppingProvider>(services, calls);
+            transport->page = page;
+            return Providers{std::move(transport), std::make_unique<StoppingProvider>(services, calls)};
+        };
+        runChatTick(*fixture.services, "cpp", hooks);
+        require(calls == 1 && fixture.services->stopping(), "went on after the stop");
+        require(fixture.pool->tables.lease.empty() && fixture.pool->open == 0, "lease kept after the stop");
+    };
+    test::Fixture delivery;
+    Records records(*delivery.services);
+    for (const char* key : {"a", "b", "c"}) Outbox(records).enqueue("team", key, messageOperation("200000", key), now);
+    runUntilStopped(delivery);
+    require(states(delivery, "outbox") == std::map<std::string, int>{{"queued", 2}, {"unknown", 1}},
+        "waiting posts were given up at the stop");
+
+    test::Fixture review;
+    for (const char* id : {"a", "b", "c"}) review.pool->put("team", "intake", id, Json::object({{"id", id}, {"teamId", "team"},
+        {"state", "checking"}, {"threadId", "7"}, {"revision", 1}, {"content", "本文"}}), "checking");
+    runUntilStopped(review);
+    require(states(review, "intake")["checking"] == 2, "waiting reviews were given up at the stop");
+
+    // A request whose source was being read is read again, not refused.
+    test::Fixture import;
+    runUntilStopped(import, {Json::object({{"id", "8"}, {"channelId", "200000"}, {"content", "++バックログ"}, {"deleted", false},
+        {"occurredAt", "2026-12-01T00:00:08.000Z"}, {"url", "https://discord.com/channels/100000/200000/8"},
+        {"intakeRequest", Json::object({{"target", Json::object({{"channelId", "200000"}, {"messageId", "7"}})}})}})});
+    require(import.pool->all("team", "outbox").empty() && import.pool->record("team", "cursor", "200000").is_null(),
+        "a request was refused at the stop");
+}
+
 // Until the sprint area's phases are linked, an open sprint is neither published nor reported as missing.
 void checkUnlinkedPhases() {
     test::Fixture fixture;
@@ -107,6 +169,7 @@ int main() {
         checkLease();
         checkTick();
         checkFailures();
+        checkStopping();
         checkUnlinkedPhases();
     });
 }

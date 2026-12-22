@@ -94,7 +94,7 @@ Json SetupStore::changeDestination(const Json& value, double revision, std::stri
         records_.releaseLease(owner);
         return saved;
     } catch (...) {
-        records_.releaseLease(owner);
+        records_.abandonLease(owner);
         throw;
     }
 }
