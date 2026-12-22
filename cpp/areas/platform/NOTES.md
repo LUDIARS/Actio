@@ -7,7 +7,7 @@
 | 項目 | Node | C++ | 理由 |
 |---|---|---|---|
 | 来た `X-Request-Id` | 応答にそのまま返す | 応答には Portus が作った UUID が付く | Portus が `x-request-id` を自分の値で書き、ほかの値を捨てる (`server.cpp` の `serialize`)。ハンドラには `request.state` の `requestId` で渡している。Portus に引き継ぎの口が要る。**未決** |
-| ローカルモードの境界の 403 | ヘッダーも access log も付かない | どちらも付く | 境界 (`Identity::resolve`) がハンドラの直前で動くため (設計書 9 章)。status と本文は同じ |
+| ローカルモードの境界の 403 | access log に残らない | 残る | 境界 (order 250) が access log の内側にあるため (設計書 9 章)。status、本文、ヘッダーは同じ |
 | 1 MiB を超える本文 | 上限なし | 413 `{"error":"Request body is too large"}` | Portus の既定の上限。文は移行済み経路の `parseWriteBody` と同じ |
 | `Transfer-Encoding: chunked` | 受ける | 411 | Portus が受けない |
 | 標準でないメソッドの未登録経路 | 境界の 403 が先 | 404 | 経路表の外の応答には接続元が渡らない。GET・POST・PUT・PATCH・DELETE・OPTIONS・HEAD は境界が先 |
@@ -25,18 +25,16 @@ Node の動作のうち、写したもの。
 
 存在しない経路は `/{rest:*}` の経路が受ける。境界、CORS、ログを Hono と同じ順で通すため。`routes.mjs` には「C++ だけにある」と出る。
 ルーター全体に `use("*")` を掛けている所 (`/api/tasks/*` の 401 など) は、存在しない経路でも 404 より先に拒否する。
-その担当が `/api/tasks/{rest:*}` のような経路を足して合わせる。
+`/api/tasks` は `areas/team`、`/api/pm` は `areas/pm` が `{rest:*}` の経路を足して合わせている。
 
 ## 設定と secret (`settings_source.cpp`)
 
 `Services::setting` が読む順: Excubitor の接続先 (`ACTIO_PORT`・`ACTIO_URL`・`ACTIO_FRONTEND_URL` が決める 3 キー) > 注入された環境変数 >
 `EXCUBITOR_SERVICE_CONFIG_JSON` > 暗号化 config > secret-agent から受け取った secret。未設定は空文字。
 
-- **環境変数からしか読めない値:** `main.cpp` が area の登録より前に読む `ACTIO_LOCAL_MODE`・`ACTIO_PORT`・`ACTIO_PM_NODE_PORT`・
-  `ACTIO_ISSUE_CUSTOM_FIELDS`・`EXCUBITOR_SERVICE_VERSION` と、`readLocalMode` が確かめる `ACTIO_PUBLIC_URL`・`FRONTEND_URL`。
-  保存した側の `ACTIO_LOCAL_MODE` が実際のモードと食い違うときは起動を止める。土台で `setting` から読む形に変えたい。**未決**
-- **登録の順番:** area は名前順に登録される。`platform` より前の area (`access`・`chat`・`collab`) が登録中に `setting` を読むと、
-  環境変数しか見えない。値は要求を受けてから読む。
+- `main.cpp` が最初に `installSettings` を呼ぶので、モード、ポート、DB もこの順で読む。`EXCUBITOR_SERVICE_VERSION` だけは環境変数から直接読む。
+- **登録の順番:** `main` を通らない道具とテストでは、`platform` の登録で同じ層が入る。`platform` より前の area (`access`・`chat`・`collab`)
+  が登録中に `setting` を読むと、環境変数しか見えない。値は要求を受けてから読む。
 - **SSM は移していない。** `SECRETS_PROVIDER=ssm`、または未指定で `SSM_PATH_PREFIX` があるときは起動エラーにする。catalog は `env`。**未決**
 - **開発機での CTest:** `actio_areas_boundary` と `actio_route_list` は本物の環境変数で登録する。既定の場所に暗号化 config があり、
   `ACTIO_CONFIG_KEY` が無い PC では起動エラーと同じ理由で失敗する。Windows で流すときは `LOCALAPPDATA` を空の場所に向ける。

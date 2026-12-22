@@ -46,6 +46,8 @@ export default {
   steps: [
     { path: "/api/auth/me" },
     { path: "/api/teams" },
+    ...["GET", "POST"].map(method => ({ name: `存在しない経路 ${method}`, method, path: "/api/tasks/a/b/c", ...(method === "POST" && { body: {} }) })),
+    { name: "存在しない経路 利用者", path: "/api/tasks/a/b/c", headers: bearer(user) },
     { name: "一覧 匿名", path: list },
     { name: "一覧 利用者", path: list, headers: bearer(user) },
     { name: "一覧 Cookie", path: list, headers: { cookie: `a=b; actio_token=${user}` } },
