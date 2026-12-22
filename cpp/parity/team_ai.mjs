@@ -3,6 +3,8 @@ const at = "2026-12-01T00:00:00Z";
 const members = "/api/teams/team/members";
 const ai = "/api/teams/team/ai-members";
 const templates = "/v1/delegation/templates/";
+// Cc を確かめられないときは、どちらも 502 で断る。
+const unverified = "template を確かめられないときの決まった 502";
 const answers = {
   dots: { json: { template: { call_name: "dots", title: "Dots" } } },
   "3f0c8a8e-0000-4000-8000-000000000001": { json: { template: { call_name: "studio/kaya@v1.2_x", title: 3 } } },
@@ -34,10 +36,10 @@ export default {
     { name: "UUID で引く", method: "PUT", path: `${ai}/3f0c8a8e-0000-4000-8000-000000000001` },
     { name: "区切りを含む名前", method: "PUT", path: `${ai}/studio%2Fkaya` },
     { name: "Cc に無い", method: "PUT", path: `${ai}/gone` },
-    { name: "Cc の 500", method: "PUT", path: `${ai}/broken` },
-    { name: "使えない call_name", method: "PUT", path: `${ai}/odd` },
-    { name: "JSON でない", method: "PUT", path: `${ai}/text` },
-    { name: "本文が null", method: "PUT", path: `${ai}/empty` },
+    { name: "Cc の 500", method: "PUT", path: `${ai}/broken`, fails: unverified },
+    { name: "使えない call_name", method: "PUT", path: `${ai}/odd`, fails: unverified },
+    { name: "JSON でない", method: "PUT", path: `${ai}/text`, fails: unverified },
+    { name: "本文が null", method: "PUT", path: `${ai}/empty`, fails: unverified },
     { name: "名前の形", method: "PUT", path: `${ai}/a%20b` },
     { name: "長い名前", method: "PUT", path: `${ai}/${"a".repeat(121)}` },
     { name: "無いチーム", method: "PUT", path: "/api/teams/missing/ai-members/dots" },

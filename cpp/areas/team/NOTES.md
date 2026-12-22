@@ -18,9 +18,3 @@
 
 - `cpp/src/db/task_write.cpp` は `Services` を持たないので、更新の確定後に `observeTaskUpdate` を呼び、`register_team` が登録した処理が変更列へ送る。通知のリンクの付け根 `FRONTEND_URL` も、同じ登録を通して `Services::setting` から読む。
 - 外部タスクの更新 (03) は `taskStatusLedgerEvent(before, after, "system")` を自分で作って `recordLedgerEvent` に渡す。委託 (06) の `sprint-decision` は 06 が JSON を作って渡す。
-
-## 照合の道具に頼んでいること
-
-Node 版の写しは定期処理を止められず、`CONCORDIA_URL` の代役に同期やほかの担当の要求も届く。
-`cpp/parity/team_*.mjs` の `calls` は、比べる要求だけを選ぶ関数。`scripts/cpp-parity/run.mjs` がこの項目に
-対応するまで、これらの suite は「外部への要求」で差 1 になる。
