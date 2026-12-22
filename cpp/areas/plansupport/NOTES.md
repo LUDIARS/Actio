@@ -25,7 +25,7 @@
 
 ## 未決・未確認
 
-- `GET .../implementation/service` は未登録 (404)。`actio/access/guards.hpp` (PR #152) が入ってから足す。
+- `GET .../implementation/service` は API キーで入るので、経路は `Guard::open()` にして処理の先頭で確かめる。`canConfirm` は常に false。
 - 画像の応答ヘッダーは単体テストで確かめた。全体の middleware (担当 02) との重ね方は、入ったあとに照合する。
 - トークンの利用者による確認 (`confirm`) は、偽の `Identity` の単体テストだけ。parity は担当 01 の `Identity` が入ってから。
 - Pf は代役だけで照合した。実物の応答、Windows/MSVC でのビルドは未確認。

@@ -82,6 +82,35 @@ void checkConfirmation() {
 }
 }
 
+namespace {
+void checkService() {
+    fakes::Harness app([](actio::Area& area) { registerImplementationRoutes(area); });
+    std::string role = "leader";
+    app.pool->rules = {
+        {"FROM api_clients", [](const fakes::Statement&) { return Rows{{Json::object({{"id", "row"}, {"userId", "owner"}, {"active", true},
+            {"hash", "$2a$04$ABCDEFGHIJKLMNOPQRSTUupwqZNG6h9sGc/Q62Hm1aHwhEsPNU4nC"}, {"scopes", Json::array({"tasks"})}}).dump()}}; }, {}},
+        {"FROM team_members", [&](const fakes::Statement&) { return Rows{{role}}; }, {}}};
+    app.setting = [](const std::string& key) { return key == "PRAEFORMA_URL" ? "http://pf" : ""; };
+    app.answer = [](const std::string&, const portus::FetchRequest&) {
+        return fakes::json(Json::parse(R"({"projectId":"P","teamId":"team","subjects":[]})"));
+    };
+    std::string secret;
+    for (int n = 0; n < 16; ++n) secret += "9f3c"; // a fixed test vector, not a credential
+    const std::string path = "/api/teams/team/planning/praeforma/projects/P/implementation/service";
+    const auto ask = [&](const std::string& given) {
+        return app.send("GET", path, "", {{"X-API-Client-ID", "c"}, {"X-API-Client-Secret", given}, {"X-Decided-By", "person"}});
+    };
+    app.identity->principal = {"person", "Person", "", "admin", actio::Access::Token};
+    require(app.send("GET", path).status == 401 && ask("x").status == 401 && app.sent.empty(), "a session replaced the API key");
+    const auto shown = ask(secret);
+    require(shown.status == 200 && Json::parse(shown.body).at("canConfirm") == Json(false), "a service may confirm");
+    role = "ai";
+    app.sent.clear();
+    require(ask(secret).status == 403 && app.sent.empty(), "an AI member decided for the service");
+}
+}
+
 int main() {
-    return fakes::run("state", checkState) | fakes::run("executor", checkExecutor) | fakes::run("confirmation", checkConfirmation);
+    return fakes::run("state", checkState) | fakes::run("executor", checkExecutor) | fakes::run("confirmation", checkConfirmation)
+        | fakes::run("service", checkService);
 }

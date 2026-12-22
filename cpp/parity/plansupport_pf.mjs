@@ -81,6 +81,13 @@ const noted = { ...backlog, note: " 直す " };
 // 代役が 503、契約外、別の所属を返す。Node も経路ごとの文で 502 を返すことを確かめた。
 const fails = "Pf の異常を 502 にする経路";
 
+// The secret is a fixed test vector (bcryptjs, cost 4), not a credential.
+const secret = "9f3c".repeat(16);
+const hash = "$2a$04$ABCDEFGHIJKLMNOPQRSTUupwqZNG6h9sGc/Q62Hm1aHwhEsPNU4nC";
+const client = (id, scopes, active = true) => `('${id}', 'actio-local', '${id}', 'c-${id}', '${hash}', '${JSON.stringify(scopes)}', ${active}, '${at}', '${at}')`;
+const service = (name, id, decider, more) => ({ name: `API キーの実装確認: ${name}`, path: `${root}/P/implementation/service`,
+  headers: { "x-api-client-id": `c-${id}`, "x-api-client-secret": secret, ...(decider && { "x-decided-by": decider }) }, ...more });
+
 export default {
   env: { PRAEFORMA_TOKEN: "pf-token" },
   mocks: { PRAEFORMA_URL: praeforma },
@@ -88,6 +95,8 @@ export default {
     INSERT INTO users(id, created_at, updated_at) VALUES ('actio-local', '${at}', '${at}') ON CONFLICT DO NOTHING;
     INSERT INTO team_refs(id, slug, name, cc_settings, settings, synced_at) VALUES ('team', 'team', 'Team', '{}', '{}', '${at}'), ('other', 'other', 'Other', '{}', '{}', '${at}');
     INSERT INTO team_members(team_id, user_id, role) VALUES ('team', 'mem', 'member'), ('team', 'ai:coder', 'ai'), ('other', 'far', 'member');
+    INSERT INTO api_clients(id, user_id, name, client_id, client_secret_hash, scopes, is_active, created_at, updated_at) VALUES
+      ${[client("tasks", ["tasks"]), client("calendar", ["calendar"]), client("off", ["tasks"], false)].join(", ")};
     INSERT INTO sprints(id, team_id, name, starts_on, ends_on, status, created_by, cadence_days, original_ends_on, buffer_ends_on, revision)
       VALUES ('sp', 'team', 'S', '2026-12-01', '2026-12-14', 'active', 'actio-local', 14, '2026-12-14', '2026-12-16', 2);
     INSERT INTO tasks(id, owner_id, assignee_id, title, team_id, lane, status, source, source_ref, created_at, updated_at, slack_days, completion_score,
@@ -169,6 +178,17 @@ export default {
     { name: "ID の違う manifest", fails, path: `${root}/wrong/implementation` },
     { name: "ほかのチームの manifest", path: `${root}/foreign/implementation` },
     { name: "Pf が 503 の実装確認", fails, path: `${root}/down/implementation` },
+    { name: "API キーの無い実装確認", path: `${root}/P/implementation/service` },
+    service("知らないキー", "none", "mem"),
+    service("止めたキー", "off", "mem"),
+    service("違うシークレット", "tasks", "mem", { headers: { "x-api-client-id": "c-tasks", "x-api-client-secret": "x" } }),
+    service("足りない scope", "calendar"),
+    service("決めた人が無い", "tasks"),
+    service("ほかのチームの人", "tasks", "far"),
+    service("AI メンバー", "tasks", "ai:coder"),
+    service("メンバー", "tasks", "mem"),
+    service("Pf が 503", "tasks", "mem", { fails, path: `${root}/down/implementation/service` }),
+    service("ほかのチームの manifest", "tasks", "mem", { path: `${root}/foreign/implementation/service` }),
     act("壊れた JSON", "spec/none", "{"),
     act("知らない操作", "spec/none", { action: "x" }),
     act("足りない", "spec/none", { action: "backlog", more: 1 }),

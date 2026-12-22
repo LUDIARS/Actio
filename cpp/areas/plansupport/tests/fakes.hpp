@@ -99,7 +99,8 @@ struct Harness {
         router = std::make_unique<portus::Router>(actio::assembleApp("test", services, {}, {{"plansupport", add}}).options.routes);
     }
 
-    portus::Reply send(const std::string& method, const std::string& path, const std::string& body = "") {
+    portus::Reply send(const std::string& method, const std::string& path, const std::string& body = "",
+                       std::initializer_list<std::pair<const char*, std::string>> headers = {}) {
         const auto match = router->match(method, path);
         require(match.has_value(), "route missing: " + method + ' ' + path);
         portus::RequestContext request;
@@ -110,6 +111,7 @@ struct Harness {
         request.body = body;
         request.remote_addr = "127.0.0.1";
         request.headers.add("Host", "127.0.0.1:17880");
+        for (const auto& [name, value] : headers) request.headers.add(name, value);
         return match->def->handler(request);
     }
 };
