@@ -37,7 +37,7 @@ JobRunner::~JobRunner() {
 }
 
 void JobRunner::submit(const std::shared_ptr<Entry>& entry) {
-    if (entry->busy.exchange(true)) return;
+    if (services_->stopping() || entry->busy.exchange(true)) return;
     const bool accepted = entry->worker.submit([services = services_, entry = entry.get()] {
         try {
             // Jobs act for the system, so they carry no principal and take their own locks.

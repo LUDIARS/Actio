@@ -147,6 +147,16 @@ void checkServices() {
     auto connection = pool->acquire(deadline);
     actio::lockPlanScopes(*connection, deadline, {"b", "a", "b"}, actio::TaskLock::Exclusive);
     require(pool->locks == std::vector<std::string>{"actio-planning:a", "actio-planning:b", "tasks"}, "lock order differs");
+
+    // A flag set before the call ends it without connecting, so nothing leaves this test.
+    services->stop();
+    bool cancelled = false;
+    try {
+        services->fetch("http://127.0.0.1:9/", {});
+    } catch (const portus::FetchCancelled&) {
+        cancelled = true;
+    }
+    require(cancelled, "outbound request ignored the stop");
 }
 
 void checkCollisions() {
