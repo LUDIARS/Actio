@@ -11,10 +11,11 @@ bool delegatedToNode(const Services& services);
 
 class Operations {
 public:
-    // Run the sync in this process. Throws WriteError 409 while another one of the same project runs.
-    portus::Json synchronize(Services& services, const Project& project);
-    // Delete the project and everything below it. Throws WriteError 409 while it is being synchronized.
-    void remove(Services& services, const Project& project);
+    // Run the sync in this process. Throws WriteError 409 while the project is being synchronized or deleted, and
+    // 404 when it is gone.
+    portus::Json synchronize(Services& services, const std::string& id);
+    // Delete the project and everything below it. Throws like synchronize.
+    void remove(Services& services, const std::string& id);
     bool running(std::string_view project) const { return lock_.running(project); }
 
 private:

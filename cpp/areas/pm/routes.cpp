@@ -1,12 +1,13 @@
 #include "routes.hpp"
 #include <algorithm>
 #include <cstdio>
-#include "actio/local_owner.hpp"
 #include "analytics.hpp"
 #include "evidence.hpp"
 #include "merge.hpp"
+#include "pm_project_write.hpp"
 #include "pm_resource_read.hpp"
 #include "task_input.hpp"
+#include "write_body.hpp"
 
 namespace actio::pm {
 namespace {
@@ -81,19 +82,21 @@ void takeOverOperations(Area& area, const std::shared_ptr<Operations>& operation
     });
 }
 
-// The migrated POST /api/pm/projects does not write the activity log Node writes.
-void logCreatedProjects(Area& area) {
-    area.configure([services = area.sharedServices()](portus::HttpServerOptions& options) {
-        auto& route = migratedRoute(options, "POST", "/api/pm/projects");
-        route.handler = [services, create = std::move(route.handler)](portus::RequestContext& request) {
-            auto reply = create(request);
-            if (reply.status == 201) {
-                const auto project = Json::parse(reply.body);
-                services->activity->write(local_owner_id, "", "PMプロジェクト作成",
-                    "「" + project.at("name").as_string() + "」(" + project.at("source").as_string() + ")");
-            }
-            return reply;
-        };
+// Replaces the migrated route, which stores a fixed owner and leaves out Node's activity log.
+void takeOverCreate(Area& area) {
+    Area local(area.sharedServices());
+    local.route("POST", "/api/pm/projects", Guard::user(), [](HttpCall& call) {
+        // The migrated PM routes admit only the owner at this PC, so nobody else could read the project back (N2).
+        if (call.principal.access != Access::Loopback)
+            throw call.services.localMode ? HttpReject(403, "local_access_required") : HttpReject(401, "Authentication required");
+        const auto project = createPmProject(call.db(), call.deadline, parseWriteBody(call.request.body), call.principal.id,
+                                             call.services.setting("ACTIO_CONFIG_KEY"));
+        call.services.activity->write(call.principal.id, "", "PMプロジェクト作成",
+            "「" + project.at("name").as_string() + "」(" + project.at("source").as_string() + ")");
+        return privateJson(project, 201);
+    });
+    area.configure([own = local.routes.front()](portus::HttpServerOptions& options) {
+        migratedRoute(options, own.method, own.path).handler = own.handler;
     });
 }
 }
@@ -132,6 +135,6 @@ void addRoutes(Area& area, const std::shared_ptr<Operations>& operations) {
     for (const char* method : {"GET", "POST", "PUT", "PATCH", "DELETE"})
         area.route(method, "/api/pm/{rest:*}", Guard::user(), [](HttpCall&) { return portus::text("404 Not Found", 404); });
     takeOverOperations(area, operations);
-    logCreatedProjects(area);
+    takeOverCreate(area);
 }
 }
