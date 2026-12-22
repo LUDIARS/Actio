@@ -1,7 +1,8 @@
 // The rest of /api/external: key management for signed-in users, the reference, and the reminders and tasks scopes.
 // Calendar and schedules are in cpp/src/http/external_routes.cpp.
 #include "external_area.hpp"
-#include "api_client_auth.hpp"
+#include "actio/access/guards.hpp"
+#include "actio/team/ledger.hpp"
 #include "api_clients.hpp"
 #include "external_docs.hpp"
 #include "external_tasks.hpp"
@@ -11,20 +12,10 @@
 
 namespace actio::collab {
 namespace {
+using access::requireApiClient;
 using portus::Json;
 
 constexpr const char* secret_warning = "clientSecret は今回のレスポンスでのみ表示されます。安全に保管してください。";
-
-// The key's owner. The one place to change when actio/access/guards.hpp brings requireApiClient.
-std::string requireApiUser(HttpCall& call, std::string_view scope) {
-    const auto credentials = readApiCredentials(call.request.headers);
-    if (!credentials) throw HttpReject(401, missingCredentialsBody());
-    try {
-        return authenticateApiClient(call.db(), call.deadline, *credentials, scope);
-    } catch (const ApiAuthError& refused) {
-        throw HttpReject(refused.status, refused.body);
-    }
-}
 
 void record(HttpCall& call, std::string_view action, const std::string& detail) {
     call.services.activity->write(call.principal.id, unknown_name, action, detail);
@@ -55,19 +46,18 @@ portus::Reply deleteClient(HttpCall& call) {
 }
 
 portus::Reply savePreferences(HttpCall& call) {
-    const auto user = requireApiUser(call, "reminders");
+    const auto user = requireApiClient(call, "reminders").userId;
     if (!truthy(call.body().at("channel"))) throw WriteError("channel is required");
     const auto saved = inTransaction(call, [&](Session db) { return savePreference(db, user, call.body()); });
     return privateJson(Json::object({{"preference", saved.row}}), saved.created ? 201 : 200);
 }
 
 portus::Reply updateTask(HttpCall& call) {
-    requireApiUser(call, "tasks");
+    requireApiClient(call, "tasks");
     const auto change = inTransaction(call, [&](Session db) {
         return updateProjectTask(db, call.param("id"), [&]() -> const Json& { return call.body(); });
     });
-    // Node also sends a status change to Concordia here (recordCcLedgerEvent with origin "system"). That call
-    // follows once area 05 provides actio/team/ledger.hpp; change.before is kept for it.
+    team::recordLedgerEvent(call.services, team::taskStatusLedgerEvent(change.before, change.after, "system"));
     return privateJson(Json::object({{"task", change.after}}));
 }
 
@@ -75,7 +65,7 @@ portus::Reply updateTask(HttpCall& call) {
 void addRead(Area& area, const std::string& path, std::string scope, std::string key,
              std::function<Json(Session, std::string_view)> read) {
     area.route("GET", path, Guard::open(), [=](HttpCall& call) {
-        const auto user = requireApiUser(call, scope);
+        const auto user = requireApiClient(call, scope).userId;
         return privateJson(Json::object({{key, read(session(call), user)}}));
     });
 }
@@ -104,17 +94,17 @@ void addExternalRoutes(Area& area) {
 
     const std::string tasks = "/api/external/tasks";
     area.route("GET", tasks, Guard::open(), [](HttpCall& call) {
-        requireApiUser(call, "tasks");
+        requireApiClient(call, "tasks");
         const auto& project = call.request.query.at("project");
         if (!validString(project) || project.as_string().empty()) throw WriteError("project is required");
         return privateJson(Json::object({{"tasks", listProjectTasks(session(call), project.as_string())}}));
     });
     area.route("GET", tasks + "/{id}", Guard::open(), [](HttpCall& call) {
-        requireApiUser(call, "tasks");
+        requireApiClient(call, "tasks");
         return privateJson(Json::object({{"task", readProjectTask(session(call), call.param("id"))}}));
     });
     area.route("POST", tasks, Guard::open(), [](HttpCall& call) {
-        requireApiUser(call, "tasks");
+        requireApiClient(call, "tasks");
         return privateJson(Json::object({{"task", createProjectTask(session(call), call.body())}}), 201);
     });
     area.route("PUT", tasks + "/{id}", Guard::open(), updateTask);

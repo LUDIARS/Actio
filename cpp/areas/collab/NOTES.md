@@ -46,15 +46,6 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 
 - WebSocket の `group.invite`・`group.update_member_role`・`group.update_modules`、通知管理、
   `POST /api/external/reminders/notifications/:id/read`。
-- `PUT /api/external/tasks/:id` の状態変化を Cc の変更列へ送る処理。05 の `actio/team/ledger.hpp` を待つ
-  (`external_area.cpp` `updateTask` に印がある)。それまで C++ は送らない。
-- API キーの確認は既存の `authenticateApiClient` を呼ぶ。01 の `requireApiClient` が入ったら
-  `external_area.cpp` の `requireApiUser` だけを差し替える。
-
-## 照合の DB
-
-`run.mjs` の `drizzle-kit push` は、名前の変更かを尋ねる対話で止まり、23 表を作らないまま終了コード 0 を返す。通知系の 4 表は
-`cpp/parity/collab_tables.sql` (`drizzle-kit export` の出力) を seed で作る。土台が直れば `IF NOT EXISTS` なので害はない。
 
 ## WebSocket のグループ予定
 

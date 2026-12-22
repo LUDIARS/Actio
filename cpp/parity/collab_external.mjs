@@ -1,5 +1,4 @@
 // 外部 API の残り: クライアント管理 (ログイン)、文書、リマインダー・外部タスク (API キー)。
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -17,8 +16,11 @@ const tasks = "/api/external/tasks";
 const R = key("scl_reminders");
 const T = key("scl_tasks");
 export default {
+  // 外部クライアントによる状態の変化は Cc の変更列に残る。ほかの定期処理が Cc へ送る分は比べない。
+  mocks: { CONCORDIA_URL: () => ({ status: 200, json: {} }) },
+  calls: call => call.path === "/v1/management/events" ? { ...call, body: { ...call.body, event_key: call.body.event_key.replace(/\d+$/, "<時刻>") } } : null,
+  settleMs: 500,
   seed: `
-    ${readFileSync(new URL("./collab_tables.sql", import.meta.url), "utf8")}
     INSERT INTO users(id, created_at, updated_at) VALUES ('actio-local', '${at}', '${at}'), ('other', '${at}', '${at}') ON CONFLICT DO NOTHING;
     INSERT INTO api_clients(id, user_id, client_id, client_secret_hash, name, scopes, is_active, created_at, updated_at) VALUES
       ('c1', 'actio-local', 'scl_reminders', '${hash}', 'R', '["reminders"]', true, '${at}', '${at}'),
