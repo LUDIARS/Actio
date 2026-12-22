@@ -43,5 +43,23 @@
     "module": "areas/collab/contracts/update_project_task_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-145",
+    "criterion": "C-145 applyCodeBlock(body, language, platform): 本文を変えずに、LINE は ---、ほかは ``` で囲む",
+    "symbol": "applyCodeBlock",
+    "file": "areas/collab/templates.cpp",
+    "module": "areas/collab/contracts/apply_code_block_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-146",
+    "criterion": "C-146 createWebhook(db, user, input): webhook を作り、32 バイトの乱数の secret を hex で 1 度だけ返す",
+    "symbol": "createWebhook",
+    "file": "areas/collab/webhooks.cpp",
+    "module": "areas/collab/contracts/create_webhook_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]

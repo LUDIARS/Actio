@@ -89,6 +89,8 @@ void checkTasks() {
         if (query.sql.contains("client_secret_hash")) {
             const auto row = clientRow(scopes);
             result.append({row});
+        } else if (query.sql.starts_with("SELECT user_id, title FROM notifications")) {
+            if (p.at(0) != "missing") result.append({p.at(0) == "mine" ? "owner" : "other", "T"});
         } else if (query.sql.contains("pg_input_is_valid")) {
             if (p.at(0) == "2027-01-08") result.append({"2027-01-08T00:00:00.000Z"});
             else result.append({std::nullopt});
@@ -130,6 +132,9 @@ void checkTasks() {
 
     scopes = R"(["reminders"])";
     expect("PUT", "/t", "{", 403, R"("grantedScopes":["reminders"])");
+    const std::pair<const char*, int> notifications[] = {{"missing", 404}, {"foreign", 403}, {"mine", 200}};
+    for (const auto& [id, status] : notifications)
+        require(app.send("POST", std::string("/api/external/reminders/notifications/") + id + "/read", "", key).status == status, id);
     require(app.log->lines.empty(), "the external API wrote an activity log Node does not write");
 }
 

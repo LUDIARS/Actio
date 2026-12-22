@@ -1,6 +1,7 @@
 #include "preferences.hpp"
 #include "portus/id.hpp"
 #include "support.hpp"
+#include "write_input.hpp"
 
 namespace actio::collab {
 namespace {
@@ -85,11 +86,33 @@ Json listNotifications(Session db, std::string_view user) {
         "notifications WHERE user_id = $1", "created_at", "id", {std::string(user)}});
 }
 
+namespace {
+// Lock the notification for the caller and return its title.
+std::string lockNotification(Session db, std::string_view user, std::string_view role, std::string_view id) {
+    auto rows = db.query("SELECT user_id, title FROM notifications WHERE id = $1 FOR UPDATE", {id});
+    if (rows.empty()) throw WriteError("Notification not found", 404);
+    if (rows.front().at(0) != user && role != "admin") throw WriteError("Forbidden", 403);
+    return std::move(rows.front().at(1).value());
+}
+}
+
+void markNotificationRead(Session db, std::string_view user, std::string_view role, std::string_view id) {
+    lockNotification(db, user, role, id);
+    db.query("UPDATE notifications SET is_read = true WHERE id = $1", {id}, 0);
+}
+
+std::string deleteNotification(Session db, std::string_view user, std::string_view role, std::string_view id) {
+    auto title = lockNotification(db, user, role, id);
+    db.query("DELETE FROM notifications WHERE id = $1", {id}, 0);
+    return title;
+}
+
+const std::string webhook_document = "json_build_object('id', id, 'url', url, 'events', events, 'isActive', is_active, "
+    "'failCount', fail_count, 'lastDeliveredAt', " + isoColumn("last_delivered_at") + ", 'createdAt', "
+    + isoColumn("created_at") + ")";
+
 Json listWebhooks(Session db, std::string_view user) {
-    // Node also names platform, sendMethod and channelId, which its PostgreSQL schema lacks, so they never appear.
-    return readList(db, {
-        "json_build_object('id', id, 'url', url, 'events', events, 'isActive', is_active, 'failCount', fail_count, "
-        "'lastDeliveredAt', " + isoColumn("last_delivered_at") + ", 'createdAt', " + isoColumn("created_at") + ")",
-        "webhook_endpoints WHERE created_by = $1", "created_at", "id", {std::string(user)}});
+    return readList(db, {webhook_document, "webhook_endpoints WHERE created_by = $1", "created_at", "id",
+                         {std::string(user)}});
 }
 }

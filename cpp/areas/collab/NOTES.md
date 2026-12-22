@@ -13,10 +13,14 @@ Node の応答と C++ の応答の関係を、経路のまとまりごとに書�
 | `POST /api/groups/:id/invite` | 応答は `null をグループに招待しました`、活動ログは `「null」を…` | `group_routes.cpp` `invite` |
 | グループの REST の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
 | `GET /api/groups/:id`、`GET /api/groups/:id/modules` | `enabledModules` は常に `[]` | `groups.cpp` `readGroupDetail`、`group_routes.cpp` `readModules` |
-| `PUT /api/groups/:id/modules` | 検査を通ると必ず 500 | `group_routes.cpp` `updateModules` |
-
+| `PUT /api/groups/:id/modules`、WebSocket の `group.update_modules` | 検査を通ると必ず失敗する | `group_routes.cpp`・`group_socket.cpp` `updateModules` |
 | `/api/external/clients` の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
 | `GET /api/external/reminders/webhooks` | `platform`・`sendMethod`・`channelId` を出さない。PostgreSQL の宣言に列が無い | `preferences.cpp` `listWebhooks` |
+| `/api/m5`・`/api/webhooks` の `/webhooks` | 同じ理由で `platform`・`sendMethod`・`botToken`・`channelId` は受け取っても保存せず、応答にも出さない | `webhooks.cpp` |
+| 通知管理の未ログイン | webhook は 401、ほかは 400 で `Authentication required` | `notify_routes.cpp` |
+| `/api/m5/test-send`、`/webhooks/:id/test` | 廃止済みで 501 | `notify_routes.cpp` |
+| 通知管理の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
+| テンプレートの描画 | 値の `$&` などを JavaScript の `replaceAll` と同じに展開し、置き換えた文を次のキーでもう一度調べる | `templates.cpp` `substituteVars` |
 | `GET /api/external/docs` | scope の既定を「全スコープ」と書いているが、実際は 3 つ | `external_docs.cpp` |
 | `POST /api/external/tasks` | `ownerId` の存在を確かめない。空文字の `priority` はそのまま保存する | `external_tasks.cpp` `createProjectTask` |
 
@@ -41,11 +45,6 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 - `PUT /api/groups/:id/modules` の 500: `error` は同じ。Node が開発時に足す `message` (SQL を含む) は付けない。
 - 同時の参加・招待: Node は一意制約の違反で 500 になりうる。C++ は 409。
 - WebSocket の DB の失敗: Node は SQL を含む例外の文、C++ は `Database operation failed` (移行済みのコマンドと同じ)。
-
-## 残り
-
-- WebSocket の `group.invite`・`group.update_member_role`・`group.update_modules`、通知管理、
-  `POST /api/external/reminders/notifications/:id/read`。
 
 ## WebSocket のグループ予定
 

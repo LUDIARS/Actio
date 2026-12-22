@@ -52,6 +52,12 @@ portus::Reply savePreferences(HttpCall& call) {
     return privateJson(Json::object({{"preference", saved.row}}), saved.created ? 201 : 200);
 }
 
+portus::Reply readNotification(HttpCall& call) {
+    const auto user = requireApiClient(call, "reminders").userId;
+    inTransaction(call, [&](Session db) { markNotificationRead(db, user, "", call.param("id")); });
+    return privateJson(Json::object({{"message", "Marked as read"}}));
+}
+
 portus::Reply updateTask(HttpCall& call) {
     requireApiClient(call, "tasks");
     const auto change = inTransaction(call, [&](Session db) {
@@ -91,6 +97,7 @@ void addExternalRoutes(Area& area) {
     addRead(area, reminders + "/notifications", "reminders", "notifications", listNotifications);
     addRead(area, reminders + "/webhooks", "reminders", "webhooks", listWebhooks);
     area.route("PUT", reminders + "/preferences", Guard::open(), savePreferences);
+    area.route("POST", reminders + "/notifications/{id}/read", Guard::open(), readNotification);
 
     const std::string tasks = "/api/external/tasks";
     area.route("GET", tasks, Guard::open(), [](HttpCall& call) {
