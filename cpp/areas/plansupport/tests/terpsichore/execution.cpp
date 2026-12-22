@@ -1,16 +1,20 @@
 // One batch handed to Concordia: reserved before the send, never sent twice, and settled by the correlation alone.
+#include <array>
 #include <future>
 #include <semaphore>
 #include "../fakes.hpp"
 #include "terpsichore/ledger_event.hpp"
 #include "terpsichore/routes.hpp"
+#include "terpsichore/testing/fake_concordia.hpp"
 
 namespace {
 using namespace actio::plansupport;
 using fakes::require;
+using terpsichore::testing::FakeConcordia;
 using portus::Json;
 using Rows = std::vector<std::vector<std::optional<std::string>>>;
 const std::string base = "/api/teams/team/planning/terpsichore/execution";
+const std::string ledger = "/v1/management/events";
 
 const char* const plan = R"({"projectId":"At","goal":{"audience":"a","outcome":"o","successSignal":"s"},"checkpoints":[],"definitions":[],"deferred":[]})";
 
@@ -31,8 +35,7 @@ struct Batch {
     std::vector<std::string> tasks{task("a")};
     std::optional<std::string> loop, stored;
     bool reserved = true;
-    portus::FetchResponse invoked = fakes::json(Json::parse(R"({"ok":true,"run":{"id":"r","status":"running"}})"));
-    Json runs = Json::array();
+    FakeConcordia concordia{"At", "impl"};
     // Holds the deferred ledger event back, so that it never runs beside the request under test.
     std::shared_ptr<std::binary_semaphore> gate = std::make_shared<std::binary_semaphore>(0);
 
@@ -53,15 +56,8 @@ struct Batch {
             {"SELECT to_json(id) FROM tasks", [](const auto&) { return Rows{{R"("a")"}}; }, {}},
         };
         app.setting = [](const std::string& key) { return key == "CONCORDIA_URL" ? "http://cc" : ""; };
-        app.answer = [this](const std::string& url, const portus::FetchRequest&) {
-            if (url.ends_with("/templates")) return fakes::json(Json::parse(R"({"templates":[{"call_name":"impl","title":"T","is_active":true,
-                "input_schema":[{"name":"task","type":"string","required":true}]}]})"));
-            if (url.ends_with("/project-codes")) return fakes::json(Json::parse(R"({"project_codes":[{"code":"At","project":"Actio","repo_path":"/r"}]})"));
-            if (url.ends_with("/invoke")) return invoked;
-            if (url.contains("/runs?")) return fakes::json(Json::object({{"runs", runs}}));
-            if (url.contains("/runs/"))
-                for (const auto& run : runs.items()) if (url.ends_with('/' + run.at("id").as_string())) return fakes::json(Json::object({{"run", run}}));
-            return fakes::json(Json::object({{"ok", true}}));
+        app.answer = [this](const std::string& url, const portus::FetchRequest& request) {
+            return url.ends_with(ledger) ? fakes::json(Json::object({{"ok", true}})) : concordia(url, request);
         };
     }
 
@@ -78,10 +74,7 @@ struct Batch {
         app.services->defer("finished", std::chrono::seconds(5), [&](actio::Call&) { finished.set_value(); });
         gate->release();
         finished.get_future().wait();
-        return sent("/v1/management/events");
-    }
-    std::size_t sent(const std::string& path) const {
-        return static_cast<std::size_t>(std::ranges::count_if(app.sent, [&](const auto& call) { return call.first.ends_with(path); }));
+        return static_cast<std::size_t>(std::ranges::count_if(app.sent, [](const auto& call) { return call.first.ends_with(ledger); }));
     }
     std::vector<std::optional<std::string>> observed() const { return app.pool->log.at(app.pool->position("UPDATE terpsichore_runs")).params; }
 };
@@ -96,8 +89,7 @@ void checkStart() {
     const auto execution = Json::parse(reply.body).at("execution");
     require(execution.at("state") == Json("running") && execution.at("runId") == Json("r"), "the accepted run differs");
     require(batch.observed().at(0) == "r" && batch.observed().at(1) == "running", "the run was not stored");
-    const auto invoked = std::ranges::find_if(batch.app.sent, [](const auto& call) { return call.first.ends_with("/invoke"); });
-    require(Json::parse(invoked->second.body).at("triggered_by") == Json("terpsichore:" + execution.at("id").as_string()),
+    require(batch.concordia.sends() == 1 && batch.concordia.correlation() == "terpsichore:" + execution.at("id").as_string(),
         "the correlation differs");
     require(batch.events() == 1, "the ledger did not hear of the batch once");
 }
@@ -105,7 +97,7 @@ void checkStart() {
 void checkConflict() {
     Batch batch;
     batch.reserved = false;
-    require(batch.start().status == 409 && batch.sent("/invoke") == 0, "a second batch was sent");
+    require(batch.start().status == 409 && batch.concordia.sends() == 0, "a second batch was sent");
     Batch owned;
     owned.tasks = {task("a", R"("loop")"), task("b")};
     owned.loop = "loop";
@@ -114,33 +106,31 @@ void checkConflict() {
 }
 
 void checkLostAnswer() {
-    for (const auto& lost : {fakes::json(Json::object(), 500), fakes::json(Json::parse(R"({"ok":false,"run":{"id":"r","status":"running"}})"))}) {
+    for (const auto lost : {FakeConcordia::Outcome::Failed, FakeConcordia::Outcome::Unconfirmed}) {
         Batch batch;
-        batch.invoked = lost;
+        batch.concordia.outcome = lost;
         const auto reply = batch.start();
         require(reply.status == 502 && Json::parse(reply.body).at("execution").at("state") == Json("unknown"), "a lost answer was settled");
-        require(batch.sent("/invoke") == 1, "the batch was sent again");
+        require(batch.concordia.sends() == 1, "the batch was sent again");
         require(!batch.observed().at(0) && batch.observed().at(1) == "unknown", "the unknown outcome was not stored");
-        require(batch.events() == 1 && batch.sent("/invoke") == 1, "the lost batch was not recorded once");
+        require(batch.events() == 1 && batch.concordia.sends() == 1, "the lost batch was not recorded once");
     }
 }
 
 void checkStatus() {
-    const auto run = [](const char* id, const char* status, const char* origin) {
-        return Json::object({{"id", id}, {"status", status}, {"triggered_by", origin}});
-    };
-    const auto status = [&](Json runs) {
+    using Runs = std::vector<std::array<const char*, 3>>;
+    const auto status = [](const Runs& runs) {
         Batch batch;
         batch.stored = record("e", "unknown", "null");
-        batch.runs = std::move(runs);
+        for (const auto& [id, state, correlation] : runs) batch.concordia.addRun(id, state, correlation);
         const auto shown = Json::parse(batch.app.send("GET", base + "?projectId=At").body);
-        require(batch.sent("/invoke") == 0, "a status read sent the batch");
+        require(batch.concordia.sends() == 0, "a status read sent the batch");
         return shown.at("execution").at("state").as_string() + '/' + shown.at("execution").at("runId").as_string();
     };
-    const auto root = run("root", "completed", "terpsichore:e");
-    require(status(Json::array()) == "unknown/", "a run was invented");
-    require(status(Json::array({root})) == "completed/root", "the run was not recovered");
-    require(status(Json::array({root, run("twin", "running", "terpsichore:e")})) == "unknown/", "an ambiguous correlation was settled");
+    require(status({}) == "unknown/", "a run was invented");
+    require(status({{"root", "completed", "terpsichore:e"}}) == "completed/root", "the run was not recovered");
+    require(status({{"root", "completed", "terpsichore:e"}, {"twin", "running", "terpsichore:e"}}) == "unknown/",
+        "an uncertain run was settled");
 }
 
 void checkEvent() {
