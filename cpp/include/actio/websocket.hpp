@@ -1,4 +1,5 @@
 #pragma once
+#include "actio/area.hpp"
 #include "portus/db.hpp"
 #include "portus/http.hpp"
 #include "portus/thread_pool.hpp"
@@ -9,7 +10,8 @@ namespace actio {
 class WebSocketService {
 public:
     WebSocketService(portus::EventLoop& loop, portus::HttpServerOptions& options,
-                     bool localMode, std::shared_ptr<portus::DbPool> pool);
+                     bool localMode, std::shared_ptr<portus::DbPool> pool,
+                     std::shared_ptr<Services> services = {}, std::vector<WsCommand> commands = {});
     ~WebSocketService();
 
     WebSocketService(const WebSocketService&) = delete;

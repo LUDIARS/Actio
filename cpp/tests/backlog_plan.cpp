@@ -79,7 +79,9 @@ struct FixturePool final : portus::DbPool {
         void backlogCount(const portus::DbQuery& query, portus::DbResult& result) const {
             require(planLocked_ && rowsLocked_ && query.sql.contains("FOR UPDATE"), "backlog read without locks");
             std::size_t matched = 0;
-            for (const auto& id : Json::parse(query.params.at(1).value()).items())
+            // Name the parsed body: GCC 13 and Clang 18 do not extend range-for temporaries (P2718).
+            const auto submitted = Json::parse(query.params.at(1).value());
+            for (const auto& id : submitted.items())
                 matched += pool_.backlog.contains(id.as_string()) ? 1 : 0;
             result.append({std::to_string(pool_.backlog.size()), std::to_string(matched)});
         }
@@ -89,7 +91,8 @@ struct FixturePool final : portus::DbPool {
             requirePlanLock();
             require(query.sql.contains("ON CONFLICT(task_id) DO UPDATE SET position"), "order must upsert positions");
             int index = 0;
-            for (const auto& id : Json::parse(query.params.at(0).value()).items()) pool_.position[id.as_string()] = index++;
+            const auto submitted = Json::parse(query.params.at(0).value());
+            for (const auto& id : submitted.items()) pool_.position[id.as_string()] = index++;
             ++pool_.writes;
         }
 

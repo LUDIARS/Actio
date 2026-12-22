@@ -1,0 +1,237 @@
+// 同じ要求を Node 版と C++ 候補に送り、応答・書き込んだ行・外部への要求を突き合わせる。
+//   node scripts/cpp-parity/run.mjs            cpp/parity/*.mjs をすべて実行
+//   node scripts/cpp-parity/run.mjs groups     名前を指定して実行
+//   node scripts/cpp-parity/run.mjs groups -v  Node 版の応答も表示
+// 先に scripts/cpp-cloud.sh と scripts/cpp-parity/node-ref.mjs を実行しておく。
+// DB は使い捨ての PostgreSQL を 127.0.0.1 に立て、suite ごとに同じ初期状態を 2 つ作る。本番の DB には接続しない。
+// suite の書き方は cpp/parity/README.md。
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createServer as createTcp } from "node:net";
+import { homedir, tmpdir, userInfo } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
+const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
+const nodeRef = join(work, "node-ref");
+const suites = join(root, "cpp/parity");
+const binary = process.env.ACTIO_CPP_BINARY ?? findBinary();
+const wanted = process.argv.slice(2).filter(name => name !== "-v");
+const verbose = process.argv.includes("-v");
+const scratch = mkdtempSync(join(tmpdir(), "actio-parity-"));
+const cleanups = [];
+
+function findBinary() {
+  const builds = readdirSync(work).filter(name => name.startsWith("build-")).map(name => join(work, name, "actio_backend"));
+  const id = execFileSync("sh", ["-c", `printf '%s' "$1" | cksum | cut -d' ' -f1`, "sh", root], { encoding: "utf8" }).trim();
+  const own = builds.find(path => path.includes(`build-${id}/`) && existsSync(path));
+  if (!own) throw new Error("C++ 候補がありません。scripts/cpp-cloud.sh build を先に実行してください");
+  return own;
+}
+const freePort = () => new Promise((done, fail) => {
+  const server = createTcp();
+  server.once("error", fail);
+  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => done(port)); });
+});
+
+// ── PostgreSQL ─────────────────────────────────────────────
+const bin = process.env.POSTGRES_BIN ?? `/usr/lib/postgresql/${readdirSync("/usr/lib/postgresql").sort().at(-1)}/bin`;
+const pgPort = await freePort();
+const asPostgres = (command, args) => userInfo().uid === 0
+  ? execFileSync("setpriv", ["--reuid=postgres", "--regid=postgres", "--clear-groups", command, ...args], { stdio: ["ignore", "pipe", "pipe"], cwd: "/" })
+  : execFileSync(command, args, { stdio: ["ignore", "pipe", "pipe"], cwd: "/" });
+const url = name => `postgres://postgres@127.0.0.1:${pgPort}/${name}`;
+const sql = (name, text) => execFileSync(join(bin, "psql"), ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-At", url(name)],
+  { input: text, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+
+function startPostgres() {
+  const data = join(scratch, "pg");
+  mkdirSync(data);
+  if (userInfo().uid === 0) { execFileSync("chown", ["postgres", data]); execFileSync("chmod", ["755", scratch]); }
+  asPostgres(join(bin, "initdb"), ["-D", data, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C.UTF-8", "--no-sync"]);
+  cleanups.push(() => { try { asPostgres(join(bin, "pg_ctl"), ["-D", data, "-m", "immediate", "stop"]); } catch { /* 起動前に失敗した */ } });
+  asPostgres(join(bin, "pg_ctl"), ["-D", data, "-w", "-l", join(data, "log"), "-o",
+    `-p ${pgPort} -k ${data} -c listen_addresses=127.0.0.1 -c fsync=off -c synchronous_commit=off`, "start"]);
+}
+
+// ── backend の起動 ──────────────────────────────────────────
+async function start(kind, database, env) {
+  const port = await freePort();
+  const log = openSync(join(scratch, `${kind}-${database}.log`), "a");
+  const values = { PATH: process.env.PATH, HOME: scratch, TZ: "UTC", ACTIO_PORT: String(port), ACTIO_LOCAL_MODE: "1",
+    DATABASE_URL: url(database), DB_DIALECT: "postgres", SECRETS_PROVIDER: "env", NODE_ENV: "development",
+    FRONTEND_URL: "http://127.0.0.1:17881", ...env };
+  const child = kind === "node"
+    ? spawn(process.execPath, ["--import", "tsx", "src/bootstrap.ts"], { cwd: nodeRef, env: values, stdio: ["ignore", log, log] })
+    : spawn(binary, [], { cwd: scratch, env: values, stdio: ["ignore", log, log] });
+  const stop = () => new Promise(done => {
+    if (child.exitCode !== null || child.signalCode) return done();
+    child.once("exit", done); child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 1500).unref();
+  });
+  cleanups.push(() => child.kill("SIGKILL"));
+  const origin = `http://127.0.0.1:${port}`;
+  for (let attempt = 0; attempt < 300; ++attempt) {
+    if (child.exitCode !== null) break;
+    try { if ((await fetch(`${origin}/api/health/live`)).ok) return { origin, stop }; } catch { /* まだ起動していない */ }
+    await new Promise(done => setTimeout(done, 100));
+  }
+  throw new Error(`${kind} が起動しません:\n${readFileSync(join(scratch, `${kind}-${database}.log`), "utf8").slice(-3000)}`);
+}
+
+// 外部サービスの代役。受けた要求を記録し、suite の関数が返す {status, headers, json|text} を返す。
+async function startMock(handler) {
+  const calls = [];
+  const server = createServer((request, response) => {
+    const chunks = [];
+    request.on("data", chunk => chunks.push(chunk));
+    request.on("end", async () => {
+      const call = { method: request.method, path: request.url, headers: request.headers, body: Buffer.concat(chunks).toString() };
+      const { host, connection, "accept-encoding": _e, "user-agent": _u, "content-length": _l, "accept-language": _a,
+        "sec-fetch-mode": _s, ...headers } = request.headers;
+      calls.push({ method: call.method, path: call.path, headers, body: parse(call.body) });
+      const reply = await handler(call) ?? { status: 404, json: { error: "not mocked" } };
+      response.writeHead(reply.status ?? 200, { "content-type": reply.text === undefined ? "application/json" : "text/plain", ...reply.headers });
+      response.end(reply.text ?? JSON.stringify(reply.json ?? {}));
+    });
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  cleanups.push(() => server.close());
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, close: () => { server.closeAllConnections(); server.close(); } };
+}
+
+// ── 比較 ────────────────────────────────────────────────────
+const parse = text => { try { return JSON.parse(text); } catch { return text; } };
+// 生成された UUID は出た順の番号に、実行中の時刻 (文字列・秒・ミリ秒) は印に置き換える。それ以外の違いはすべて差として出す。
+function normalizer(replacements) {
+  const seen = new Map();
+  const started = Date.now() - 60_000;
+  const text = value => {
+    for (const [from, to] of replacements) value = value.replaceAll(from, to);
+    return value
+      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g, id => {
+        if (!seen.has(id)) seen.set(id, `<uuid ${seen.size + 1}>`);
+        return seen.get(id);
+      })
+      .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|\+00(:00)?)?/g, at => {
+        const time = Date.parse(at.replace(" ", "T").replace(/(Z|\+00(:00)?)?$/, "Z"));
+        return time >= started && time <= Date.now() + 60_000 ? "<now>" : at;
+      });
+  };
+  const recent = value => (value >= started && value <= Date.now() + 60_000)
+    || (value >= started / 1000 && value <= Date.now() / 1000 + 60);
+  const walk = value => typeof value === "string" ? text(value)
+    : typeof value === "number" && recent(value) ? "<now>"
+    : Array.isArray(value) ? value.map(walk)
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [text(key), walk(entry)]))
+    : value;
+  return walk;
+}
+function differences(expected, actual, path = "") {
+  if (Object.is(expected, actual)) return [];
+  if (expected && actual && typeof expected === "object" && typeof actual === "object" && Array.isArray(expected) === Array.isArray(actual)) {
+    return [...new Set([...Object.keys(expected), ...Object.keys(actual)])]
+      .flatMap(key => differences(expected[key], actual[key], `${path}/${key}`));
+  }
+  const show = value => value === undefined ? "(なし)" : JSON.stringify(value)?.slice(0, 300);
+  return [`${path || "/"}\n      node: ${show(expected)}\n      c++:  ${show(actual)}`];
+}
+
+// 時刻や UUID から作る値 (指紋、カーソル) を、有無だけの比較に落とす。"tasks.*.fingerprint" のように書く。
+function mask(value, path) {
+  const [head, ...rest] = path.split(".");
+  if (!value || typeof value !== "object") return;
+  for (const key of head === "*" ? Object.keys(value) : [head]) {
+    if (!(key in value)) continue;
+    if (rest.length) mask(value[key], rest.join("."));
+    else if (value[key] !== null) value[key] = `<${typeof value[key]}>`;
+  }
+}
+
+async function drive(kind, suite, database) {
+  const mocks = {};
+  for (const [name, handler] of Object.entries(suite.mocks ?? {})) mocks[name] = await startMock(handler);
+  const env = { ...suite.env, ...Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, mock.url])) };
+  const server = await start(kind, database, env);
+  const replacements = [[server.origin, "<actio>"], ...Object.entries(mocks).map(([name, mock]) => [mock.url, `<${name}>`])];
+  const normalize = normalizer(replacements);
+  const saved = {};
+  const fill = value => typeof value === "string" ? value.replace(/\{\{(\w+)\}\}/g, (_, key) => saved[key]) : value;
+  const results = [];
+  for (const step of suite.steps) {
+    const headers = Object.fromEntries(Object.entries(step.headers ?? {}).map(([key, value]) => [key, fill(value)]));
+    const raw = step.body === undefined ? undefined : fill(typeof step.body === "string" ? step.body : JSON.stringify(step.body));
+    if (raw !== undefined && !Object.keys(headers).some(key => key.toLowerCase() === "content-type")) headers["content-type"] = "application/json";
+    const response = await fetch(server.origin + fill(step.path), { method: step.method ?? "GET", headers, body: raw, redirect: "manual" });
+    const body = parse(await response.text());
+    for (const [key, path] of Object.entries(step.save ?? {})) saved[key] = path.split(".").reduce((value, part) => value?.[part], body);
+    const shown = Object.fromEntries((step.compareHeaders ?? ["content-type"]).map(name =>
+      [name, response.headers.get(name)?.toLowerCase().replace(/;\s*charset=utf-8$/, "") ?? null]));
+    for (const path of step.volatile ?? []) mask(body, path);
+    // 決めた違いの応答は別に番号を振る。片方にだけ出た UUID で、以後の番号がずれないようにする。
+    results.push((step.differs ? normalizer(replacements) : normalize)({ status: response.status, headers: shown, body: step.ignoreBody ? "(比較しない)" : body }));
+  }
+  if (suite.settleMs) await new Promise(done => setTimeout(done, suite.settleMs));
+  await server.stop();
+  const tables = {};
+  for (const table of suite.tables ?? []) {
+    const { query, volatile = [] } = typeof table === "string" ? { query: table } : table;
+    const statement = /\s/.test(query) ? query : `SELECT * FROM ${query}`;
+    const rows = sql(database, `SELECT to_jsonb(q) FROM (${statement}) q;`).split("\n").filter(Boolean).map(row => JSON.parse(row));
+    for (const row of rows) for (const path of volatile) mask(row, path);
+    // 並びは UUID と時刻を伏せた内容で決め、番号はそのあとで振る。
+    const order = row => JSON.stringify(normalizer(replacements)(row)).replace(/<uuid \d+>/g, "<uuid>");
+    if (!/order by/i.test(query)) rows.sort((a, b) => order(a) < order(b) ? -1 : 1);
+    tables[query] = rows.map(normalize);
+  }
+  const calls = Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, normalize(mock.calls)]));
+  for (const mock of Object.values(mocks)) mock.close();
+  return { results, tables, calls };
+}
+
+let failed = 0;
+try {
+  startPostgres();
+  // Node 版の起動時の migration が作るスキーマを、両方の初期状態に使う。
+  sql("postgres", "CREATE DATABASE base;");
+  await (await start("node", "base", {})).stop();
+  // Node の起動時 migration が作らない表 (webhook・通知・設定・予定など) は、宣言されたスキーマから足す。
+  execFileSync(join(nodeRef, "node_modules/.bin/drizzle-kit"), ["push", "--force"], { cwd: nodeRef, stdio: "pipe",
+    env: { PATH: process.env.PATH, HOME: scratch, DB_DIALECT: "postgres", DATABASE_URL: url("base") } });
+  sql("base", readFileSync(join(root, "cpp/sql/issue_extensions.sql"), "utf8"));
+  sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
+  // 担当が seed と SQL を書くときに読む、いまの表定義。
+  writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));
+  for (const file of readdirSync(suites).filter(name => name.endsWith(".mjs")).sort()) {
+    const name = file.slice(0, -4);
+    if (wanted.length && !wanted.includes(name)) continue;
+    const suite = (await import(pathToFileURL(join(suites, file)).href)).default;
+    const id = name.replace(/\W/g, "_");
+    for (const kind of ["node", "cpp"]) {
+      sql("postgres", `CREATE DATABASE ${id}_${kind} TEMPLATE base;`);
+      if (suite.seed) sql(`${id}_${kind}`, suite.seed);
+    }
+    const [node, cpp] = await Promise.all(["node", "cpp"].map(kind => drive(kind, suite, `${id}_${kind}`)));
+    let bad = 0, known = 0;
+    const report = (label, diff, reason) => {
+      if (!diff.length) return;
+      if (reason) { ++known; console.log(`  ~ ${label}: 決めた違い (${reason})`); return; }
+      ++bad; console.log(`  ✗ ${label}\n    ${diff.join("\n    ")}`);
+    };
+    // 両方が同じ誤りを返しただけの suite に気付けるよう、-v で Node 版の応答を並べる。
+    if (verbose) suite.steps.forEach((step, index) => console.log(
+      `  ${node.results[index].status} ${step.name ?? step.path}: ${JSON.stringify(node.results[index].body)?.slice(0, 160)}`));
+    suite.steps.forEach((step, index) => report(step.name ?? `${step.method ?? "GET"} ${step.path}`,
+      differences(node.results[index], cpp.results[index]), step.differs));
+    for (const query of Object.keys(node.tables)) report(`行 ${query}`, differences(node.tables[query], cpp.tables[query]));
+    for (const mock of Object.keys(node.calls)) report(`外部への要求 ${mock}`, differences(node.calls[mock], cpp.calls[mock]));
+    console.log(`${bad ? "✗" : "✓"} ${name}: ${suite.steps.length} 要求, 差 ${bad}, 決めた違い ${known}`);
+    failed += bad;
+  }
+} finally {
+  for (const cleanup of cleanups.reverse()) { try { cleanup(); } catch { /* 片付けの失敗は結果を変えない */ } }
+  if (process.env.ACTIO_PARITY_KEEP) console.log(`記録: ${scratch}`);
+  else rmSync(scratch, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,52 @@
+#include "actio/app.hpp"
+#include <atomic>
+#include <cstdio>
+#include <stdexcept>
+#include "actio/local_owner.hpp"
+#include "portus/util.hpp"
+
+namespace actio {
+struct JobRunner::Entry {
+    explicit Entry(Job value) : job(std::move(value)) {}
+    Job job;
+    std::uint64_t timer = 0;
+    std::atomic<bool> busy{false};
+};
+
+bool backgroundJobsEnabled(const Setting& setting) {
+    const auto injected = setting("ACTIO_BACKGROUND_JOBS");
+    const auto value = portus::trim(injected);
+    if (value.empty() || value == "0") return false;
+    if (value != "1") throw std::invalid_argument("ACTIO_BACKGROUND_JOBS must be 0 or 1");
+    return true;
+}
+
+JobRunner::JobRunner(portus::EventLoop& loop, std::shared_ptr<Services> services, std::vector<Job> jobs)
+    : loop_(loop), services_(std::move(services)), worker_(std::make_unique<portus::ThreadPool>(1, 64)) {
+    for (auto& job : jobs) {
+        const auto entry = entries_.emplace_back(std::make_shared<Entry>(std::move(job)));
+        entry->timer = loop_.set_timer(static_cast<int>(entry->job.interval.count()), [this, entry] { submit(entry); }, true);
+        if (entry->job.runAtStart) submit(entry);
+    }
+}
+
+JobRunner::~JobRunner() {
+    for (const auto& entry : entries_) loop_.cancel_timer(entry->timer);
+    worker_.reset();
+}
+
+void JobRunner::submit(const std::shared_ptr<Entry>& entry) {
+    if (entry->busy.exchange(true)) return;
+    const bool accepted = worker_->submit([services = services_, entry] {
+        try {
+            // Jobs act for the system, so they carry no principal and take their own locks.
+            Call call(*services, Principal{}, std::chrono::steady_clock::now() + std::chrono::seconds(60));
+            entry->job.run(call);
+        } catch (const std::exception& error) {
+            std::fprintf(stderr, "[job] %s failed: %s\n", entry->job.name.c_str(), error.what());
+        }
+        entry->busy = false;
+    });
+    if (!accepted) entry->busy = false;
+}
+}

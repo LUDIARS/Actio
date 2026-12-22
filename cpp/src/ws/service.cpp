@@ -1,4 +1,5 @@
 #include "actio/websocket.hpp"
+#include <map>
 #include "actio/local_owner.hpp"
 #include "group_commands.hpp"
 #include "portus/id.hpp"
@@ -23,12 +24,23 @@ constexpr std::size_t queuedCommands = 64;
 struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::Impl> {
     portus::EventLoop& loop;
     const std::shared_ptr<portus::DbPool> pool;
+    const std::shared_ptr<Services> services;
+    // Commands registered by cpp/areas, keyed by "module.action".
+    std::map<std::string, WsCommand, std::less<>> commands;
     WsSessions sessions;
+    // The profile each session was admitted with. Event loop thread only, like sessions.
+    std::map<std::string, Json, std::less<>> users;
     std::uint64_t heartbeatTimer = 0;
     portus::ThreadPool& worker;
 
-    Impl(portus::EventLoop& loop, std::shared_ptr<portus::DbPool> pool, portus::ThreadPool& worker)
-        : loop(loop), pool(std::move(pool)), worker(worker) {}
+    Impl(portus::EventLoop& loop, std::shared_ptr<portus::DbPool> pool, portus::ThreadPool& worker,
+         std::shared_ptr<Services> services, std::vector<WsCommand> registered)
+        : loop(loop), pool(std::move(pool)), services(std::move(services)), worker(worker) {
+        for (auto& command : registered) {
+            auto key = command.module + '.' + command.action;
+            commands.emplace(std::move(key), std::move(command));
+        }
+    }
 
     ~Impl() {
         if (heartbeatTimer) loop.cancel_timer(heartbeatTimer);
@@ -65,13 +77,17 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
 
     void registerSession(const std::shared_ptr<WebSocket>& socket, const Json& user) {
         const auto id = portus::uuidv4();
+        users.insert_or_assign(id, user);
         const std::weak_ptr<WebSocket> weak = socket;
         sessions.add(id, user.at("id").as_string(),
             [weak](std::string_view message) { if (const auto ws = weak.lock()) ws->send(message); },
             [weak] { if (const auto ws = weak.lock()) ws->close(); },
             Clock::now());
         socket->on_close = [service = weak_from_this(), id](int, std::string_view) {
-            if (const auto state = service.lock()) state->sessions.remove(id);
+            if (const auto state = service.lock()) {
+                state->sessions.remove(id);
+                state->users.erase(id);
+            }
         };
         socket->on_message = [service = weak_from_this(), id](std::string_view frame, bool) {
             if (const auto state = service.lock()) state->receive(id, frame);
@@ -104,6 +120,18 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
             sessions.send(id, wsError("invalid_request", "module and action are required"));
             return;
         }
+        if (const auto found = commands.find(module + '.' + action); found != commands.end()) {
+            const auto user = users.at(id);
+            if (!found->second.role.empty() && user.at("role") != Json(found->second.role)) {
+                sessions.send(id, wsError("forbidden", "Role \"" + found->second.role + "\" required for " + found->first));
+                return;
+            }
+            const auto deadline = Clock::now() + commandTimeout;
+            if (!worker.submit([this, id, user, &command = found->second, payload = message.at("payload"), deadline] {
+                execute(id, user, command, payload, deadline);
+            })) sessions.send(id, wsError("command_error", "Server busy"));
+            return;
+        }
         if (module != "group" || !isGroupScheduleCommand(action)) {
             sessions.send(id, wsError("command_error", "Unknown command"));
             return;
@@ -112,6 +140,26 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         if (!worker.submit([this, id, action, payload = message.at("payload"), deadline] {
             execute(id, action, payload, deadline);
         })) sessions.send(id, wsError("command_error", "Server busy"));
+    }
+
+    void execute(const std::string& id, const Json& user, const WsCommand& command, const Json& payload,
+                 portus::DbDeadline deadline) {
+        Json response;
+        try {
+            if (Clock::now() >= deadline) throw portus::DbTimeout("Command expired in queue");
+            // The upgrade marks the direct owner with localMode; everyone else signed in with a token.
+            const auto access = user.at("localMode") == Json(true) ? Access::Loopback : Access::Token;
+            Call call(*services, {user.at("id").as_string(), user.at("name").as_string(), user.at("email").as_string(),
+                                  user.at("role").as_string(), access}, deadline);
+            response = wsResponse(command.module, command.action, command.run(call, payload));
+        } catch (const WriteError& error) {
+            response = wsError("command_error", error.what());
+        } catch (const std::exception&) {
+            response = wsError("command_error", "Database operation failed");
+        }
+        loop.post([service = weak_from_this(), id, response = std::move(response)] {
+            if (const auto state = service.lock()) state->sessions.send(id, response);
+        });
     }
 
     void execute(const std::string& id, const std::string& action, const Json& payload,
@@ -139,10 +187,20 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
 };
 
 WebSocketService::WebSocketService(portus::EventLoop& loop, portus::HttpServerOptions& options,
-                                   bool localMode, std::shared_ptr<portus::DbPool> pool)
+                                   bool localMode, std::shared_ptr<portus::DbPool> pool,
+                                   std::shared_ptr<Services> services, std::vector<WsCommand> commands)
     // Serial replies preserve the browser's FIFO matching for the same command.
     : worker_(std::make_unique<portus::ThreadPool>(1, queuedCommands)),
-      impl_(std::make_shared<Impl>(loop, std::move(pool), *worker_)) {
+      impl_(std::make_shared<Impl>(loop, std::move(pool), *worker_, std::move(services), std::move(commands))) {
+    if (impl_->services) {
+        impl_->services->push->connect([service = std::weak_ptr<Impl>(impl_)](std::vector<std::string> users, Json message) {
+            if (const auto state = service.lock()) {
+                state->loop.post([service, users = std::move(users), message = std::move(message)] {
+                    if (const auto target = service.lock()) target->sessions.broadcast(users, message);
+                });
+            }
+        });
+    }
     auto& upgrade = options.websocket_upgrade.emplace();
     upgrade.authorize = [localMode](const auto& request, auto peer) {
         return authorizeWebSocket(localMode, request, peer);
@@ -158,6 +216,7 @@ WebSocketService::WebSocketService(portus::EventLoop& loop, portus::HttpServerOp
 }
 
 WebSocketService::~WebSocketService() {
+    if (impl_->services) impl_->services->push->connect({});
     worker_.reset();
 }
 }

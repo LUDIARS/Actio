@@ -7,7 +7,8 @@ void WsSessions::add(std::string id, std::string user, Send send, Close close, T
 }
 
 void WsSessions::remove(std::string_view id) {
-    sessions_.erase(id);
+    // libstdc++ 13 lacks the C++23 heterogeneous erase, so look the entry up first.
+    if (const auto found = sessions_.find(id); found != sessions_.end()) sessions_.erase(found);
 }
 
 void WsSessions::pong(std::string_view id, Time now) {

@@ -1,0 +1,165 @@
+// The seam in actio/area.hpp: discovery, route order, guards, one lease per call, and jobs staying off by default.
+#include <atomic>
+#include <cstdio>
+#include <set>
+#include <stdexcept>
+#include <thread>
+#include "actio/app.hpp"
+#include "write_input.hpp"
+
+namespace {
+using portus::Json;
+using actio::Guard;
+using actio::HttpCall;
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+struct FixturePool final : portus::DbPool {
+    int leases = 0;
+    std::string membership;
+
+    class Connection final : public portus::DbConnection {
+    public:
+        explicit Connection(FixturePool& pool) : pool_(pool) {}
+        void begin(portus::DbDeadline) override {}
+        void commit(portus::DbDeadline) override {}
+        void rollback(portus::DbDeadline) override {}
+
+    private:
+        FixturePool& pool_;
+        void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
+            if (query.sql.contains("FROM team_refs") && query.params.at(0) == "team") result.append({"1"});
+            if (query.sql.contains("FROM team_members") && !pool_.membership.empty()) result.append({pool_.membership});
+        }
+    };
+
+    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override {
+        ++leases;
+        return std::make_unique<Connection>(*this);
+    }
+};
+
+struct FixedIdentity final : actio::Identity {
+    actio::Principal principal;
+    actio::Principal resolve(const portus::RequestContext&) override { return principal; }
+};
+
+portus::Reply send(const portus::Router& router, const char* method, const char* path, const char* body = "",
+                   const char* peer = "127.0.0.1") {
+    const auto match = router.match(method, path);
+    require(match.has_value(), "route missing");
+    portus::RequestContext request;
+    request.method = method;
+    request.path = path;
+    request.params = match->params;
+    request.body = body;
+    request.remote_addr = peer;
+    request.headers.add("Host", "127.0.0.1:17880");
+    return match->def->handler(request);
+}
+
+portus::Reply who(HttpCall& call) {
+    call.db();
+    call.db();
+    return actio::privateJson(Json::object({{"id", call.principal.id}, {"team", call.teamRole}}));
+}
+
+void sample(actio::Area& area) {
+    area.route("GET", "/api/sample/{id}", Guard::user(), [](HttpCall& call) {
+        return actio::privateJson(Json::object({{"id", call.param("id")}}));
+    });
+    area.route("GET", "/api/sample/fixed", Guard::open(), [](HttpCall&) { return portus::text("fixed"); });
+    area.route("POST", "/api/sample", Guard::user(), [](HttpCall& call) { return actio::privateJson(call.body(), 201); });
+    area.route("GET", "/api/sample/admin/only", Guard::hasRole("admin"), who);
+    area.route("GET", "/api/sample/teams/{teamId}", Guard::teamMember(), who);
+    area.route("PUT", "/api/sample/teams/{teamId}", Guard::teamLeader(), who);
+    // Registered after the migrated GET /api/tasks/{id}, yet the literal must win.
+    area.route("GET", "/api/tasks/sample", Guard::open(), [](HttpCall&) { return portus::text("literal"); });
+    area.command("sample", "echo", [](actio::Call&, const Json& payload) { return payload; });
+    area.every("sample", std::chrono::minutes(1), [](actio::Call&) {});
+}
+
+void checkRoutes() {
+    auto pool = std::make_shared<FixturePool>();
+    auto services = actio::makeServices(true, pool);
+    auto app = actio::assembleApp("test", services, {}, {{"sample", sample}});
+    require(app.commands.size() == 1 && app.jobs.size() == 1, "command or job lost");
+    const portus::Router router(app.options.routes);
+    require(send(router, "GET", "/api/sample/fixed").body == "fixed", "parameter shadowed a literal route");
+    require(send(router, "GET", "/api/tasks/sample").body == "literal", "migrated parameter route shadowed an area");
+    require(send(router, "GET", "/api/health/live").status == 200, "migrated route lost");
+    require(send(router, "GET", "/api/sample/x", "", "192.0.2.1").status == 403, "remote caller admitted");
+    require(send(router, "GET", "/api/sample/x").status == 200 && pool->leases == 0, "lease taken without a query");
+    require(send(router, "POST", "/api/sample", "{").status == 400
+        && send(router, "POST", "/api/sample", R"({"a":1})").status == 201, "body handling differs");
+    require(send(router, "GET", "/api/sample/admin/only").status == 403 && pool->leases == 0, "owner became an admin");
+    const auto owner = send(router, "PUT", "/api/sample/teams/team");
+    require(owner.status == 200 && Json::parse(owner.body).at("team") == "leader" && pool->leases == 1,
+        "owner does not lead a synced team on one lease");
+    require(send(router, "GET", "/api/sample/teams/missing").status == 403, "owner entered an unknown team");
+
+    auto identity = std::make_shared<FixedIdentity>();
+    services->identity = identity;
+    require(send(router, "GET", "/api/sample/x").status == 401, "anonymous caller admitted");
+    identity->principal = {"user", "User", "", "general", actio::Access::Token};
+    require(send(router, "GET", "/api/sample/teams/team").status == 403, "non-member entered a team");
+    pool->membership = "member";
+    require(send(router, "GET", "/api/sample/teams/team").status == 200
+        && send(router, "PUT", "/api/sample/teams/team").status == 403, "member guard differs");
+    identity->principal.id = "ai:helper";
+    pool->membership = "leader";
+    require(send(router, "GET", "/api/sample/teams/team").status == 403, "AI member acted as a leader");
+}
+
+void checkCollisions() {
+    const auto collide = [](actio::Area& area) {
+        area.route("GET", "/api/tasks/{other}", Guard::user(), who);
+    };
+    bool refused = false;
+    try {
+        actio::assembleApp("test", actio::makeServices(true, {}), {}, {{"collide", collide}});
+    } catch (const std::invalid_argument&) {
+        refused = true;
+    }
+    require(refused, "two routes for one address accepted");
+}
+
+void checkDiscovery() {
+    std::set<std::string> names;
+    for (const auto& area : actio::areaEntries()) require(names.insert(area.name).second, "area listed twice");
+    actio::assembleApp("test", actio::makeServices(true, {}));
+    actio::assembleApp("test", actio::makeServices(false, {}));
+}
+
+void checkJobs() {
+    const auto setting = [](std::string value) { return [value](const std::string&) { return value; }; };
+    require(!actio::backgroundJobsEnabled(setting("")) && !actio::backgroundJobsEnabled(setting("0"))
+        && actio::backgroundJobsEnabled(setting("1")), "background jobs setting differs");
+    std::atomic<int> runs{0};
+    portus::EventLoop loop;
+    {
+        std::vector<actio::Job> jobs;
+        jobs.push_back({"fails", std::chrono::milliseconds(5), [&](actio::Call&) {
+            ++runs;
+            throw std::runtime_error("expected in this test");
+        }, true});
+        actio::JobRunner runner(loop, actio::makeServices(true, {}), std::move(jobs));
+        loop.set_timer(60, [&] { loop.stop(); });
+        loop.run();
+    }
+    require(runs > 1, "a failed job stopped its schedule");
+}
+}
+
+int main() try {
+    checkRoutes();
+    checkCollisions();
+    checkDiscovery();
+    checkJobs();
+    return 0;
+} catch (const std::exception& error) {
+    std::fprintf(stderr, "%s\n", error.what());
+    return 1;
+}

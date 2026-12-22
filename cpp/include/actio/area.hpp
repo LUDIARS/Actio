@@ -1,0 +1,212 @@
+#pragma once
+// The seam every migrated area plugs into. An area lives in cpp/areas/<name>/ and defines
+// `void register_<name>(actio::Area& area)` in register.cpp; CMake finds it, so adding routes never
+// touches main.cpp, CMakeLists.txt or another area's files. See cpp/areas/README.md.
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+#include "actio/comment_events.hpp"
+#include "actio/issue_fields.hpp"
+#include "portus/db.hpp"
+#include "portus/http.hpp"
+#include "portus/net.hpp"
+
+namespace actio {
+// How the request reached Actio. Loopback and CfAccess are the local owner; Token is a Cernere login.
+enum class Access { Anonymous, Loopback, CfAccess, Token };
+
+struct Principal {
+    std::string id = "anonymous";
+    std::string name;
+    std::string email;
+    std::string role = "general";
+    Access access = Access::Anonymous;
+
+    bool anonymous() const { return access == Access::Anonymous; }
+    // The person at this PC. Only the verified access path decides this, never a claimed ID.
+    bool localOwner() const { return access == Access::Loopback || access == Access::CfAccess; }
+};
+
+// A rejection with a complete JSON body. Use WriteError (write_input.hpp) for a plain {"error": message}.
+class HttpReject : public std::runtime_error {
+public:
+    HttpReject(int status, portus::Json body)
+        : std::runtime_error("request rejected"), status(status), body(std::move(body)) {}
+    HttpReject(int status, const char* error)
+        : HttpReject(status, portus::Json::object({{"error", error}})) {}
+    HttpReject(int status, const std::string& error) : HttpReject(status, error.c_str()) {}
+    const int status;
+    const portus::Json body;
+};
+
+// Replaceable services. The defaults keep the candidate's current behaviour, so an area can be written
+// and tested before the owner of a service has finished it.
+class Identity {
+public:
+    virtual ~Identity() = default;
+    // Identify the caller. Throws HttpReject when the request may not enter at all.
+    virtual Principal resolve(const portus::RequestContext& request) = 0;
+};
+
+class UserDirectory {
+public:
+    struct User { std::string id, name, email, role; };
+    virtual ~UserDirectory() = default;
+    // Personal data comes from Cernere at display time and is never written to the Actio database.
+    virtual User find(std::string_view id) = 0;
+};
+
+class ActivityLog {
+public:
+    virtual ~ActivityLog() = default;
+    virtual void write(std::string_view user, std::string_view name, std::string_view action,
+                       std::string_view detail) = 0;
+    // Newest first, as GET /api/admin/activity-logs returns them.
+    virtual portus::Json recent(std::size_t limit) = 0;
+};
+
+// Pushes `notification` frames to every WebSocket session of the given users. Callable from any thread.
+class Push {
+public:
+    using Sink = std::function<void(std::vector<std::string> users, portus::Json message)>;
+    void connect(Sink sink);
+    void notify(std::vector<std::string> users, std::string_view event, portus::Json payload) const;
+
+private:
+    mutable std::mutex mutex_;
+    Sink sink_;
+};
+
+using Setting = std::function<std::string(const std::string& key)>;
+using Fetch = std::function<portus::FetchResponse(const std::string& url, const portus::FetchRequest& request)>;
+
+struct Services {
+    bool localMode = false;
+    std::shared_ptr<portus::DbPool> pool;
+    // Empty when unset. Never put a value into a log, an error body or a contract observation.
+    Setting setting;
+    // Every outbound request goes through here so tests can replace it.
+    Fetch fetch;
+    std::shared_ptr<Identity> identity;
+    std::shared_ptr<UserDirectory> users;
+    std::shared_ptr<ActivityLog> activity;
+    std::shared_ptr<Push> push;
+    std::shared_ptr<IssueFields> fields;
+    std::shared_ptr<CommentEvents> comments;
+};
+// Defaults: process environment, portus::fetch, the direct loopback owner, placeholder names, logs/activity.log.
+std::shared_ptr<Services> makeServices(bool localMode, std::shared_ptr<portus::DbPool> pool);
+
+// What a route demands before its handler runs. Team checks need {teamId} in the path.
+struct Guard {
+    enum class Kind { Open, User, Role, TeamMember, TeamLeader };
+    Kind kind = Kind::User;
+    std::string role;
+
+    static Guard open() { return {Kind::Open, {}}; }
+    static Guard user() { return {Kind::User, {}}; }
+    static Guard hasRole(std::string role) { return {Kind::Role, std::move(role)}; }
+    static Guard teamMember() { return {Kind::TeamMember, {}}; }
+    static Guard teamLeader() { return {Kind::TeamLeader, {}}; }
+};
+
+// One admitted request or command. The database lease is taken on first use and shared by the whole call.
+class Call {
+public:
+    Call(Services& services, Principal principal, portus::DbDeadline deadline)
+        : services(services), principal(std::move(principal)), deadline(deadline) {}
+
+    portus::DbConnection& db();
+    Services& services;
+    const Principal principal;
+    const portus::DbDeadline deadline;
+    // Set by the team guards: "leader", "member" or "admin".
+    std::string teamRole;
+
+private:
+    std::unique_ptr<portus::DbConnection> connection_;
+};
+
+class HttpCall : public Call {
+public:
+    HttpCall(Services& services, Principal principal, portus::DbDeadline deadline, portus::RequestContext& request)
+        : Call(services, std::move(principal), deadline), request(request) {}
+
+    // The JSON object body, parsed on first use so authorization and 404 answers come first, as in Node.
+    const portus::Json& body();
+    // A path parameter. An embedded NUL reads as an empty string, which matches no row.
+    std::string param(const std::string& name) const;
+    portus::RequestContext& request;
+
+private:
+    std::optional<portus::Json> body_;
+};
+
+using HttpHandler = std::function<portus::Reply(HttpCall&)>;
+using WsHandler = std::function<portus::Json(Call&, const portus::Json& payload)>;
+using JobHandler = std::function<void(Call&)>;
+
+struct RouteOptions {
+    std::chrono::milliseconds timeout{8000};
+    // Hono's bodyLimit for this route. Unset uses the server's 1 MiB.
+    std::optional<std::size_t> maxBodyBytes;
+};
+
+struct WsCommand {
+    std::string module;
+    std::string action;
+    // Empty admits every signed-in user; "admin" matches Node's requireRole.
+    std::string role;
+    WsHandler run;
+};
+
+struct Job {
+    std::string name;
+    std::chrono::milliseconds interval;
+    JobHandler run;
+    bool runAtStart = false;
+};
+
+// Collects one area's registrations.
+class Area {
+public:
+    explicit Area(std::shared_ptr<Services> services) : services_(std::move(services)) {}
+
+    void route(std::string method, std::string path, Guard guard, HttpHandler handler, RouteOptions options = {});
+    void command(std::string module, std::string action, WsHandler handler, std::string role = {});
+    // Periodic work. Never overlaps itself, and only runs when ACTIO_BACKGROUND_JOBS=1.
+    void every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart = false);
+    // Runs around every matched route, lower order outermost. See cpp/areas/README.md for the assigned orders.
+    void middleware(int order, portus::Middleware middleware);
+    // Last-resort access to server options such as allowed_hosts.
+    void configure(std::function<void(portus::HttpServerOptions&)> change);
+    // For handlers that must answer in a shape route() cannot express.
+    void rawRoute(portus::RouteDef route);
+
+    // Replace a service here, before any request is served.
+    Services& services() { return *services_; }
+    const std::shared_ptr<Services>& sharedServices() const { return services_; }
+
+    std::vector<portus::RouteDef> routes;
+    std::vector<WsCommand> commands;
+    std::vector<Job> jobs;
+    std::vector<std::pair<int, portus::Middleware>> middlewares;
+    std::vector<std::function<void(portus::HttpServerOptions&)>> changes;
+
+private:
+    std::shared_ptr<Services> services_;
+};
+
+struct AreaEntry {
+    const char* name;
+    void (*add)(Area&);
+};
+// Generated by CMake from cpp/areas/*/register.cpp.
+const std::vector<AreaEntry>& areaEntries();
+
+// JSON with the Cache-Control every private answer carries.
+portus::Reply privateJson(const portus::Json& body, int status = 200);
+}
