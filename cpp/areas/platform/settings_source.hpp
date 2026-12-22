@@ -52,12 +52,6 @@ private:
     std::vector<std::pair<std::string, std::string>> secrets_;
 };
 
-// The callable loadSettings returns, so the area can find the source behind Services::setting again.
-struct LayeredSetting {
-    std::shared_ptr<SettingsSource> source;
-    std::string operator()(const std::string& key) const { return source->get(key); }
-};
-
-// The source behind Services::setting. Opens the layers here when main.cpp has not done so.
+// Makes Services::setting read all layers.
 std::shared_ptr<SettingsSource> installSettings(Services& services);
 }

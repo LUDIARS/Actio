@@ -32,18 +32,14 @@ Node の動作のうち、写したもの。
 `Services::setting` が読む順: Excubitor の接続先 (`ACTIO_PORT`・`ACTIO_URL`・`ACTIO_FRONTEND_URL` が決める 3 キー) > 注入された環境変数 >
 `EXCUBITOR_SERVICE_CONFIG_JSON` > 暗号化 config > secret-agent から受け取った secret。未設定は空文字。
 
-- **起動の最初に読む口:** `actio/platform/settings.hpp` の `loadSettings()`。順番は Node の `secretManager.init` と同じ。
-  `main.cpp` が最初に呼び、結果を `services->setting` に入れてから `ACTIO_LOCAL_MODE`・`ACTIO_PORT` などを読む。platform は
-  それを見つけて使い、層を 2 度開かない。土台が `main.cpp` をつなぐまでは、platform の登録のときに開く。その間、`main.cpp` が
-  先に読む値 (`ACTIO_LOCAL_MODE`・`ACTIO_PORT`・`ACTIO_PM_NODE_PORT`・`ACTIO_ISSUE_CUSTOM_FIELDS`・`EXCUBITOR_SERVICE_VERSION`) と
-  `readLocalMode` が確かめる `ACTIO_PUBLIC_URL`・`FRONTEND_URL` には、保存した設定が効かない。
-  保存した側の `ACTIO_LOCAL_MODE` が実際のモードと食い違うときは起動を止める。
+- **環境変数からしか読めない値:** `main.cpp` が area の登録より前に読む `ACTIO_LOCAL_MODE`・`ACTIO_PORT`・`ACTIO_PM_NODE_PORT`・
+  `ACTIO_ISSUE_CUSTOM_FIELDS`・`EXCUBITOR_SERVICE_VERSION` と、`readLocalMode` が確かめる `ACTIO_PUBLIC_URL`・`FRONTEND_URL`。
+  保存した側の `ACTIO_LOCAL_MODE` が実際のモードと食い違うときは起動を止める。土台で `setting` から読む形に変えたい。**未決**
 - **登録の順番:** area は名前順に登録される。`platform` より前の area (`access`・`chat`・`collab`) が登録中に `setting` を読むと、
   環境変数しか見えない。値は要求を受けてから読む。
 - **SSM は移していない。** `SECRETS_PROVIDER=ssm`、または未指定で `SSM_PATH_PREFIX` があるときは起動エラーにする。catalog は `env`。**未決**
 - **開発機での CTest:** `actio_areas_boundary` と `actio_route_list` は本物の環境変数で登録する。既定の場所に暗号化 config があり、
   `ACTIO_CONFIG_KEY` が無い PC では起動エラーと同じ理由で失敗する。Windows で流すときは `LOCALAPPDATA` を空の場所に向ける。
-  `main.cpp` がつながったら `installSettings` の「まだ開いていなければ開く」を外せるので、この制限も無くなる。
 - 空文字を注入した `CORS_ORIGIN` は、Node では空の origin、C++ では未設定と同じ (`setting` が区別しない)。
 
 ## 経路
