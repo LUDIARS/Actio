@@ -64,7 +64,6 @@ public:
         auto match = router_.match(input.method, input.target);
         if (!match) throw std::runtime_error("no route for " + input.method + ' ' + input.target);
         portus::RequestContext request;
-        request.req_id = "generated";
         request.method = input.method;
         request.target = input.target;
         request.path = input.target.substr(0, input.target.find('?'));
@@ -76,6 +75,9 @@ public:
         request.body = input.body;
         request.headers.add("Host", "127.0.0.1:17880");
         for (const auto& [name, value] : input.headers) request.headers.add(name, value);
+        // As the server does with accept_request_id.
+        const auto given = request.headers.get("x-request-id");
+        request.req_id = given.empty() ? "generated" : given;
         return run(request, 0);
     }
     portus::Reply get(std::string target) const { return send({.target = std::move(target)}); }

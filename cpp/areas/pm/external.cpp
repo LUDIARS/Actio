@@ -34,6 +34,7 @@ portus::FetchResponse send(const Services& services, const std::string& origin, 
     request.timeout_ms = timeoutMs;
     request.max_response_bytes = maxResponseBytes;
     request.return_redirects = true;
+    request.ignore_body = request.method == "PATCH";  // Only the status of a write is used.
     try {
         for (int hop = 0; hop < 5; ++hop) {
             auto response = services.fetch(origin + path, request);

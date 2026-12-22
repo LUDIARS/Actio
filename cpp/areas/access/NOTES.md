@@ -44,8 +44,8 @@
 
 ## 残っていること
 
-- **Cernere が `https://` のとき**: Portus の WebSocket クライアントは `wss://` に対応していない。名前とプロフィールは代役・502 に、
-  `resolveDiscordUser` は `CernereError` になる。`http://` (同じ PC や閉じた経路) なら動く。Portus の変更が要る。
+- **Cernere が `https://` のとき**: `wss://` でつなぎ、証明書と接続先の名前を検証する。検証に通らなければ、名前とプロフィールは代役・502 に、
+  `resolveDiscordUser` は `CernereError` になる。テスト用の証明書と代役で確かめた。
 - **Cernere のログインでの利用** (`ACTIO_TUNNEL_AUTH=cernere` と公開モード): `concordia_routes.cpp` の 59 経路と WebSocket の `group.*`
   (予定の 4 コマンド) は、トークンの利用者を通さない。本番に該当する利用者がいないので、対応は切り替えのあとに回すと決まった
   (設計書 N2、12/22)。入れるときは、Node の閲覧範囲を SQL に足してから `Identity` に載せ替える。

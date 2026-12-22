@@ -2,7 +2,7 @@
 
 要件 ID `AT-PORTUS-BACKEND` の続き。[C++ 移行仕様](portus-backend.md) の段階 5 の残りを、Portus (C++23) の上で 8 つの area に分けて移した。この文書は、いまの構成、決めたこと、残っている作業をまとめる。
 
-書いてある状態は 2026-12-23 05:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177 と、閉鎖テストの直しまで)、Portus `57c5a18`、Lorica `6a7af5d`。
+書いてある状態は 2026-12-23 17:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177、閉鎖テストの直し、契約の注入まで)、Portus `19a7c02`、Terpsichore `51f8e3c`、Lorica `6a7af5d`。
 
 書いていないことは決めていない。確かめていないことは「未確認」と書く。
 
@@ -24,8 +24,8 @@
 
 | 項目 | 結果 |
 |---|---|
-| CTest (Linux) | 58 件すべて合格。判定の部品 (9 章) が無いビルドでは 54 件すべて合格 |
-| Node 版との照合 (7.2) | 43 組 1,491 要求で差 0。UTC と日本時間で流した。決めた違いは 54 step (7.3) |
+| CTest (Linux) | 58 件すべて合格。判定の部品 (9 章) を含む標準のビルド。部品が無いビルドでは 54 件すべて合格 |
+| Node 版との照合 (7.2) | 43 組 1,493 要求で差 0。UTC と日本時間で流した。決めた違いは 54 step (7.3) |
 | Node と C++ の入れ替え (7.2) | 同じ DB のまま、途中で Node → C++、C++ → Node に入れ替える。43 組すべて差 0 |
 | HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
@@ -51,9 +51,8 @@
 
 ### 2.3 残っている作業
 
-1. 判定の部品 (lib/terpsichore) の C++ を、標準のビルドに入れる。C++ は Terpsichore の PR に出してある。その `main` に入ったあと、Actio の submodule の参照先を進める。それまで、部品を使う 23 行と定期処理 2 本 (`sprint-gates`、`autonomous-sprint`) はビルドから外れ、チャットの定期処理はスプリントの投稿を止める。
-2. 切り替え前の条件 (8.2)。
-3. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
+1. 切り替え前の条件 (8.2)。
+2. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
 
 ## 3. 経路と処理の一覧
 
@@ -524,7 +523,7 @@ node --experimental-strip-types scripts/inject-logs.ts check --strict --project 
 
 ### 7.3 決めた違い
 
-応答を Node と変える所は、勝手に増やさない。次の 5 種類は、該当する step に `differs: "Z1: ..."` を付けてよい。いま付いているのは 54 step (Z1 が 50、Z3 が 4)。
+応答を Node と変える所は、勝手に増やさない。次の 4 種類は、該当する step に `differs: "Z1: ..."` を付けてよい。いま付いているのは 54 step (Z1 が 50、Z3 が 4)。
 
 | 記号 | 内容 |
 |---|---|
@@ -532,7 +531,6 @@ node --experimental-strip-types scripts/inject-logs.ts check --strict --project 
 | Z2 | Node が 500 や型の読み替えで扱う入力を 400 で拒否する (NUL を含む文字列、型の違う値など) |
 | Z3 | Node が PostgreSQL で 500 になる表 (`issue_links`、`comments`、`custom_field_values`) を C++ は扱える |
 | Z4 | DB の時間切れ・切断に 503 `Database unavailable` |
-| Z5 | 来た `X-Request-Id` を応答に返さない。応答には Portus の作った値が付く。ハンドラには元の値が届く。Portus の変更待ち (9 章) |
 
 Z のほかに、使う人や運用に影響のある違い。詳しくは各 `NOTES.md`。
 
@@ -582,7 +580,6 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 残っている実装と確認。
 
-- 2.3 の 1 が入り、判定の部品を含む標準のビルドで、CTest と全 suite の照合をもう一度通す。
 - 決めた違い (7.3) と写した動作 (2.2) を K.M. が見ている。
 - Windows (VS 2026、MSVC) でビルドと CTest が通る。Revisor の審査を通す。未確認。
 - 本物の Cernere・GitHub・Notion・Concordia・Discord・Slack・LLM との通信。どれも代役だけで確かめた。未確認。
@@ -595,11 +592,10 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 設定と接続。
 
-- Portus の WebSocket クライアントは `wss://` に対応していない。`CERNERE_URL` が `https://` だと、名前とプロフィールの取得が動かない (名前は代役、プロフィールは 502)。Discord からのスプリントの判断も、`ACTIO_SPRINT_CC_ADMINS` に載っている人のほかは本人を照合できず、拒否で確定する。`http://` のループバックなら関係しない。Portus の変更待ち (9 章)。
+- `CERNERE_URL` が `https://` なら、WebSocket も `wss://` でつなぎ、証明書と接続先の名前を検証する。手元の証明書で確かめた。本物の Cernere とはつないでいない。検証に通らないと、名前は代役、プロフィールは 502 になる。
 - `ACTIO_CLOUDFLARE_ENABLED`、`ACTIO_CF_ACCESS_TEAM_DOMAIN`、`ACTIO_CF_PUBLIC_ORIGIN` を C++ 版にも同じ値で渡し、本物の Access で確かめる。テスト用の鍵でしか確かめていない。
 - Discord のコマンド (`/api/chat/commands/discord/...`) は、Cloudflare Access の既定の設定では 403 になる可能性がある。Concordia が受けて中継するなら別。
 - AWS SSM から secret を読む方法は移していない。使っているなら起動時に止まる。
-- 応答の `X-Request-Id` は、来た値を返さない (Z5)。
 - 設定の読み方 (暗号化 config、secret-agent) が本番の起動経路で動くこと。`DATABASE_URL` の出どころは未確認。
 - 待受は常に 127.0.0.1。外からは `actio-web` かトンネルを通す。`actio-web` の中継先を C++ に向けて、ログイン・購読・一覧の最終ページ・更新を実経路で確かめる。
 
@@ -636,7 +632,7 @@ DB。
 - 非公開の submodule で、取得できない環境がある。`lib/terpsichore/cpp/CMakeLists.txt` があれば link し、無ければ、それを使う経路を外してビルドする (`ACTIO_HAS_TERPSICHORE`)。
 - 別の場所の部品で試すときは `ACTIO_TERPSICHORE_DIR` にそのパスを入れて、`scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` を流す。
 - 部品は Actio のヘッダを使わない。DB・HTTP・権限の確認は area の側に置く。判定の中身はこのリポジトリに書かない。
-- いまの submodule の参照先には `cpp/` が無いので、標準のビルドは部品なしになる (2.3)。参照先は、Terpsichore の `main` に入ったコミットにだけ進める。
+- submodule の参照先は、Terpsichore の `main` に入ったコミットにだけ進める。
 
 middleware の order (小さいほど外側)。Node の `src/app.ts` の順。
 
@@ -654,23 +650,18 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 土台に残っていること。
 
-1. Portus の変更待ちのもの。[Portus の PR 9 番](https://github.com/LUDIARS/Portus/pull/9) に出してある。`main` へのマージは K.M. が行う。入ったら `scripts/cpp-cloud.sh` の `portus_rev` を進め、用意してある Actio 側の変更を入れて、全部を流し直す。
-   - `wss://` に繋ぐ (8.2)。証明書と接続先の名前を検証する。
-   - 来た `X-Request-Id` を応答とログに使う (Z5)。
-   - DB を再起動したあと、切れた待機中の接続を貸し出さない。いまは、残っていた接続の数だけ 503 を返す。
-   - 状態コードだけを使う要求で、応答の本文が途中で切れても成否を正しく扱う。いまは、200 を受け取ったあとに切れた通知を次の回にもう一度送る。
-   - 想定外の Host への HEAD に、本文を付けずに 421 を返す。
-2. Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
+- Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
+- Revisor の C++ 静的解析 (`praesidium.json`) は、Structor で取り込んだ Portus `57c5a18` のヘッダを使う。このブランチは `19a7c02` のヘッダを使うので、審査に出す前に、新しい版のヘッダを取り込んで参照を変える。`cpp/areas/` のファイルも、まだ登録していない。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
 
 ### 決まったこと
 
-- **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。C++ は Terpsichore の PR に出し、その `main` へのマージは K.M. が行う。
+- **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。
 - **トークンの利用者 (N2)。** 本番に Cernere でログインする利用者はいない。早い時期に移した経路をトークンの利用者に開くのは、切り替えのあとに回す。Cloudflare Access の持ち主は全経路を使える (#173)。
 - **PR とマージ。** GitHub の PR を使う。確認の通った PR はまとめ役が `feat/cpp-backend` に入れる。`main` へのマージは K.M.。
 - **Augur の契約の注入 (N8)。** クラウドで行った。使う npm のパッケージは `web-tree-sitter` と `tree-sitter-wasms` (7.1)。
-- **Portus の変更。** Portus の PR に出す。その `main` へのマージは K.M. が行う。
+- **Portus と Terpsichore の変更。** K.M. の 12/23 の返事で、どちらも `main` に入れた (Portus #9、Terpsichore #1)。
 - **切り替え。** 本番の切り替えは K.M. が声をかけるまでしない。
 
 ### 決めてもらう点
@@ -694,5 +685,3 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 **N10. セッションと利用者情報のキャッシュ。** 仮: C++ はプロセス内に持ち、Redis を使わない。TTL は Node と同じ 1 時間。併走中は Node とキャッシュを共有しない。
 
 **N11. AWS SSM からの secret の読み取り。** 移していない。catalog の指定は `env`。本番で使っていなければ、このままにする。
-
-**N12. 来た `X-Request-Id` を応答に返すか。** Portus の PR に出した (9 章)。入るまでは返さない (Z5)。

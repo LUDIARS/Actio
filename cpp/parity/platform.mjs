@@ -12,6 +12,8 @@ export default {
     { name: "許した origin", path: "/api/timetable", headers: { origin }, compareHeaders: edge },
     { name: "別の origin", path: "/api/timetable", headers: { origin: "http://127.0.0.1:1" }, compareHeaders: edge },
     { name: "公開イシュー", path: "/api/public/issues", compareHeaders: edge },
+    { name: "来た要求の ID", path: "/api/timetable", headers: { "x-request-id": "caller-1" }, compareHeaders: [...edge, "x-request-id"] },
+    { name: "存在しない API の要求の ID", path: "/api/nope", headers: { "x-request-id": "caller-2" }, compareHeaders: [...edge, "x-request-id"] },
     { name: "HEAD", method: "HEAD", path: "/api/timetable", compareHeaders: edge },
     { name: "存在しない経路", path: "/nope", compareHeaders: edge },
     { name: "存在しない API", method: "POST", path: "/api/nope", body: {}, compareHeaders: edge },

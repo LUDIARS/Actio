@@ -10,6 +10,8 @@ void postToService(const Services& services, const std::string& url, const portu
     request.headers.emplace_back("Accept", "*/*");
     request.body = body.dump();
     request.timeout_ms = 10'000;
+    // Accepted is accepted, even when the rest of the answer is lost. Sending again would deliver it twice.
+    request.ignore_body = true;
     int status = 0;
     try {
         status = services.fetch(url, request).status;

@@ -10,7 +10,7 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=${ACTIO_CPP_WORK:-$HOME/.cache/actio-cpp}
 # 担当全員が同じ版で確かめるため、取得する版を固定する。上げるときは土台の担当がここを変える。
-portus_rev=${PORTUS_REV:-57c5a182e836}
+portus_rev=${PORTUS_REV:-19a7c0296f04}
 lorica_rev=${LORICA_REV:-6a7af5d}
 # 判定の部品 (非公開の submodule)。中に cpp/ が無ければ、それを使う経路を外してビルドする。
 terpsichore=${ACTIO_TERPSICHORE_DIR:-$root/lib/terpsichore}/cpp

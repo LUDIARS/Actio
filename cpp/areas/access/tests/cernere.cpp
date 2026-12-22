@@ -1,11 +1,19 @@
 // The project connection to Cernere, against a real WebSocket server on this machine.
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <thread>
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+#include <openssl/x509v3.h>
 #include "cernere_client.hpp"
 #include "fixture.hpp"
 #include "portus/event_loop.hpp"
+#include "portus/id.hpp"
+#include "portus/tls.hpp"
 
 namespace {
 using portus::Json;
@@ -22,8 +30,9 @@ struct FakeCernere {
     std::vector<Json> commands;
     std::vector<std::shared_ptr<portus::WebSocket>> sockets;
 
-    FakeCernere() {
+    explicit FakeCernere(std::shared_ptr<const portus::TlsServerContext> tls = {}) {
         portus::HttpServerOptions options;
+        options.tls = std::move(tls);
         options.routes.emplace_back("POST", "/api/auth/login", [this](portus::RequestContext& request) {
             ++logins;
             const auto body = Json::parse(request.body);
@@ -81,6 +90,48 @@ struct FakeCernere {
                                                {"role", "general"}, {"bio", payload.at("bio")}}));
         }
         socket.send(reply.dump());
+    }
+};
+
+std::string pem(BIO* memory) {
+    char* data = nullptr;
+    const auto size = BIO_get_mem_data(memory, &data);
+    std::string text(data, static_cast<std::size_t>(size));
+    BIO_free(memory);
+    return text;
+}
+
+// A throw-away certificate for `localhost`, trusted through SSL_CERT_FILE like a private CA.
+struct Certificate {
+    std::string certificate, key;
+    std::filesystem::path file = std::filesystem::temp_directory_path() / ("actio-cernere-" + portus::uuidv4() + ".pem");
+
+    Certificate() {
+        const std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> pair(EVP_PKEY_Q_keygen(nullptr, nullptr, "EC", "P-256"), EVP_PKEY_free);
+        const std::unique_ptr<X509, decltype(&X509_free)> cert(X509_new(), X509_free);
+        X509_set_version(cert.get(), 2);
+        ASN1_INTEGER_set(X509_get_serialNumber(cert.get()), 1);
+        X509_gmtime_adj(X509_getm_notBefore(cert.get()), -60);
+        X509_gmtime_adj(X509_getm_notAfter(cert.get()), 3600);
+        X509_set_pubkey(cert.get(), pair.get());
+        auto* name = X509_get_subject_name(cert.get());
+        X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("localhost"), -1, -1, 0);
+        X509_set_issuer_name(cert.get(), name);
+        auto* names = X509V3_EXT_conf_nid(nullptr, nullptr, NID_subject_alt_name, "DNS:localhost");
+        X509_add_ext(cert.get(), names, -1);
+        X509_EXTENSION_free(names);
+        X509_sign(cert.get(), pair.get(), EVP_sha256());
+        auto* memory = BIO_new(BIO_s_mem());
+        PEM_write_bio_X509(memory, cert.get());
+        certificate = pem(memory);
+        memory = BIO_new(BIO_s_mem());
+        PEM_write_bio_PrivateKey(memory, pair.get(), nullptr, nullptr, 0, nullptr, nullptr);
+        key = pem(memory);
+        std::ofstream(file, std::ios::binary) << certificate;
+    }
+    ~Certificate() {
+        std::error_code ignored;
+        std::filesystem::remove(file, ignored);
     }
 };
 
@@ -162,10 +213,38 @@ void checkClient() {
     failure([&] { access::fetchProfile(*services, "a"); });
     require(cernere.logins == 3, "a failed login was repeated at once");
 }
+
+#ifndef _WIN32
+// An https Cernere: the login and the project connection both check its certificate. Runs in a process that has not read
+// the CA list yet, so it comes before anything else that uses TLS.
+void checkTls() {
+    const Certificate trusted, other;
+    setenv("SSL_CERT_FILE", trusted.file.c_str(), 1);
+    const auto ask = [](const Certificate& certificate, const char* host, int& logins) {
+        FakeCernere cernere(portus::TlsServerContext::from_pem(certificate.certificate, certificate.key));
+        auto services = actio::makeServices(true, {});
+        const std::map<std::string, std::string> settings{
+            {"CERNERE_URL", std::string("https://") + host + ':' + std::to_string(cernere.port)},
+            {"CERNERE_PROJECT_CLIENT_ID", "actio"}, {"CERNERE_PROJECT_CLIENT_SECRET", "fixture-only"}};
+        services->setting = [&](const std::string& key) { return settings.contains(key) ? settings.at(key) : std::string(); };
+        services->users = access::makeCernereUsers(access::makeCernereClient(services));
+        const auto name = services->users->find("a").name;
+        logins = cernere.logins;
+        return name;
+    };
+    int logins = 0;
+    require(ask(trusted, "localhost", logins) == "Name a" && logins == 1, "no answer from Cernere over TLS");
+    require(ask(other, "localhost", logins) == "user-a" && logins == 0, "an unknown certificate was trusted");
+    require(ask(trusted, "127.0.0.1", logins) == "user-a" && logins == 0, "a certificate for another host was trusted");
+}
+#else
+void checkTls() {}
+#endif
 }
 
 int main() try {
     checkClient();
+    checkTls();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

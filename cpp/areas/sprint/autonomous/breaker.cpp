@@ -31,6 +31,7 @@ Breaker checkSprintBreaker(Call& call, portus::FetchCancelFlag cancel) {
     request.headers = {{"Content-Type", "application/json"}, {"Accept", "*/*"}};
     request.body = R"({"source":"actio_sprint"})";
     request.timeout_ms = 5000;
+    request.ignore_body = true;  // The status is the whole answer.
     request.cancel = std::move(cancel);
     try {
         // The path is absolute, so a path inside CONCORDIA_URL is dropped, as `new URL(path, base)` does.

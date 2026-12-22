@@ -193,10 +193,8 @@ void addEnvelope(Area& area) {
     const auto policy = readEnvelopePolicy(*services);
 
     area.middleware(100, [](RequestContext& request, const Next& next) {
-        // Portus writes its own X-Request-Id over any other value today (NOTES.md), so the caller's id only
-        // reaches the handlers until the server can echo it.
-        const auto incoming = request.headers.get("x-request-id");
-        const auto id = incoming.empty() ? request.req_id : incoming;
+        // The server took the caller's X-Request-Id, or made one (accept_request_id in main.cpp).
+        const auto& id = request.req_id;
         request.state.set("requestId", id);
         auto reply = next();
         setHeader(reply, "X-Request-Id", id);

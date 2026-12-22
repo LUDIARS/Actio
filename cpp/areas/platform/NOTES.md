@@ -6,7 +6,6 @@
 
 | 項目 | Node | C++ | 理由 |
 |---|---|---|---|
-| 来た `X-Request-Id` | 応答にそのまま返す | 応答には Portus が作った UUID が付く | Portus が `x-request-id` を自分の値で書き、ほかの値を捨てる (`server.cpp` の `serialize`)。ハンドラには `request.state` の `requestId` で渡している。Portus に引き継ぎの口が要る。**未決** |
 | ローカルモードの境界の 403 | access log に残らない | 残る | 境界 (order 250) が access log の内側にあるため (設計書 9 章)。status、本文、ヘッダーは同じ |
 | 1 MiB を超える本文 | 上限なし | 413 `{"error":"Request body is too large"}` | Portus の既定の上限。文は移行済み経路の `parseWriteBody` と同じ |
 | `Transfer-Encoding: chunked` | 受ける | 411 | Portus が受けない |
