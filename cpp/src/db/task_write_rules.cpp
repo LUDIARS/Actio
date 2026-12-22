@@ -3,6 +3,7 @@
 #include <regex>
 #include <set>
 #include "actio/local_owner.hpp"
+#include "actio/team/ai_member.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
 
@@ -174,7 +175,34 @@ bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, std::strin
     return assignee == local_owner_id || isTeamMember(connection, deadline, team, assignee);
 }
 
-void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current) {
+void alignTaskExecutor(Json& changes, const Json& current, const Json& input) {
+    if (next(changes, current, "teamId").as_string().empty()) return;
+    const auto requested = [&](std::string_view key, std::string_view alias) {
+        const auto* value = input.find(key);
+        return value ? value : input.find(alias);
+    };
+    const auto* type = requested("executorType", "executor_type");
+    const auto* executor = requested("aiExecutor", "ai_executor");
+    if (const auto callName = team::aiCallName(next(changes, current, "assigneeId").as_string())) {
+        if (type && *type == Json("human"))
+            throw WriteError("executor_type must be ai when assignee_id is an AI member");
+        if (executor && executor->is_string() && executor->as_string() != *callName)
+            throw WriteError("ai_executor must be " + std::string(*callName) + " when assignee_id is that AI member");
+        const Json name(*callName);
+        changes.set("executorType", "ai");
+        changes.set("aiExecutor", name);
+        return;
+    }
+    const auto previous = team::aiCallName(current.at("assigneeId").as_string());
+    if (previous && !type && !executor && current.at("executorType") == Json("ai")
+        && current.at("aiExecutor") == Json(*previous)) {
+        changes.set("executorType", "human");
+        changes.set("aiExecutor", Json());
+    }
+}
+
+void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current,
+                       const Json& input) {
     validateSource(changes, current);
     normalizeDeadline(connection, deadline, changes);
     if (changes.find("deadline") && current.at("creatorType") == Json("ai")
@@ -183,6 +211,7 @@ void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& chan
     validateLane(changes, current);
     if (current.is_null()) applyProject(connection, deadline, changes, current);
     validateTeam(connection, deadline, changes, current);
+    alignTaskExecutor(changes, current, input);
     if (!current.is_null()) applyProject(connection, deadline, changes, current);
 }
 
