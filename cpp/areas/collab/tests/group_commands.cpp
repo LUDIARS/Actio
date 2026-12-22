@@ -55,6 +55,53 @@ void check() {
     require(app.run("create_event", Json::object({{"groupId", "open"}, {"title", "T"}, {"date", "2027-01-01"}}))
         == Json("Not a member"), "a token login acted as the owner");
 }
+
+void checkManagement() {
+    fixture::App app;
+    app.pool->answer = [](const portus::DbQuery& query, portus::DbResult& result) {
+        const auto& p = query.params;
+        if (query.sql.starts_with("SELECT role FROM group_members")) {
+            if (p.at(1) == "boss") result.append({"owner"});
+            else if (p.at(0) == "led" && p.at(1) != "nobody") result.append({p.at(1) == "me" ? "leader" : "member"});
+        } else {
+            answer(query, result);
+        }
+    };
+    const auto payload = [](const char* group, const char* target, Json role = {}) {
+        return Json::object({{"groupId", group}, {"targetUserId", target}, {"role", std::move(role)}});
+    };
+    for (const char* action : {"invite", "update_member_role"}) {
+        require(app.run(action, group("")) == Json("groupId is required")
+            && app.run(action, group("led")) == Json("targetUserId is required")
+            && app.run(action, payload("missing", "a")) == Json("Group not found"), "refusal order differs");
+    }
+    require(app.run("invite", payload("open", "a")) == Json("グループリーダーまたは管理者のみ招待できます")
+        && app.run("update_member_role", payload("open", "a")) == Json("グループリーダーまたは管理者のみロールを変更できます")
+        && app.run("update_modules", group("open")) == Json("Permission denied")
+        && app.run("update_modules", group("led")) == Json("enabledModules must be an array"), "permission differs");
+    require(app.run("update_member_role", payload("led", "nobody", "x")) == Json("role は leader/member のいずれかを指定してください")
+        && app.run("update_member_role", payload("led", "nobody", "member")) == Json("対象メンバーが見つかりません")
+        && app.run("update_member_role", payload("led", "boss", "member")) == Json("オーナーのロールは変更できません"), "role check differs");
+    require(app.pushes.empty() && app.log->lines.empty() && app.pool->commits == 0, "a refused command had effects");
+    app.identity->principal.role = "admin";
+    require(app.run("update_modules", group("open")) == Json("enabledModules must be an array"), "an admin was refused");
+    app.identity->principal.role = "general";
+
+    require(app.run("invite", payload("led", "guest")).at("message") == Json("user-guest をグループに招待しました")
+        && app.run("update_member_role", payload("led", "guest", "leader")).at("message") == Json("ロールを leader に変更しました"),
+        "answer differs");
+    require(app.pushes.size() == 1 && app.pushes.front().first == std::vector<std::string>{"a", "b"}
+        && app.pushes.front().second.at("payload") == Json::object({{"groupId", "led"}, {"invitedUserId", "guest"},
+            {"invitedUserName", "user-guest"}, {"invitedBy", "user-me"}}), "invitation notice differs");
+    require(app.log->lines == std::vector<std::string>{
+        "me|user-me|グループ招待|「user-guest」をグループ「Open」に招待しました",
+        "me|user-me|ロール変更|「user-guest」のロールを「leader」に変更しました（グループ: Open）"}, "activity log differs");
+}
 }
 
-int main() { return fixture::run(check); }
+int main() {
+    return fixture::run([] {
+        check();
+        checkManagement();
+    });
+}

@@ -60,6 +60,50 @@ Json leave(Call& call, const Json& payload) {
     return Json::object({{"message", "Left group"}});
 }
 
+Json invite(Call& call, const Json& payload) {
+    const auto group = requiredId(payload, "groupId");
+    const auto target = requiredId(payload, "targetUserId");
+    const auto change = inTransaction(call, [&](Session db) {
+        auto name = requireManagedGroup(db, group, call.principal.id, call.principal.role,
+                                        "グループリーダーまたは管理者のみ招待できます");
+        inviteMember(db, group, target);
+        return Change{std::move(name), otherMembers(db, group, call.principal.id)};
+    });
+    const auto user = displayName(call, call.principal.id);
+    const auto invited = call.services.users->find(target).name;
+    call.services.activity->write(call.principal.id, user, "グループ招待",
+                                  "「" + invited + "」をグループ「" + change.group + "」に招待しました");
+    call.services.push->notify(change.recipients, "group.member_invited", Json::object({
+        {"groupId", group}, {"invitedUserId", target}, {"invitedUserName", invited}, {"invitedBy", user}}));
+    return Json::object({{"message", invited + " をグループに招待しました"}});
+}
+
+Json updateMemberRole(Call& call, const Json& payload) {
+    const auto group = requiredId(payload, "groupId");
+    const auto target = requiredId(payload, "targetUserId");
+    std::string role;
+    const auto name = inTransaction(call, [&](Session db) {
+        auto managed = requireManagedGroup(db, group, call.principal.id, call.principal.role,
+                                           "グループリーダーまたは管理者のみロールを変更できます");
+        role = changeMemberRole(db, group, target, payload.at("role"));
+        return managed;
+    });
+    const auto user = displayName(call, call.principal.id);
+    const auto changed = call.services.users->find(target).name;
+    call.services.activity->write(call.principal.id, user, "ロール変更",
+        "「" + (changed.empty() ? target : changed) + "」のロールを「" + role + "」に変更しました（グループ: " + name + "）");
+    return Json::object({{"message", "ロールを " + role + " に変更しました"}});
+}
+
+Json updateModules(Call& call, const Json& payload) {
+    const auto group = requiredId(payload, "groupId");
+    if (!canManageGroup(call.principal.role, memberRole(session(call), group, call.principal.id)))
+        throw WriteError("Permission denied", 403);
+    requireModules(payload);
+    // As PUT /api/groups/:id/modules: there is no column to write.
+    refuseAsNode();
+}
+
 // The migrated schedule and event commands, with the activity log Node writes for the two that create a row.
 Json changeSchedule(Call& call, std::string_view action, const Json& payload) {
     // runLocalGroupCommand acts as the local owner, so nobody else may reach it.
@@ -83,5 +127,8 @@ void addGroupCommands(Area& area) {
     area.command("group", "create", create);
     area.command("group", "join", join);
     area.command("group", "leave", leave);
+    area.command("group", "invite", invite);
+    area.command("group", "update_member_role", updateMemberRole);
+    area.command("group", "update_modules", updateModules);
 }
 }
