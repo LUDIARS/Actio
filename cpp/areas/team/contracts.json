@@ -70,5 +70,14 @@
     "module": "areas/team/contracts/sprint_transfer_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-198",
+    "criterion": "C-198 taskDeadline(value): 期限を秒までの UTC の文字列にし、期限を消す null だけを null のまま返す",
+    "symbol": "taskDeadline",
+    "file": "src/db/task_write_input.cpp",
+    "module": "areas/team/contracts/task_deadline_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]
