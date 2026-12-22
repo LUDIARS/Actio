@@ -64,7 +64,7 @@ export default {
     { name: "役割の変更 一般", method: "PUT", path: "/api/auth/users/user/role", headers: bearer(user), body: { role: "admin" } },
     { name: "役割の変更 管理者", method: "PUT", path: "/api/auth/users/user/role", headers: bearer(admin), body: { role: "admin" } },
     { name: "プロフィール 匿名", path: "/api/profile/me" },
-    { name: "プロフィール 利用者", path: "/api/profile/me", headers: bearer(user) },
+    { name: "プロフィール 利用者", path: "/api/profile/me", headers: bearer(user), fails: "Cernere の資格情報が無いので 502" },
     { name: "役割の設定", method: "PUT", path: "/api/profile/me/roles/group", headers: bearer(user), body: { roles: ["企画"] } },
     { name: "持ち主を名乗る", path: "/api/auth/ws-token", headers: bearer(jwt({ sub: "actio-local" })) },
     { path: "/api/auth/login-url" },

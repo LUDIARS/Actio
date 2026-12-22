@@ -1,5 +1,7 @@
 // 認証とプロフィール: ローカルモードの持ち主としての応答と、境界の拒否。
 // Cernere とは WebSocket で話すので代役を立てられない。プロフィールは、資格情報が無いときの 502 を比べる。
+const unconfigured = "CERNERE_URL と JWT_SECRET が無いので 503";
+const unreachable = "Cernere の資格情報が無いので 502";
 const at = "2026-12-01T00:00:0";
 export default {
   seed: `
@@ -14,15 +16,15 @@ export default {
       VALUES ('r1', 'peer', 'group', 'Designer', '${at}0Z', '${at}0Z'), ('r2', 'actio-local', 'group', 'Old', '${at}1Z', '${at}1Z');`,
   steps: [
     { path: "/api/auth/me", compareHeaders: ["content-type", "cache-control"] },
-    { path: "/api/auth/login-url?origin=http://localhost", compareHeaders: ["content-type", "cache-control"] },
-    { name: "ログイン未設定での交換", method: "POST", path: "/api/auth/exchange", body: { authCode: "x" } },
+    { path: "/api/auth/login-url?origin=http://localhost", compareHeaders: ["content-type", "cache-control"], fails: unconfigured },
+    { name: "ログイン未設定での交換", method: "POST", path: "/api/auth/exchange", body: { authCode: "x" }, fails: unconfigured },
     { path: "/api/auth/ws-token" },
     { name: "ログアウト", method: "POST", path: "/api/auth/logout", headers: { cookie: "actio_token=x.y.z" }, compareHeaders: ["content-type", "set-cookie"] },
     { path: "/api/auth/users/list" },
     { path: "/api/auth/users" },
     { name: "役割の変更", method: "PUT", path: "/api/auth/users/peer/role", body: { role: "admin" } },
-    { path: "/api/profile/me" },
-    { name: "プロフィール更新", method: "PUT", path: "/api/profile/me", body: { bio: "b" } },
+    { path: "/api/profile/me", fails: unreachable },
+    { name: "プロフィール更新", method: "PUT", path: "/api/profile/me", body: { bio: "b" }, fails: unreachable },
     { name: "プロフィール更新の壊れた JSON", method: "PUT", path: "/api/profile/me", body: "{" },
     { path: "/api/profile/users/peer" },
     { path: "/api/profile/users/missing" },
