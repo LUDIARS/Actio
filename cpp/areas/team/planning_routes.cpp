@@ -1,3 +1,4 @@
+#include "actio/access/guards.hpp"
 #include "portus/util.hpp"
 #include "project_sprints.hpp"
 #include "routes.hpp"
@@ -8,8 +9,7 @@ namespace {
 using portus::Json;
 
 portus::Reply postTransfer(HttpCall& call) {
-    // Node's allowLocalOwnerOr(requireRole("admin")).
-    if (!call.principal.localOwner() && call.principal.role != "admin") throw HttpReject(403, "Forbidden");
+    if (!access::localOwnerOrAdmin(call)) throw HttpReject(403, "Forbidden");
     const auto input = parseSprintTransfer(call.bodyOrNull());
     if (!input.transfer)
         throw HttpReject(400, Json::object({{"error", "Invalid sprint transfer"}, {"issues", input.issues}}));
@@ -17,8 +17,7 @@ portus::Reply postTransfer(HttpCall& call) {
 }
 
 portus::Reply getProjectSprints(HttpCall& call) {
-    // Node's requireLoopbackOrAdmin: an owner behind Cloudflare Access is a remote reader here.
-    if (call.principal.access != Access::Loopback && call.principal.role != "admin") throw HttpReject(403, "Forbidden");
+    if (!access::loopbackOrAdmin(call)) throw HttpReject(403, "Forbidden");
     const auto code = call.param("code");
     const auto summary = code.empty() ? Json() : readProjectSprints(call.db(), call.deadline, code, portus::now_ms());
     if (summary.is_null()) throw HttpReject(404, "unknown_project");

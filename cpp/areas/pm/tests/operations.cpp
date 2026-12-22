@@ -13,6 +13,7 @@ using portus::Json;
 struct FixturePool final : portus::DbPool {
     std::mutex mutex;
     std::vector<std::string> deletes;
+    std::vector<std::string> owners;
 
     class Connection final : public portus::DbConnection {
     public:
@@ -34,7 +35,15 @@ struct FixturePool final : portus::DbPool {
             else if (query.sql.starts_with("DELETE FROM pm_projects")) {
                 const std::lock_guard lock(pool_.mutex);
                 pool_.deletes.emplace_back(*query.params.at(0));
-            } else if (query.sql.contains("FROM pm_projects") && query.params.at(0) != "missing") row(*query.params.at(0));
+            } else if (query.sql.contains("INSERT INTO pm_projects")) {
+                pool_.owners.emplace_back(*query.params.at(5));
+            } else if (query.sql.contains("'hasToken'")) {
+                result.append({R"({"id":"new","name":"計画","source":"github","sourceConfig":{"hasToken":true}})"});
+            } else if (query.sql.contains("FROM pm_projects")) {
+                const auto id = query.params.at(0).value();
+                const std::lock_guard lock(pool_.mutex);
+                if (id != "missing" && std::ranges::find(pool_.deletes, id) == pool_.deletes.end()) row(id);
+            }
         }
     };
     std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(*this); }
@@ -61,17 +70,21 @@ struct Fixture {
 
     void start() {
         services->activity = log;
-        services->setting = [this](const std::string& key) { return key == "ACTIO_PM_NODE_PORT" ? nodePort : std::string(); };
+        services->setting = [this](const std::string& key) { 
+            return key == "ACTIO_PM_NODE_PORT" ? nodePort
+                : key == "ACTIO_CONFIG_KEY" ? "fixture-key-of-32-characters-long" : std::string();
+        };
         app = actio::assembleApp("test", services, node);
         router.emplace(app->options.routes);
     }
-    portus::Reply send(const char* method, const std::string& path, const char* peer = "127.0.0.1") {
+    portus::Reply send(const char* method, const std::string& path, const char* peer = "127.0.0.1", std::string body = {}) {
         const auto match = router->match(method, path);
         require(match.has_value(), "route missing");
         portus::RequestContext request;
         request.method = method;
         request.path = path;
         request.params = match->params;
+        request.body = std::move(body);
         request.remote_addr = peer;
         request.headers.add("Host", "127.0.0.1");
         return match->def->handler(request);
@@ -139,6 +152,37 @@ void checkOneSync() {
     require(f.send("POST", project + "/sync", "192.0.2.1").status == 403, "remote caller admitted");
 }
 
+// The caller found the project, and a deletion finished before the caller got the lock.
+void checkDeletedMeanwhile() {
+    Fixture f;
+    int requests = 0;
+    f.services->fetch = [&](const std::string&, const portus::FetchRequest&) { ++requests; return portus::FetchResponse{200, {}, "[]"}; };
+    f.start();
+    actio::pm::Operations operations;
+    operations.remove(*f.services, "p");
+    for (int i = 0; i < 2; ++i)
+        require(failure([&] { operations.synchronize(*f.services, "p"); }) == "Project not found", "deleted project synchronized or lock kept");
+    require(failure([&] { operations.remove(*f.services, "p"); }) == "Project not found" && f.pool->deletes.size() == 1, "project deleted twice");
+    // The periodic job still holds the row it listed before the deletion.
+    f.tick();
+    require(requests == 0 && !operations.running("p"), "work done for a deleted project");
+    f.pool->deletes.clear();
+    f.services->stop();
+    f.tick();
+    require(requests == 0, "a sync started while stopping");
+}
+
+void checkCreator() {
+    Fixture f;
+    f.start();
+    const auto reply = f.send("POST", "/api/pm/projects", "127.0.0.1",
+        R"({"name":"計画","source":"github","sourceConfig":{"owner":"o","repo":"r","token":"plain-fixture"}})");
+    require(reply.status == 201 && f.pool->owners == std::vector<std::string>{"actio-local"}
+        && f.log->lines == std::vector<std::string>{"PMプロジェクト作成 「計画」(github)"}, "creation not stored or logged once");
+    require(f.send("POST", "/api/pm/projects", "192.0.2.1", "{}").status == 403, "remote creation admitted");
+    require(f.send("POST", "/api/pm/projects", "127.0.0.1", "{}").status == 400 && f.log->lines.size() == 1, "invalid creation logged");
+}
+
 void checkFailureReleases() {
     Fixture f;
     f.services->fetch = [](const std::string&, const portus::FetchRequest&) -> portus::FetchResponse { throw portus::FetchError("connection reset"); };
@@ -178,4 +222,4 @@ void checkNodeOwnsTheSync() {
 }
 }
 
-int main() { return runChecks(checkOneSync, checkFailureReleases, checkNodeOwnsTheSync); }
+int main() { return runChecks(checkOneSync, checkDeletedMeanwhile, checkCreator, checkFailureReleases, checkNodeOwnsTheSync); }

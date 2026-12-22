@@ -222,7 +222,7 @@ struct LocalRoutes {
         try {
             patch = parseWriteBody(request.body);
         } catch (const WriteError& invalid) {
-            invalidBody.emplace(invalid.what(), invalid.status);
+            invalidBody.emplace(invalid.status == 400 ? "Invalid JSON body" : invalid.what(), invalid.status);
         }
         return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
             // Node checks the team role before it reads the body.
@@ -345,11 +345,18 @@ struct LocalRoutes {
 
     template<class Operation>
     portus::Reply write(const portus::RequestContext& request, std::string_view unauthenticated,
-                        Operation operation) {
+                        Operation operation, const char* unreadable = nullptr) {
         const auto access = authorize(request, unauthenticated);
         if (access.status != 204) return access;
         try {
-            const auto input = parseWriteBody(request.body);
+            portus::Json input;
+            try {
+                input = parseWriteBody(request.body);
+            } catch (const WriteError& invalid) {
+                // Most routes answer in the words of Node's error handler; a few have their own.
+                if (!unreadable || invalid.status != 400) throw;
+                throw WriteError(unreadable);
+            }
             return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
                 return operation(connection, deadline, input);
             });
@@ -639,7 +646,7 @@ void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
         return reader->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
             const auto& id = request.params.at("id").as_string();
             return privateJson(portus::Json::object({{"task", changeTaskLane(connection, deadline, id, input)}}));
-        });
+        }, "Invalid JSON body");
     });
     addSprintWriteRoutes(options, reader);
 }

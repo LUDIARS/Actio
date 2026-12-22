@@ -157,6 +157,15 @@ void checkServices() {
         cancelled = true;
     }
     require(cancelled, "outbound request ignored the stop");
+
+    // Work that runs while the process ends is waited for, not cut off.
+    std::atomic<bool> done{false};
+    require(services->defer("slow", std::chrono::seconds(1), [&](actio::Call&) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        done = true;
+    }), "deferred work refused");
+    services->finish();
+    require(done && !services->defer("late", std::chrono::seconds(1), [](actio::Call&) {}), "deferred work was cut off or taken after the end");
 }
 
 void checkCollisions() {

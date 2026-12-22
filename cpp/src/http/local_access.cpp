@@ -103,12 +103,12 @@ void requireLoopbackSettings(const std::function<std::string(const std::string&)
 }
 
 // Keep local mode explicit and refuse settings that conflict with a loopback deployment.
-bool readLocalMode() {
-    const auto setting = portus::get_env("ACTIO_LOCAL_MODE");
-    const auto mode = portus::trim(setting);
+bool readLocalMode(const std::function<std::string(const std::string&)>& setting) {
+    const auto configured = setting("ACTIO_LOCAL_MODE");
+    const auto mode = portus::trim(configured);
     if (mode.empty() || mode == "0") return false;
     if (mode != "1") throw std::invalid_argument("ACTIO_LOCAL_MODE must be 0 or 1");
-    requireLoopbackSettings([](const std::string& key) { return portus::get_env(key.c_str()); });
+    requireLoopbackSettings(setting);
     return true;
 }
 }

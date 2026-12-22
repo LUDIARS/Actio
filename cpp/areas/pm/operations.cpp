@@ -16,15 +16,23 @@ using portus::Json;
 
 void warn(const std::string& message, const char* reason) { std::fprintf(stderr, "[pm] %s: %s\n", message.c_str(), reason); }
 
+// Read again under the lock: the project may have been deleted since the caller found it.
+Project lockedProject(Database& database, const std::string& id) {
+    auto project = findProject(database.connection(), Database::deadline(), id);
+    if (!project) throw WriteError("Project not found", 404);
+    return std::move(*project);
+}
+
 std::string count(const Json& result, std::string_view field) { return result.at(field).dump(); }
 }
 
 bool delegatedToNode(const Services& services) { return !services.setting("ACTIO_PM_NODE_PORT").empty(); }
 
-Json Operations::synchronize(Services& services, const Project& project) {
-    const auto hold = lock_.tryAcquire(project.id);
-    if (!hold) throw WriteError("プロジェクト " + project.id + " は同期中です", 409);
+Json Operations::synchronize(Services& services, const std::string& id) {
+    const auto hold = lock_.tryAcquire(id);
+    if (!hold) throw WriteError("プロジェクト " + id + " は同期中です", 409);
     Database database(services);
+    const auto project = lockedProject(database, id);
     PostgresSyncStore store(database);
     return syncProject(project, {store,
         [&](const Project& target) {
@@ -43,16 +51,16 @@ Json Operations::synchronize(Services& services, const Project& project) {
         [] { return portus::uuidv4(); }});
 }
 
-void Operations::remove(Services& services, const Project& project) {
+void Operations::remove(Services& services, const std::string& id) {
     // Held through the deletion, so a sync cannot start and recreate rows below a deleted project.
-    const auto hold = lock_.tryAcquire(project.id);
+    const auto hold = lock_.tryAcquire(id);
     if (!hold) throw WriteError("同期中のため削除できません", 409);
     Database database(services);
-    deleteProject(database.connection(), Database::deadline(), project.id);
+    deleteProject(database.connection(), Database::deadline(), lockedProject(database, id).id);
 }
 
 Json syncAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) {
-    auto result = operations.synchronize(services, project);
+    auto result = operations.synchronize(services, project.id);
     services.activity->write(user, "", "PM同期実行",
         "「" + project.name + "」: +" + count(result, "created") + " ~" + count(result, "updated"));
     const auto syncedAt = result.at("errors").items().empty() ? result.at("finishedAt") : project.lastSyncedAt;
@@ -60,7 +68,7 @@ Json syncAnswer(Operations& operations, Services& services, const Project& proje
 }
 
 Json deleteAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) {
-    operations.remove(services, project);
+    operations.remove(services, project.id);
     services.activity->write(user, "", "PMプロジェクト削除", "「" + project.name + "」");
     return Json::object({{"deleted", project.id}});
 }
@@ -100,11 +108,16 @@ void runCycle(Operations& operations, Services& services, std::int64_t now) {
     database.release();
     const bool delegated = delegatedToNode(services);
     for (const auto& project : projects) {
+        if (services.stopping()) return;
         if (!delegated && !operations.running(project.id) && syncDue(project, now)) {
             try {
-                const auto result = operations.synchronize(services, project);
+                const auto result = operations.synchronize(services, project.id);
                 for (const auto& error : result.at("errors").items())
                     warn("同期でエラー (" + project.id + ")", error.as_string().c_str());
+            } catch (const WriteError& error) {
+                // Deleted since the list was read. Nothing is left to remind of either.
+                if (error.status == 404) continue;
+                warn("同期を実行できませんでした (" + project.id + ")", error.what());
             } catch (const std::exception& error) {
                 warn("同期を実行できませんでした (" + project.id + ")", error.what());
             }
@@ -120,7 +133,7 @@ void runCycle(Operations& operations, Services& services, std::int64_t now) {
         database.release();
     }
 
-    if (!mergeConfigured(services)) return;
+    if (services.stopping() || !mergeConfigured(services)) return;
     const auto waiting = database.query(R"sql(
         SELECT id FROM pm_conflicts WHERE status = 'pending' AND resolution = 'claude_merge'
         ORDER BY created_at_text COLLATE "C" LIMIT 1

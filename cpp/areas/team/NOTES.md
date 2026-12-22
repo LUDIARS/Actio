@@ -30,7 +30,6 @@
 - `cpp/src/db/task_write.cpp` は `Services` を持たないので、更新の確定後に `observeTaskUpdate` を呼び、`register_team` が登録した処理が変更列へ送る。通知のリンクの付け根 `FRONTEND_URL` も、同じ登録を通して `Services::setting` から読む。
 - 外部タスクの更新 (03) は `taskStatusLedgerEvent(before, after, "system")` を自分で作って `recordLedgerEvent` に渡す。委託 (06) の `sprint-decision` は 06 が JSON を作って渡す。
 - 期限の文字列は `cpp/src/db/js_date.hpp` が Node の `Date.parse` と同じ時刻に読む。日付だけなら UTC、オフセットの無い時刻はプロセスの TZ (`TZ`、無ければ PC の設定)。DB のセッションの TZ は使わない。タスクの期限は `taskDeadline` (秒まで、数値は Unix 秒)、外部タスク (03) は `jsDate` (ミリ秒まで、数値はミリ秒)。
-- スプリント移管と集計の権限 (持ち主か管理者、ループバックか管理者) は、01 の `localOwnerOrAdmin`・`loopbackOrAdmin` と同じ条件を `planning_routes.cpp` に直接書いた。#152 が入ったら関数に置き換える。
 - `team/cc-project-backfill-plan.ts` は移していない。使うのは 1 回だけ流す `scripts/cc-project-backfill.ts` で、バックエンドの経路や定期処理ではない。
 
 ## 切り替えのときに気を付けること

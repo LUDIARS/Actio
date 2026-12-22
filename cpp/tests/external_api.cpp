@@ -347,7 +347,7 @@ void checkAuthentication(const portus::Router& router, FixturePool& pool) {
 
 std::string checkCalendarCreate(const Caller& call, FixturePool& pool) {
     const auto path = "/api/external/calendar/events";
-    require(rejects(call("POST", path, "not json"), 400, "Invalid JSON body")
+    require(rejects(call("POST", path, "not json"), 400, "invalid_json")
         && rejects(call("POST", path, R"({"day":1,"period":2})"), 400, "title, day, period are required")
         && rejects(call("POST", path, R"({"title":"","day":1,"period":2})"), 400, "title, day, period are required")
         && rejects(call("POST", path, R"({"title":"会議","period":2})"), 400, "title, day, period are required")

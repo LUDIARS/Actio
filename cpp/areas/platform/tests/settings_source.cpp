@@ -73,8 +73,9 @@ void checkLayers() {
         && refused({}).empty(), "startup checks differ");
 
     auto services = platform_test::services(false, {{"EXCUBITOR_SERVICE_CONFIG_JSON", R"({"ACTIO_LOCAL_MODE":"1"})"}});
-    require(failure([&] { actio::platform::installSettings(*services); }) == "ACTIO_LOCAL_MODE must be injected as an environment variable",
-        "a stored mode that main.cpp could not see was accepted");
+    const auto installed = actio::platform::installSettings(*services);
+    require(services->setting("ACTIO_LOCAL_MODE") == "1" && actio::platform::installSettings(*services) == installed,
+        "a stored mode was not read, or a second call read the layers again");
 }
 
 void checkSecretAgent() {
