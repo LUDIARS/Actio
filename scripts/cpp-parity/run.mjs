@@ -345,6 +345,10 @@ try {
   const lacking = [...undeclared, ...extended.filter(name => !present.has(name))].sort().map(name => `表が無い|${name}|`);
   if (problems("base").length) throw new Error(`check_schema.sql がそろった DB で不足を返しました: ${problems("base").join(", ")}`);
   if (problems("started").join() !== lacking.join()) throw new Error(`check_schema.sql の結果が違います: ${problems("started").join(", ")}`);
+  const large = () => sql("started", readFileSync(join(root, "cpp/sql/check_rows.sql"), "utf8")).split("\n").filter(Boolean).map(row => row.split("|")[0]);
+  const none = large();
+  sql("started", `INSERT INTO tasks(id, owner_id, title, description) VALUES ('small', 'o', 't', repeat('a', 900000)), ('large', 'o', 't', repeat('あ', 350000));`);
+  if (none.length || large().join() !== "large") throw new Error(`check_rows.sql の結果が違います: ${none} / ${large()}`);
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
   writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));

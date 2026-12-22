@@ -43,6 +43,8 @@ void joinDiscussion(const Cycle& cycle, const std::string& team, const Json& set
     try {
         considerDiscussion(cycle.records, cycle.remote, cycle.connection, setting, cycle.now());
     } catch (const std::exception&) {
+        // Cut off by the stop: the next start asks again.
+        if (cycle.records.services().stopping()) throw;
         error = "Diの議論参加を利用できません。接続・資格情報・Diの稼働状態を確認してください";
     }
     cycle.records.save(team, "discussion-health", channel,

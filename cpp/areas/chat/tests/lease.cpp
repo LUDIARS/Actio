@@ -96,7 +96,8 @@ struct StoppingProvider final : Transport, IntakeReviewer {
     std::vector<Json> page;
     StoppingProvider(actio::Services& services, int& calls) : services(services), calls(calls) {}
     [[noreturn]] void cutOff() { ++calls; services.stop(); throw std::runtime_error("This operation was aborted"); }
-    void validate(const Json&) override {}
+    bool refuse = false;
+    void validate(const Json&) override { if (refuse) cutOff(); }
     std::vector<std::string> threads(const Json&, const std::string&) override { return {}; }
     MessagePage messages(const Json&, const std::string&, const Json&) override { return {page, Json("c"), true}; }
     Json sourceMessage(const Json&, const std::string&, const std::string&) override { cutOff(); }
@@ -113,7 +114,7 @@ std::map<std::string, int> states(const test::Fixture& fixture, const char* kind
 
 // Only the request that was under way may end undecided; the rest waits for the next start.
 void checkStopping() {
-    const auto runUntilStopped = [](test::Fixture& fixture, std::vector<Json> page = {}) {
+    const auto runUntilStopped = [](test::Fixture& fixture, std::vector<Json> page = {}, bool refuse = false) {
         fixture.settings["FRONTEND_URL"] = "https://actio.example";
         fixture.pool->put("team", "connection", "discord", test::connection({{"dailyAt", "23:59"}}));
         int calls = 0;
@@ -122,12 +123,18 @@ void checkStopping() {
         hooks.providers = [&](const actio::Services&, const Json&) {
             auto transport = std::make_unique<StoppingProvider>(services, calls);
             transport->page = page;
+            transport->refuse = refuse;
             return Providers{std::move(transport), std::make_unique<StoppingProvider>(services, calls)};
         };
         runChatTick(*fixture.services, "cpp", hooks);
         require(calls == 1 && fixture.services->stopping(), "went on after the stop");
         require(fixture.pool->tables.lease.empty() && fixture.pool->open == 0, "lease kept after the stop");
+        const auto health = fixture.pool->record("team", "health", "discord");
+        require(health.is_null() || health.at("error").is_null(), "the stop was recorded as a failure");
     };
+    test::Fixture connecting;
+    runUntilStopped(connecting, {}, true);
+
     test::Fixture delivery;
     Records records(*delivery.services);
     for (const char* key : {"a", "b", "c"}) Outbox(records).enqueue("team", key, messageOperation("200000", key), now);

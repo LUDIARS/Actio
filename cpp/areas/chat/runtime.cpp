@@ -32,8 +32,11 @@ void runConnection(Services& services, Records& records, const Json& connection,
         records.save(textAt(connection, "teamId"), "health", textAt(connection, "platform"),
                      Json::object({{"error", nullptr}, {"at", portus::iso_time(now)}}), now);
     } catch (const ChatError& error) {
+        if (services.stopping()) return;
         recordFailure(records, connection, error.status == 400 || error.status == 403, hooks.now());
     } catch (const std::exception&) {
+        // Cut off by the stop, which says nothing about the connection. The next start tries again.
+        if (services.stopping()) return;
         recordFailure(records, connection, false, hooks.now());
     }
 }
