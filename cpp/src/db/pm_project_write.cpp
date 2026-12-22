@@ -1,5 +1,4 @@
 #include "pm_project_write.hpp"
-#include "actio/local_owner.hpp"
 #include "pm_project_read.hpp"
 #include "pm_source_config.hpp"
 #include "portus/env.hpp"
@@ -25,11 +24,12 @@ void validateProjectInput(const portus::Json& input, bool creating) {
 }
 
 portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
-                             const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "6f1fe79e", "src/db/pm_project_write.cpp:24"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:6f1fe79e */
+                             const portus::Json& input, std::string_view owner,
+                             std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "6f1fe79e", "src/db/pm_project_write.cpp:24"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:6f1fe79e */
     validateProjectInput(input, true);
     const auto& source = input.at("source").as_string();
     const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {},
-                                           portus::get_env("ACTIO_CONFIG_KEY"));
+                                           configKey.empty() ? portus::get_env("ACTIO_CONFIG_KEY") : std::string(configKey));
     const auto id = portus::uuidv4();
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         connection.query({R"sql(
@@ -37,7 +37,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
             VALUES ($1, $2, $3, $4::jsonb, $5::integer, $6,
                 CURRENT_TIMESTAMP AT TIME ZONE 'UTC', CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
             )sql", {id, input.at("name").as_string(), source, config.dump(),
-                     std::to_string(static_cast<int>(input.at("syncIntervalMinutes").as_number(15))), local_owner_id}, 0},
+                     std::to_string(static_cast<int>(input.at("syncIntervalMinutes").as_number(15))), owner}, 0},
             deadline);
         return readPmProject(connection, deadline, id);
     });
