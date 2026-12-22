@@ -1,0 +1,65 @@
+[
+  {
+    "id": "C-210",
+    "criterion": "C-210 praeformaRequestHeaders(baseUrl, token, method): Pf への書き込みにだけ PRAEFORMA_URL の Origin を付ける",
+    "symbol": "praeformaRequestHeaders",
+    "file": "areas/plansupport/praeforma/client.cpp",
+    "module": "areas/plansupport/contracts/praeforma_request_headers_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-211",
+    "criterion": "C-211 admitRevisionRegistration(task): Pf で対応済み・却下の仕様修正タスクだけを拒否する",
+    "symbol": "admitRevisionRegistration",
+    "file": "areas/plansupport/praeforma/revision_task.cpp",
+    "module": "areas/plansupport/contracts/admit_revision_registration_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-212",
+    "criterion": "C-212 planRevisionWriteback(task, actioTask): open は着手中と参照、着手中は参照だけ、終わったものには何も書き戻さない",
+    "symbol": "planRevisionWriteback",
+    "file": "areas/plansupport/praeforma/revision_task.cpp",
+    "module": "areas/plansupport/contracts/plan_revision_writeback_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-213",
+    "criterion": "C-213 revisionAnnotationLine(annotation, index): 注釈 1 つを番号付きの 1 行にする",
+    "symbol": "revisionAnnotationLine",
+    "file": "areas/plansupport/praeforma/revision_task.cpp",
+    "module": "areas/plansupport/contracts/revision_annotation_line_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-214",
+    "criterion": "C-214 parseRevisionTaskDetail(raw, project, task): 要求したプロジェクトとタスクの応答だけを通す",
+    "symbol": "parseRevisionTaskDetail",
+    "file": "areas/plansupport/praeforma/revision_task.cpp",
+    "module": "areas/plansupport/contracts/parse_revision_task_detail_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-215",
+    "criterion": "C-215 implementationState(subject, tasks, confirmed): 全タスクの完了と人間の確認がそろったときだけ completed にする",
+    "symbol": "implementationState",
+    "file": "areas/plansupport/praeforma/implementation.cpp",
+    "module": "areas/plansupport/contracts/implementation_state_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-216",
+    "criterion": "C-216 alignExecutor(assignee, previousAssignee, current): AI メンバーが責任者のタスクは、その AI を作業者にする",
+    "symbol": "alignExecutor",
+    "file": "areas/plansupport/store/executor.cpp",
+    "module": "areas/plansupport/contracts/align_executor_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]
