@@ -12,6 +12,8 @@ work=${ACTIO_CPP_WORK:-$HOME/.cache/actio-cpp}
 # 担当全員が同じ版で確かめるため、取得する版を固定する。上げるときは土台の担当がここを変える。
 portus_rev=${PORTUS_REV:-57c5a182e836}
 lorica_rev=${LORICA_REV:-6a7af5d}
+# 判定の部品 (非公開の submodule)。中に cpp/ が無ければ、それを使う経路を外してビルドする。
+terpsichore=${ACTIO_TERPSICHORE_DIR:-$root/lib/terpsichore}/cpp
 build=${ACTIO_CPP_BUILD:-$work/build-$(printf '%s' "$root" | cksum | cut -d' ' -f1)}
 export PATH="$work/cmake/bin:$PATH"
 
@@ -46,7 +48,8 @@ deps() {
 
 build() {
     cmake -G Ninja -S "$root/cpp" -B "$build" -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release \
-        "-DPORTUS_SOURCE_DIR=$work/src/Portus/cpp" "-DCMAKE_PREFIX_PATH=$work/prefix" >"$work/configure.log" 2>&1 \
+        "-DPORTUS_SOURCE_DIR=$work/src/Portus/cpp" "-DCMAKE_PREFIX_PATH=$work/prefix" \
+        "-DTERPSICHORE_SOURCE_DIR=$terpsichore" >"$work/configure.log" 2>&1 \
         || { cat "$work/configure.log"; exit 1; }
     # 既知の -Wformat-truncation (Portus の augur ヘッダ) が大量に出るので、全文はログに置き失敗時だけ見せる。
     if ! cmake --build "$build" -- -k 0 >"$work/build.log" 2>&1; then

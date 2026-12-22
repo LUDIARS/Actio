@@ -18,7 +18,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
 const nodeRef = join(work, "node-ref");
-const suites = join(root, "cpp/parity");
+// 判定の中身が読み取れる suite は、非公開の submodule の側に置く。
+const suites = [join(root, "cpp/parity"), join(process.env.ACTIO_TERPSICHORE_DIR ?? join(root, "lib/terpsichore"), "cpp/parity")];
 const binary = process.env.ACTIO_CPP_BINARY ?? findBinary();
 const wanted = process.argv.slice(2).filter(name => name !== "-v");
 const verbose = process.argv.includes("-v");
@@ -284,11 +285,13 @@ try {
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
   writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));
-  const names = readdirSync(suites).filter(file => file.endsWith(".mjs")).map(file => file.slice(0, -4)).sort();
+  const files = new Map(suites.filter(existsSync).flatMap(dir => readdirSync(dir).filter(file => file.endsWith(".mjs"))
+    .map(file => [file.slice(0, -4), join(dir, file)])));
+  const names = [...files.keys()].sort();
   for (const name of wanted) if (!names.includes(name)) throw new Error(`suite がありません: ${name}`);
   const queue = [];
   for (const name of wanted.length ? wanted : names) {
-    const suite = (await import(pathToFileURL(join(suites, `${name}.mjs`)).href)).default;
+    const suite = (await import(pathToFileURL(files.get(name)).href)).default;
     const id = name.replace(/\W/g, "_");
     for (const kind of ["node", "cpp"]) {
       sql("postgres", `CREATE DATABASE ${id}_${kind} TEMPLATE base;`);

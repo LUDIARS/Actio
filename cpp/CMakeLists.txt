@@ -34,6 +34,19 @@ target_include_directories(actio_postgres PUBLIC include PRIVATE src/db contract
 target_link_libraries(actio_postgres PUBLIC portus::postgres)
 lorica_harden_target(actio_postgres)
 
+# The judgment engine is the submodule lib/terpsichore, whose repository not every environment can fetch. Without its
+# cpp/ the build leaves out areas/<name>/terpsichore/ and areas/<name>/tests/terpsichore/, and
+# ACTIO_HAS_TERPSICHORE is 0, so register.cpp adds none of the routes that need it.
+set(TERPSICHORE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../lib/terpsichore/cpp" CACHE PATH "Path to the Terpsichore cpp directory")
+set(has_terpsichore 0)
+if(EXISTS "${TERPSICHORE_SOURCE_DIR}/CMakeLists.txt")
+    set(has_terpsichore 1)
+    enable_testing()
+    add_subdirectory("${TERPSICHORE_SOURCE_DIR}" terpsichore-build)
+else()
+    message(STATUS "Terpsichore C++ not found at ${TERPSICHORE_SOURCE_DIR}: building without the routes that need it")
+endif()
+
 # Migrated areas. Each cpp/areas/<name>/ holds register.cpp (void register_<name>(actio::Area&)), any other
 # sources below it, and tests/*.cpp. Adding or changing an area never edits this file.
 file(GLOB area_registers CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/areas" areas/*/register.cpp)
@@ -50,8 +63,14 @@ foreach(area_register IN LISTS area_registers)
     endif()
     file(GLOB_RECURSE sources CONFIGURE_DEPENDS "areas/${area}/*.cpp")
     list(FILTER sources EXCLUDE REGEX "/areas/${area}/tests/")
+    set(test_patterns "areas/${area}/tests/*.cpp")
+    if(has_terpsichore)
+        list(APPEND test_patterns "areas/${area}/tests/terpsichore/*.cpp")
+    else()
+        list(FILTER sources EXCLUDE REGEX "/areas/${area}/terpsichore/")
+    endif()
     list(APPEND area_sources ${sources})
-    file(GLOB tests CONFIGURE_DEPENDS "areas/${area}/tests/*.cpp")
+    file(GLOB tests CONFIGURE_DEPENDS ${test_patterns})
     foreach(test IN LISTS tests)
         list(APPEND area_tests "${area}|${test}")
     endforeach()
@@ -157,6 +176,10 @@ target_include_directories(actio_concordia_http PUBLIC include ${area_includes} 
 # Write transactions use portus::run_postgres_transaction. It goes through DbConnection only, so the
 # fake connections in the tests below need no libpq.
 target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE portus::postgres Lorica::boundary OpenSSL::Crypto)
+target_compile_definitions(actio_concordia_http PUBLIC ACTIO_HAS_TERPSICHORE=${has_terpsichore})
+if(has_terpsichore)
+    target_link_libraries(actio_concordia_http PUBLIC terpsichore::terpsichore)
+endif()
 if(WIN32)
     target_link_libraries(actio_concordia_http PRIVATE icu)
 else()
