@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include "actio/platform/settings.hpp"
 #include "contracts/parse_secret_keys_contract.hpp"
 #include "harness.hpp"
 #include "settings_source.hpp"
@@ -121,6 +122,27 @@ void checkSecretAgent() {
         require(!failure([&] { actio::platform::parseSecretKeys(bad); }).empty(), "bad key list accepted");
 }
 
+// main.cpp loads first; the area then uses that source instead of asking the secret-agent again.
+void checkLoadedOnce() {
+    int asked = 0;
+    const auto setting = actio::platform::loadSettings(
+        reader({{"ACTIO_SECRET_KEYS", "JWT_SECRET"}, {"EXCUBITOR_URL", "http://127.0.0.1:1"}, {"EXCUBITOR_AGENT_TOKEN", "agent"},
+                {"EXCUBITOR_SERVICE_CONFIG_JSON", R"({"ACTIO_LOCAL_MODE":"1","ACTIO_PM_NODE_PORT":"17"})"}, {"ACTIO_PORT", "18"}}),
+        [&](const std::string&, const portus::FetchRequest&) {
+            ++asked;
+            portus::FetchResponse response;
+            response.status = 200;
+            response.body = R"({"source":"vault","secrets":{"JWT_SECRET":"abcdefgh"}})";
+            return response;
+        });
+    require(setting("ACTIO_LOCAL_MODE") == "1" && setting("ACTIO_PM_NODE_PORT") == "17" && setting("ACTIO_PORT") == "18"
+        && setting("BACKEND_PORT") == "18" && setting("JWT_SECRET") == "abcdefgh" && setting("CERNERE_URL").empty(), "startup settings differ");
+    auto services = actio::makeServices(true, {});
+    services->setting = setting;
+    const auto source = actio::platform::installSettings(*services);
+    require(asked == 1 && source->external() && services->setting("JWT_SECRET") == "abcdefgh", "the layers were opened twice");
+}
+
 void checkMask() {
     using actio::platform::maskSecret;
     require(maskSecret("") == "****" && maskSecret("abcd") == "****" && maskSecret("abcde") == "abcd****"
@@ -132,6 +154,7 @@ int main() try {
     checkEncryptedConfig();
     checkLayers();
     checkSecretAgent();
+    checkLoadedOnce();
     checkMask();
     return 0;
 } catch (const std::exception& error) {

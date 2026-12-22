@@ -1,4 +1,5 @@
 #include "settings_source.hpp"
+#include "actio/platform/settings.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -304,15 +305,22 @@ void SettingsSource::refresh() {
     secrets_ = std::move(next);
 }
 
-std::shared_ptr<SettingsSource> installSettings(Services& services) {
-    auto source = std::make_shared<SettingsSource>(services.setting, services.fetch);
+Setting loadSettings(Setting environment, Fetch fetch) {
+    if (!environment) environment = [](const std::string& key) { return portus::get_env(key.c_str()); };
+    if (!fetch) fetch = [](const std::string& url, const portus::FetchRequest& request) { return portus::fetch(url, request); };
+    auto source = std::make_shared<SettingsSource>(std::move(environment), std::move(fetch));
     source->load();
-    // main.cpp read the mode from the environment before this layer existed. Serving with another mode than the
-    // stored one would open or close the boundary by surprise.
+    return LayeredSetting{std::move(source)};
+}
+
+std::shared_ptr<SettingsSource> installSettings(Services& services) {
+    if (!services.setting.target<LayeredSetting>()) services.setting = loadSettings(services.setting, services.fetch);
+    auto source = services.setting.target<LayeredSetting>()->source;
+    // A mode read from the environment alone can miss the stored one. Serving with another mode than the stored
+    // one would open or close the boundary by surprise.
     if (source->stored("ACTIO_LOCAL_MODE")
         && (portus::trim(source->get("ACTIO_LOCAL_MODE")) == "1") != services.localMode)
         throw std::invalid_argument("ACTIO_LOCAL_MODE must be injected as an environment variable");
-    services.setting = [source](const std::string& key) { return source->get(key); };
     return source;
 }
 }
