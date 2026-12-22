@@ -29,8 +29,18 @@ std::optional<ApiCredentials> readApiCredentials(const portus::Headers& headers)
 // Node's 401 body for absent credentials.
 portus::Json missingCredentialsBody();
 
-// Resolve the client in Node's order (unknown 401, disabled 403, wrong secret 401, missing scope 403),
-// record its last use, and return the owning user ID. Throws ApiAuthError on rejection.
+// The api_clients row an admitted request belongs to.
+struct ApiClientRow {
+    std::string id;
+    std::string userId;
+};
+
+// Resolve the client in Node's order (unknown 401, disabled 403, wrong secret 401, missing scope 403)
+// and record its last use. Throws ApiAuthError on rejection.
+ApiClientRow authenticateApiClientRow(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                      const ApiCredentials& credentials, std::string_view scope);
+
+// The same, for callers that only need the owning user ID.
 std::string authenticateApiClient(portus::DbConnection& connection, portus::DbDeadline deadline,
                                   const ApiCredentials& credentials, std::string_view scope);
 }
