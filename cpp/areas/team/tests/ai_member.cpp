@@ -20,13 +20,15 @@ struct Fixture {
 
     Fixture() : app(prepare()), router(app.options.routes) {}
     actio::App prepare() {
-        services->identity = identity;
-        services->setting = settings({{"CONCORDIA_URL", "http://cc.test/"}, {"FRONTEND_URL", "http://front.test/"}});
+        services->setting = settings({{"CONCORDIA_URL", "http://cc.test/"}, {"FRONTEND_URL", "http://localhost/"}});
         services->fetch = outside.fetch();
         pool->answer = [](const ScriptedPool::Query& query, portus::DbResult& result) {
             if (query.sql.contains("FROM team_refs") && query.params.at(0) == "team") result.append({"1"});
         };
-        return actio::assembleApp("test", services);
+        auto assembled = actio::assembleApp("test", services);
+        // The access area installs its own Identity while the application is put together.
+        services->identity = identity;
+        return assembled;
     }
     int put(const std::string& target) { return send(router, "PUT", target).status; }
 };
@@ -132,13 +134,13 @@ void checkNotifications() {
     require(actio::team::enqueueNotifications(*connection, deadline, batch) == 2, "queued count differs");
     const auto& rows = app.pool->queries;
     require(rows.at(0).params.at(4) == "concordia" && rows.at(0).params.at(7) == "pending" && !rows.at(0).params.at(8)
-        && rows.at(0).params.at(6) == R"({"kind":"task-kanban","title":"題","body":"http://front.test/tasks/planning\n\n本文"})",
+        && rows.at(0).params.at(6) == R"({"kind":"task-kanban","title":"題","body":"http://localhost/tasks/planning\n\n本文"})",
         "team notification differs");
     require(rows.at(1).params.at(4) == "memoria" && rows.at(1).params.at(7) == "skipped" && rows.at(1).params.at(8)
-        && rows.at(1).params.at(6) == R"({"title":"題","body":"本文","url":"http://front.test/tasks","source":"actio","event":"task.assigned","task_id":"t2"})",
+        && rows.at(1).params.at(6) == R"({"title":"題","body":"本文","url":"http://localhost/tasks","source":"actio","event":"task.assigned","task_id":"t2"})",
         "skipped notification differs");
     require(!rows.at(2).params.at(1) && rows.at(2).params.at(6)
-        == R"({"title":"題","body":"本文","url":"http://front.test/pm","source":"actio","event":"pm.reminder"})", "linked notification differs");
+        == R"({"title":"題","body":"本文","url":"http://localhost/pm","source":"actio","event":"pm.reminder"})", "linked notification differs");
     app.pool->answer = [](const ScriptedPool::Query&, portus::DbResult&) { throw portus::DbDisconnected("lost"); };
     actio::team::enqueueNotificationsSafely(*connection, deadline, batch);
 }

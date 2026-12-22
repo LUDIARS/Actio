@@ -11,7 +11,10 @@ using portus::Json;
 struct Site {
     chat::test::Fixture fixture;
     portus::Router router;
-    Site() : router(actio::assembleApp("test", fixture.services).options.routes) {}
+    Site() : router(actio::assembleApp("test", fixture.services).options.routes) {
+        // The access area installs its own Identity while the application is put together.
+        fixture.services->identity = fixture.identity;
+    }
 
     portus::Reply send(const char* method, const std::string& path, const std::string& body = "", const std::string& authorization = "") {
         const auto match = router.match(method, path);
