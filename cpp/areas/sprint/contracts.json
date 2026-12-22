@@ -16,5 +16,14 @@
     "module": "areas/sprint/contracts/breaker_status_contract.hpp",
     "mode": "observe",
     "sample": 1
+  },
+  {
+    "id": "C-233",
+    "criterion": "C-233 ownsLoop(client, bound): 自律スプリントを操作できるのは、登録した API クライアントだけ (Node 版 C-24 と同じ)",
+    "symbol": "ownsLoop",
+    "file": "areas/sprint/autonomous/loop.cpp",
+    "module": "areas/sprint/contracts/loop_owner_contract.hpp",
+    "mode": "observe",
+    "sample": 1
   }
 ]

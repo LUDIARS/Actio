@@ -36,6 +36,11 @@ export default {
     { name: "名乗ったままタスクを作る", method: "POST", path: "/api/tasks", body: { title: "no" }, headers: master },
     { name: "名乗ったまま移行済み経路を変える", method: "PATCH", path: "/api/tasks/missing", body: { status: "done" }, headers: { "X-Actio-Scrum-Master": "" } },
     { name: "名乗ったまま読む", path: "/api/tasks", headers: master },
+    ...["POST", "PUT", "PATCH", "DELETE"].flatMap(method => ["/api/nothing", "/api/tasks/a/nothing", "/api/teams/team/planning/sprints/s/phase/nothing"]
+      .map(path => ({ name: `名乗ったまま無い経路 ${method} ${path}`, method, path, headers: master }))),
+    { name: "名乗ったまま無い経路を読む", path: "/api/nothing", headers: master },
+    { name: "名乗らずに無い経路へ書く", method: "POST", path: "/api/nothing" },
+    { name: "名乗ったまま /api の外へ書く", method: "POST", path: "/nothing", headers: master },
     { name: "外す", method: "DELETE", path: base },
     { name: "外した後", path: base },
   ],

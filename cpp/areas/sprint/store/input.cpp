@@ -38,4 +38,16 @@ double wholeNumber(const Json& input, std::string_view key, double min, double m
     if (!(number >= min && number <= max) || std::trunc(number) != number) refuse(key);
     return number;
 }
+
+std::string plainText(const Json& input, std::string_view key, std::size_t limit) {
+    const auto& value = input.at(key);
+    if (!validString(value) || utf16Length(value.as_string()) > limit) refuse(key);
+    return value.as_string();
+}
+
+std::string sourceFingerprint(const Json& input) {
+    const auto& value = input.at("sourceFingerprint").as_string();
+    if (value.size() != 64 || value.find_first_not_of("0123456789abcdef") != std::string::npos) refuse("sourceFingerprint");
+    return value;
+}
 }

@@ -34,6 +34,8 @@ Breaker checkSprintBreaker(Call& call, portus::FetchCancelFlag cancel) {
         // The path is absolute, so a path inside CONCORDIA_URL is dropped, as `new URL(path, base)` does.
         return interpretBreakerStatus(
             call.services.fetch(url.origin() + "/v1/autonomous-loop/circuit-breaker/check", request).status);
+    } catch (const portus::FetchCancelled&) {
+        throw;  // The caller or the process stopped, which says nothing about the breaker.
     } catch (const portus::FetchError&) {
         // The caller records that the check was unavailable.
         return interpretBreakerStatus(std::nullopt);

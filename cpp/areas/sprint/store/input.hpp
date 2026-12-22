@@ -14,4 +14,8 @@ std::string trimmedText(const portus::Json& input, std::string_view key, std::si
 std::string identity(const portus::Json& value, std::string_view key);
 // z.number().int().min(min).max(max)
 double wholeNumber(const portus::Json& input, std::string_view key, double min, double max);
+// z.string().max(limit), untrimmed.
+std::string plainText(const portus::Json& input, std::string_view key, std::size_t limit);
+// z.string().regex(/^[a-f0-9]{64}$/)
+std::string sourceFingerprint(const portus::Json& input);
 }
