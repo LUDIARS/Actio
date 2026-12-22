@@ -2,10 +2,12 @@
 //   node scripts/cpp-parity/run.mjs            cpp/parity/*.mjs をすべて実行
 //   node scripts/cpp-parity/run.mjs groups     名前を指定して実行
 //   node scripts/cpp-parity/run.mjs groups -v  Node 版の応答も表示
+//   ACTIO_PARITY_TZ=Asia/Tokyo node scripts/cpp-parity/run.mjs  両方の TZ を変えて流す (既定は UTC)
 // 先に scripts/cpp-cloud.sh と scripts/cpp-parity/node-ref.mjs を実行しておく。
 // DB は使い捨ての PostgreSQL を 127.0.0.1 に立て、suite ごとに同じ初期状態を 2 つ作る。本番の DB には接続しない。
 // suite の書き方は cpp/parity/README.md。
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcp } from "node:net";
@@ -22,6 +24,9 @@ const wanted = process.argv.slice(2).filter(name => name !== "-v");
 const verbose = process.argv.includes("-v");
 const scratch = mkdtempSync(join(tmpdir(), "actio-parity-"));
 const cleanups = [];
+const lockHash = createHash("sha256").update(readFileSync(join(root, "package-lock.json"))).digest("hex");
+if (!existsSync(join(nodeRef, ".lock")) || readFileSync(join(nodeRef, ".lock"), "utf8") !== lockHash)
+  throw new Error("Node 版の写しが無いか、依存の版が package-lock.json と合いません。node scripts/cpp-parity/node-ref.mjs を実行してください");
 
 function findBinary() {
   const builds = readdirSync(work).filter(name => name.startsWith("build-")).map(name => join(work, name, "actio_backend"));
@@ -60,7 +65,7 @@ function startPostgres() {
 async function start(kind, database, env) {
   const port = await freePort();
   const log = openSync(join(scratch, `${kind}-${database}.log`), "a");
-  const values = { PATH: process.env.PATH, HOME: scratch, TZ: "UTC", ACTIO_PORT: String(port), ACTIO_LOCAL_MODE: "1",
+  const values = { PATH: process.env.PATH, HOME: scratch, TZ: process.env.ACTIO_PARITY_TZ ?? "UTC", ACTIO_PORT: String(port), ACTIO_LOCAL_MODE: "1",
     DATABASE_URL: url(database), DB_DIALECT: "postgres", SECRETS_PROVIDER: "env", NODE_ENV: "development",
     FRONTEND_URL: "http://127.0.0.1:17881", ...env };
   const child = kind === "node"

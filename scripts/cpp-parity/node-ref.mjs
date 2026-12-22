@@ -5,6 +5,7 @@
 // 置き換えられないもの (schedula の各モジュール、cernere-service-adapter) は、照合する経路では使わない。
 // 元のリポジトリの package.json と lock は変えない。
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,6 +22,7 @@ if (!existsSync(join(root, "lib/terpsichore/package.json")) || !existsSync(join(
   throw new Error("lib/terpsichore と lib/vestigium が空です。git submodule update --init を先に実行してください");
 
 mkdirSync(target, { recursive: true });
+rmSync(join(target, ".lock"), { force: true });
 for (const entry of ["src", "modules", "modules-ext", "packages", "services", "lib", "contracts", "tests", "scripts",
   "package.json", "package-lock.json", "tsconfig.json", "vitest.config.ts", "drizzle.config.ts", "excubitor.catalog.yaml"]) {
   rmSync(join(target, entry), { recursive: true, force: true });
@@ -30,7 +32,8 @@ for (const entry of ["src", "modules", "modules-ext", "packages", "services", "l
 }
 
 const manifest = json(join(target, "package.json"));
-const locked = json(join(target, "package-lock.json")).packages;
+const lock = json(join(target, "package-lock.json"));
+const locked = lock.packages;
 for (const section of ["dependencies", "devDependencies"]) {
   for (const name of Object.keys(manifest[section])) {
     if (name.startsWith("@ludiars/")) delete manifest[section][name];
@@ -49,7 +52,11 @@ for (const path of Object.values(local)) {
     if (!name.startsWith("@ludiars/") && !manifest.devDependencies[name]) manifest.dependencies[name] ??= version;
 }
 save(join(target, "package.json"), manifest);
-rmSync(join(target, "package-lock.json"));
+// 応答は zod や drizzle の版でも変わるので、lock の版をそのまま入れる。外すのは @ludiars/* と、後でリンクする中のパッケージだけ。
+const external = path => /^node_modules\//.test(path) && !path.startsWith("node_modules/@ludiars/");
+lock.packages = Object.fromEntries(Object.entries(locked).filter(([path]) => external(path)));
+lock.packages = { "": { ...locked[""], dependencies: manifest.dependencies, devDependencies: manifest.devDependencies }, ...lock.packages };
+save(join(target, "package-lock.json"), lock);
 
 const idService = join(target, "packages/id-service/package.json");
 save(idService, { ...json(idService), name: "@ludiars/cernere-id-service" });
@@ -62,6 +69,11 @@ writeFileSync(join(stub, "index.js"), "export class PeerAdapter { constructor() 
 writeFileSync(join(stub, "index.d.ts"), "export type PeerHandler = (caller: any, payload: any, ...rest: any[]) => any;\nexport declare class PeerAdapter { constructor(...args: any[]); on: any; start: any; stop: any; }\n");
 
 run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--legacy-peer-deps", "--loglevel=error"]);
+// npm install は lock に無い版を黙って選ぶことがある。基準が動かないよう、入った版を lock と突き合わせて止める。
+const moved = Object.entries(lock.packages).filter(([path]) => path && existsSync(join(target, path, "package.json")))
+  .map(([path, { version }]) => [path, version, json(join(target, path, "package.json")).version])
+  .filter(([, wanted, actual]) => wanted !== actual);
+if (moved.length) throw new Error(`lock と違う版が入りました:\n${moved.map(([path, wanted, actual]) => `  ${path}: ${wanted} -> ${actual}`).join("\n")}`);
 mkdirSync(join(target, "node_modules/@ludiars"), { recursive: true });
 for (const [name, path] of Object.entries(local)) {
   const link = join(target, "node_modules", name);
@@ -72,4 +84,6 @@ run("npm", ["rebuild", "better-sqlite3", "esbuild", "--loglevel=error"]);
 for (const path of ["packages/sdk", "lib/vestigium"])
   run("npx", ["tsc", "-p", join(path, "tsconfig.json"), "--typeRoots", join(target, "node_modules/@types")]);
 run("npx", ["tsc", "-p", "lib/terpsichore/tsconfig.build.json"]);
+// run.mjs が、この写しがいまの lock で作られたかを確かめる印。
+writeFileSync(join(target, ".lock"), createHash("sha256").update(readFileSync(join(root, "package-lock.json"))).digest("hex"));
 console.log(target);

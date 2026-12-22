@@ -25,5 +25,6 @@ suite は `<area>*.mjs` の `export default`:
 | `settleMs` | 定期処理や後追いの書き込みを待つ時間 |
 
 - `save: { id: "task.id" }` で応答の値を取り、以後の `{{id}}` に入れる。
+- `ACTIO_PARITY_TZ=Asia/Tokyo` を付けると、両方の TZ を変えて流す (suite の `env.TZ` があればそちらが勝つ)。時刻を扱う経路は UTC 以外でも確かめる。
 - UUID は出た順の番号、実行中の時刻は `<now>` に置き換わる。指紋やカーソルは `volatile: ["tasks.*.fingerprint"]`。
 - `differs: "理由"` は、設計書 7.3 の決めた違いにだけ付ける。
