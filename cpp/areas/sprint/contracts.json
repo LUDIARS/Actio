@@ -1,0 +1,20 @@
+[
+  {
+    "id": "C-230",
+    "criterion": "C-230 isPhaseWrite(method, path): スクラムマスターを名乗る書き込みは、フェーズの確認内容の PUT と判断の POST だけを通す",
+    "symbol": "isPhaseWrite",
+    "file": "areas/sprint/scrum_master/boundary.cpp",
+    "module": "areas/sprint/contracts/phase_write_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  },
+  {
+    "id": "C-231",
+    "criterion": "C-231 interpretBreakerStatus(status): 200 だけを許可し、409 を遮断、未設定・接続不能・その他の応答を保留とする (Node 版 C-22 と同じ)",
+    "symbol": "interpretBreakerStatus",
+    "file": "areas/sprint/autonomous/breaker.cpp",
+    "module": "areas/sprint/contracts/breaker_status_contract.hpp",
+    "mode": "observe",
+    "sample": 1
+  }
+]
