@@ -10,6 +10,7 @@
 #include "lorica/byte_view.hpp"
 #include "portus/env.hpp"
 #include "portus/http.hpp"
+#include "portus/stop_signal.hpp"
 #include "portus/util.hpp"
 
 #define ACTIO_STRINGIFY_IMPL(value) #value
@@ -53,6 +54,11 @@ int main() try {
         ? actio::makePmNodeTransport(portus::get_env("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
 
     portus::EventLoop loop;
+    // Destroyed after everything below has finished, because Windows ends the process once this is gone.
+    portus::StopSignal stop(loop, [&loop, services](portus::StopReason) {
+        services->stop();
+        loop.stop();
+    });
     actio::WebSocketService websocket(loop, app.options, localMode,
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;

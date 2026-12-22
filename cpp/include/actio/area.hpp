@@ -2,6 +2,7 @@
 // The seam every migrated area plugs into. An area lives in cpp/areas/<name>/ and defines
 // `void register_<name>(actio::Area& area)` in register.cpp; CMake finds it, so adding routes never
 // touches main.cpp, CMakeLists.txt or another area's files. See cpp/areas/README.md.
+#include <atomic>
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -107,7 +108,15 @@ struct Services : std::enable_shared_from_this<Services> {
     // the caller. One thread serves the queue in order; returns false when 256 entries are already waiting.
     bool defer(std::string name, std::chrono::milliseconds timeout, std::function<void(Call&)> work);
 
+    // The process is ending: the default `fetch` ends with portus::FetchCancelled instead of waiting for a silent
+    // peer, unless the request carries its own cancel flag, and no periodic job starts again.
+    void stop() { *stopping_ = true; }
+    bool stopping() const { return *stopping_; }
+    portus::FetchCancelFlag stopFlag() const { return stopping_; }
+
 private:
+    const std::shared_ptr<std::atomic<bool>> stopping_ = std::make_shared<std::atomic<bool>>(false);
+    // Last member: destruction joins the thread first.
     portus::ThreadPool deferred_{1, 256};
 };
 // Defaults: process environment, portus::fetch, the direct loopback owner, placeholder names, logs/activity.log.
