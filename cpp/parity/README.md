@@ -20,11 +20,13 @@ suite は `<area>*.mjs` の `export default`:
 | `env` | 両方に渡す環境変数。既定は `ACTIO_LOCAL_MODE=1`、`TZ=UTC` |
 | `mocks` | `{ 環境変数名: call => ({ status, json / text, headers }) }`。代役の URL がその変数に入り、受けた要求も比べる |
 | `seed` | 両方の DB に入れる SQL。表定義は 1 度実行すると `~/.cache/actio-cpp/schema.sql` に出る |
-| `steps` | `{ name, method, path, headers, body, save, volatile, compareHeaders, ignoreBody, differs }` か `{ ws, payload, path }` |
+| `steps` | `{ name, method, path, headers, body, save, volatile, compareHeaders, ignoreBody, differs, fails }` か `{ ws, payload, path }` |
 | `tables` | 終了後に比べる表名か SELECT、または `{ query, volatile }` |
+| `calls` | `(要求, 代役の名前) => 要求か null`。比べる送信を選ぶ。ほかの担当の定期処理が同じ宛先へ送る分を除くときに使う |
 | `settleMs` | 定期処理や後追いの書き込みを待つ時間 |
 
 - `save: { id: "task.id" }` で応答の値を取り、以後の `{{id}}` に入れる。
 - `ACTIO_PARITY_TZ=Asia/Tokyo` を付けると、両方の TZ を変えて流す (suite の `env.TZ` があればそちらが勝つ)。時刻を扱う経路は UTC 以外でも確かめる。
 - UUID は出た順の番号、実行中の時刻は `<now>` に置き換わる。指紋やカーソルは `volatile: ["tasks.*.fingerprint"]`。
+- 両方が 500 番台を返した要求は、応答が同じでも失敗に数える。Node がそう答えるのが正しいと確かめた経路だけ `fails: "理由"` を付ける。
 - `differs: "理由"` は、設計書 7.3 の決めた違いにだけ付ける。
