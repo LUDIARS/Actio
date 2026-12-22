@@ -19,8 +19,9 @@ std::pair<std::string, std::string> shape(const portus::RouteDef& route) {
         if (end == std::string::npos) end = route.path.size();
         const auto segment = std::string_view(route.path).substr(start, end - start);
         const bool parameter = segment.starts_with("/{");
-        rank += !parameter ? '0' : segment.ends_with(":*}") ? '2' : '1';
-        erased += parameter ? "/{}" : std::string(segment);
+        const bool rest = parameter && segment.ends_with(":*}");
+        rank += !parameter ? '0' : rest ? '2' : '1';
+        erased += rest ? "/{*}" : parameter ? "/{}" : std::string(segment);
         start = end;
     }
     return {rank, erased};

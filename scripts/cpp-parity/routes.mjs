@@ -81,7 +81,8 @@ export function nodeRoutes() {
   }
   return found;
 }
-const key = ({ method, path }) => `${method} ${path.replace(/:\w+|\{\w+(:[^}]*)?\}/g, "{}")}`;
+// {rest:*} は無い経路の受け口なので、変数 1 つの経路とは別に数える。
+const key = ({ method, path }) => `${method} ${path.replace(/\{\w+:\*\}/g, "{*}").replace(/:\w+|\{\w+(:[^}]*)?\}/g, "{}")}`;
 
 export function cppRoutes(binary) {
   return execFileSync(binary, { encoding: "utf8" }).trim().split("\n").map(line => {
