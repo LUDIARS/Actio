@@ -8,7 +8,7 @@ Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写�
 - プロジェクト作成の活動ログも同じ方法で足している (`logCreatedProjects`)。
 - 01 が `concordia_routes.cpp` を載せ替えたら、`POST /api/pm/projects` の所有者と活動ログの利用者を `local_owner_id` から本人に変える。
 - `/api/pm/{rest:*}` は、Node がプレフィックス全体に掛けている 401 を存在しない経路にも効かせるためにある。ログインの無い要求での照合は、01 の認証が入ってから。`routes.mjs` には「C++ だけにある」と出る。
-- 通知の送信箱への書き込みは `notifications.cpp` の `enqueue` に置いた。05 の `task_notifications.cpp` に、チームの無い通知をそのまま積める公開関数がまだ無い。出たら差し替える。
+- 通知は 05 の `actio/team/notifications.hpp` で積む。1 件ずつ別の期限で積むのは、最初の同期が数千件を知らせることがあるため。
 
 ## 同期の持ち主
 

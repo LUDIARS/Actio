@@ -1,7 +1,6 @@
 #include "notifications.hpp"
 #include <algorithm>
 #include <cstdio>
-#include "portus/id.hpp"
 #include "portus/util.hpp"
 
 namespace actio::pm {
@@ -10,8 +9,9 @@ using portus::Json;
 
 Notification make(std::string_view event, const TaskRef& task, std::string title, std::string body, std::string_view version) {
     const std::string name(event);
-    return {name, task.id, std::move(title), std::move(body), name + ':' + task.id + ':' + std::string(version),
-            "/pm/" + portus::percent_encode_component(task.project)};
+    return {.event = name, .taskId = task.id, .teamId = {}, .recipientIds = {}, .title = std::move(title),
+            .body = std::move(body), .dedupeKey = name + ':' + task.id + ':' + std::string(version),
+            .link = "/pm/" + portus::percent_encode_component(task.project)};
 }
 }
 
@@ -71,34 +71,17 @@ Notification deadlineNews(bool overdue, const TaskRef& task, std::string_view du
 
 Notification dailyReport(std::string_view project, std::string_view name, std::string_view today, std::string summary) {
     const std::string id(project);
-    return {"pm.report.ready", std::nullopt, "PM 日次レポート: " + std::string(name), std::move(summary),
-            "pm.report.ready:" + id + ':' + std::string(today),
-            "/pm/" + portus::percent_encode_component(id) + "/analytics"};
-}
-
-Json deliveryPayload(const Notification& notification, std::string frontendUrl) {
-    while (frontendUrl.ends_with('/')) frontendUrl.pop_back();
-    auto payload = Json::object({{"title", notification.title}, {"body", notification.body},
-                                 {"url", frontendUrl + notification.link}, {"source", "actio"},
-                                 {"event", notification.event}});
-    if (notification.task) payload.set("task_id", *notification.task);
-    return payload;
+    return {.event = "pm.report.ready", .taskId = {}, .teamId = {}, .recipientIds = {},
+            .title = "PM 日次レポート: " + std::string(name), .body = std::move(summary),
+            .dedupeKey = "pm.report.ready:" + id + ':' + std::string(today),
+            .link = "/pm/" + portus::percent_encode_component(id) + "/analytics"};
 }
 
 void enqueue(Database& database, std::span<const Notification> notifications) {
-    if (notifications.empty()) return;
     try {
-        const auto frontend = database.services.setting("FRONTEND_URL");
-        for (const auto& notification : notifications) {
-            const auto id = portus::uuidv4();
-            const auto payload = deliveryPayload(notification, frontend).dump();
-            const portus::DbText task = notification.task ? portus::DbText(*notification.task) : std::nullopt;
-            database.query(R"sql(
-                INSERT INTO task_notifications(id,task_id,team_id,event,channel,dedupe_key,payload,status,attempts,created_at)
-                VALUES($1,$2,NULL,$3,'memoria',$4,$5::jsonb,'pending',0,CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
-                ON CONFLICT(dedupe_key) DO NOTHING
-                )sql", {id, task, notification.event, notification.dedupeKey, payload}, 0);
-        }
+        // One call and one deadline each: a first sync can announce thousands of tasks.
+        for (const auto& notification : notifications)
+            team::enqueueNotifications(database.connection(), Database::deadline(), {notification});
     } catch (const std::exception& error) {
         std::fprintf(stderr, "[task-notify] 通知を送信箱に積めませんでした: %s\n", error.what());
     }

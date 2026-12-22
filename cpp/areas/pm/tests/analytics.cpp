@@ -82,7 +82,7 @@ void checkReminders() {
     for (const auto& item : news) keys += item.dedupeKey + '\n';
     require(keys == "pm.deadline.warning:1:2026-10-02:2026-10-02\npm.deadline.warning:2:2026-10-05:2026-10-02\n"
         "pm.deadline.overdue:4:2026-10-01:2026-10-02\npm.report.ready:p:2026-10-02\n", "reminders differ");
-    require(news.back().body == "完了 1/5 (20%)・納期間近 2 件・納期超過 1 件" && !news.back().task, "daily report differs");
+    require(news.back().body == "完了 1/5 (20%)・納期間近 2 件・納期超過 1 件" && !news.back().taskId, "daily report differs");
 }
 
 void checkText() {

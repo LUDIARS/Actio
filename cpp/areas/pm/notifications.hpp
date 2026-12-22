@@ -1,22 +1,15 @@
 #pragma once
 // PM changes as outbox entries (modules/pm/domain/notifications.ts). PM projects have no team, so every
 // entry goes to Memoria.
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
+#include "actio/team/notifications.hpp"
 #include "database.hpp"
 #include "portus/json.hpp"
 
 namespace actio::pm {
-struct Notification {
-    std::string event;
-    std::optional<std::string> task;
-    std::string title;
-    std::string body;
-    std::string dedupeKey;
-    std::string link;
-};
+using Notification = team::Notification;
 struct TaskRef {
     std::string id;
     std::string project;
@@ -34,7 +27,6 @@ Notification writebackNews(bool ok, const TaskRef& task, std::string detail, std
 Notification deadlineNews(bool overdue, const TaskRef& task, std::string_view dueDate, std::string_view today);
 Notification dailyReport(std::string_view project, std::string_view name, std::string_view today, std::string summary);
 
-portus::Json deliveryPayload(const Notification& notification, std::string frontendUrl);
 // Queue once per dedupe key. Delivery is ancillary: a failure is logged and never reaches the caller.
 void enqueue(Database& database, std::span<const Notification> notifications);
 
