@@ -27,7 +27,7 @@
 
 ## 2. 現状の照合結果
 
-`scripts/cpp-parity/routes.mjs` の結果は、Node 248 行のうち一致 77、無い行 171。段階 2〜5 の 52 要求の比較で残った違いは 3 つ (members の `kind`・`callName`、`PUT /api/tasks/:id`、壊れた JSON の文言)。ここまでは `materials/facts.md` の確認済み事項。
+`scripts/cpp-parity/routes.mjs` の結果は、Node 248 行のうち一致 77、無い行 171 (`materials/facts.md` の確認済み事項)。parity の 3 suite・59 要求で残っている違いは 3 つ (members の `kind`・`callName`、`PUT /api/tasks/:id`、壊れた JSON の文言)。
 
 ### 2.1 portus-backend.md の記述とコードの食い違い
 
@@ -57,6 +57,7 @@
 | `modules/group/routes.ts:328,397` ほか、`modules/settings/routes.ts`、`modules/notification/routes.ts`、`modules/external-api/key-management.ts` | 活動ログと応答文に `userRepo.findById(id).name` (読み書き禁止の旧列) を使う。招待の応答は `${旧列 name} をグループに招待しました` |
 | `modules/settings/routes.ts:54-75` | `PUT /api/settings` は保存した後で利用者 ID を確かめ、無ければ 401 を返す (保存は済んでいる)。admin ガードがあるので通常は起きない |
 | `src/db` の PostgreSQL 宣言 | `issue_links`・`comments`・`custom_field_values` を宣言しておらず `/api/links`・`/api/comments` が 500 (facts.md) |
+| `src/db/dialects/postgres.ts:139-147`、`src/db/repository.ts:792-809` | PostgreSQL の `groups` に `enabled_modules` 列が無い (`src/db/schema.ts:147` の SQLite 側にだけある)。`GET /api/groups/:id/modules` は常に `{"enabledModules":[]}`。`PUT` は検査を通ると必ず 500 (更新する列が無く drizzle が `No values to set` を投げる) |
 | `modules/external-api/routes.ts:533-588` | 外部タスク作成は `ownerId` の存在を確かめない。無い利用者なら FK 違反で 500 になるはず (未確認: 実行していない) |
 
 ### 2.3 規模 (実測)
@@ -314,7 +315,7 @@
 
 ### 3.3 定期処理
 
-すべて `Area::every` で登録する。`ACTIO_BACKGROUND_JOBS=1` のプロセスだけが動かす。
+すべて `Area::every` で登録する。C++ は `ACTIO_BACKGROUND_JOBS=1` のときだけ動かす。Node 版はこの変数を読まず、常に動かす (`src/index.ts:64-82`)。
 
 | 名前 (`every` の name) | 間隔 | Node | 外部通信 | 担当 |
 |---|---|---|---|---|
@@ -332,7 +333,7 @@ Node にあって移さないもの: rate limit の掃除 (`src/middleware/rate-
 
 | 処理 | Node | 扱い | 担当 |
 |---|---|---|---|
-| 設定の取り込み (注入値 > 暗号化ローカル config > 取得 secret) | `src/bootstrap.ts`、`src/config/secrets.ts`、`local-config.ts` | `Services::setting` の差し替え。`DATABASE_URL` を config から読む場合は main.cpp の変更が要る (9 章の指摘) | 02 |
+| 設定の取り込み (注入値 > 暗号化ローカル config > 取得 secret) | `src/bootstrap.ts`、`src/config/secrets.ts`、`local-config.ts` | `Services::setting` の差し替え。main.cpp とのつなぎは 4.5 | 02 |
 | DB 接続先が無いときの初回設定画面 | `src/bootstrap.ts`、`src/setup/` | 仮: 移さない (N5) | — |
 | ローカルモードの設定検査、`FRONTEND_URL`・`JWT_SECRET`・`CERNERE_URL` の必須確認 | `src/index.ts:21-29`、`src/auth/local-mode-policy.ts` | 不正な設定は起動エラー | 01 |
 | Vestigium の導入、接続断ガード | `src/index.ts:9-17` | ログは Portus の `VestigiumSink`。接続断ガードは Node 固有なので移さない | 02 |
@@ -399,6 +400,7 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 
 - 読むのは `call.services.setting("KEY")` だけ。未設定は空文字。`portus::get_env` を直接呼ばない。
 - 02 が、注入された環境変数 > 暗号化ローカル config > 取得した secret の順に読む実装へ差し替える。差し替え前でも環境変数は読めるので、ほかの担当は待たない。
+- 設定の層は main が最初に組み立てる。area は名前順に登録され、登録中に `setting` を読む area があるため。`cpp/src/main.cpp` と `readLocalMode` (`cpp/src/http/local_access.cpp`) が環境変数から直接読んでいる `ACTIO_LOCAL_MODE`・`ACTIO_PORT`・`ACTIO_PM_NODE_PORT`・`ACTIO_ISSUE_CUSTOM_FIELDS`・`EXCUBITOR_SERVICE_VERSION` も、そこから読む。02 の部品が統合ブランチに入ったあと、統合の担当がつなぐ。いまはつながっていない。既定の `setting` もこれらの値も、環境変数だけを見る。
 - 新しいキーを足さない。Node が読むキーをそのまま使う。Node が `process.env` を直接読む所 (`ACTIO_CC_SUBSIDIARY_IDS`、`NODE_ENV`) も `setting` で読む。
 
 ### 4.6 操作ログ (持ち主 02)
@@ -420,7 +422,7 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 - 処理ごとに 1 本のスレッドで動く。`Call` は利用者なし (`anonymous`) で、期限は既定 60 秒。長い処理は `every` の最後の引数 `timeout` で延ばす。
 - 外部を呼ぶ前にトランザクションを閉じ、`call.releaseDb()` で接続を返す。次の `call.db()` で取り直す。
 - 応答を返したあとに走らせる処理 (Node の `void 関数()`) は `call.services.defer(name, timeout, work)`。1 本のスレッドで受けた順に動く。
-- Node と C++ が同じ DB で同時に動かさない。`ACTIO_BACKGROUND_JOBS=1` は片方だけ。チャットだけは DB のリース (`chat-runtime`) を自分で持つので二重でも片方しか進まない。
+- Node と C++ が同じ DB で同時に動かさない。Node は常に動かすので (3.3)、併走中の C++ には `ACTIO_BACKGROUND_JOBS=1` を入れない。チャットだけは DB のリース (`chat-runtime`) を自分で持つので二重でも片方しか進まない。
 
 ### 4.9 DB のロックとトランザクション (各担当。決まりは共通)
 
@@ -438,9 +440,10 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 
 - 応答の日時は Node の `Date` の JSON と同じ `YYYY-MM-DDTHH:MM:SS.mmmZ` (`portus::iso_time(portus::now_ms())`)。
 - 計画系の表 (`sprint_gate_*`、`sprint_scrum_master_*`、`sprint_transfers`、`task_chat_records` など) は text 列に ISO 文字列を入れる (`PlanningPostgres.timestamp`)。`tasks`・`sprints` の timestamp 列は UTC で入れる。
-- Node は計画系の読み取りで `Date` を秒 (切り捨て) に直して返す。応答の `deadline`・`updatedAt` が秒の整数になる経路はそのまま秒で返す。
+- Node は計画系の読み取りで、`tasks` の `deadline`・`updated_at` を秒 (切り捨て) に直して返す (`modules/task/sprint-gates/db-time.ts` の `toEpochSeconds`)。drizzle が postgres.js の日時の parser を外すので、生の SQL の timestamp は `YYYY-MM-DD HH:MM:SS[.ffffff]` の文字列で届く。応答の `deadline`・`updatedAt` が秒の整数になる経路はそのまま秒で返す。
+- タイムゾーンを持たない時刻は UTC として読む。プロセスの TZ に左右されない。C++ は `cpp/src/db/db_time.hpp` の `epochSeconds` を使う。`infinity` など Node が読めない値は null。
+- 指紋を計算するのが秒に直す前か後かは、場所で違う。計画一覧 (`modules/task/planning/postgres-backlog-store.ts`、`cpp/src/db/backlog_rows.cpp`) は DB の時刻の文字列のまま計算し、そのあとで秒に直す。スプリントのゲート (`modules/task/sprint-gates/snapshot.ts` の `loadTasks`) は秒に直してから計算する。2 つの指紋は別物。
 - 暦の日付は `YYYY-MM-DD` の文字列で、実在する日付だけを通す。
-- タイムゾーンを持たない時刻はプロセスのローカル時間として解釈する。Node と C++ は同じ TZ で動かす (既存の決まり)。テストと parity は `TZ=UTC`。
 
 ## 5. 依存関係と始める順番
 
@@ -500,7 +503,7 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 
 - area: `cpp/areas/platform/`。経路 31、WebSocket コマンド 3、起動時処理。
 - 中身: request id、access log、CORS、セキュリティヘッダー、500・404・413・`invalid_json`、rate limit (`/api/setup/*`)、`acting-for` の記録、`setting` の差し替え、`/`・`/api/ready`・`/api/health`・corpus、setup、settings、secrets、user-prefs、DB 閲覧、モジュール管理、example、`/api/tasks/plugins`、活動ログの一覧。
-- 受け入れ条件: (1) 移行済み経路を含む全経路の応答に、Node と同じヘッダー (X-Request-Id、セキュリティ 6 種、CORS) が付く。(2) 存在しない経路と例外の本文が Node と一致するか、違いを `NOTES.md` に書いて管制に上げる。(3) secret の値がどの応答にもログにも出ない。
+- 受け入れ条件: (1) 移行済み経路を含む全経路の応答に、Node と同じヘッダー (X-Request-Id、セキュリティ 6 種、CORS) が付く。X-Request-Id の値は Z5 (7.3)。(2) 存在しない経路と例外の本文が Node と一致するか、違いを `NOTES.md` に書いて管制に上げる。(3) secret の値がどの応答にもログにも出ない。
 - テスト: `cpp/areas/platform/tests/`。parity は `platform.mjs`。ヘッダーは step の `compareHeaders` で比べる。
 
 ### 03 collab — グループ・通知管理・外部 API
@@ -578,11 +581,11 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 
 ### 7.2 照合の方法
 
-- 準備: `scripts/cpp-cloud.sh` (依存・ビルド・CTest) と `node scripts/cpp-parity/node-ref.mjs` (Node 版の写し)。
-- 実行: `node scripts/cpp-parity/run.mjs <suite> [-v]`。使い捨ての PostgreSQL に同じ初期状態を 2 つ作り、Node 版と C++ に同じ要求を送って、応答・行・外部への要求を比べる。`-v` で Node 版の応答も出るので、両方が同じ誤りを返しているだけでないかを見る。
+- 準備: `scripts/cpp-cloud.sh` (依存・ビルド・CTest) と `node scripts/cpp-parity/node-ref.mjs` (Node 版の写し)。写しの依存は `package-lock.json` の版をそのまま入れる。lock と違う版が入れば node-ref が止まり、写しがいまの lock と合わなければ run.mjs が止まる。
+- 実行: `node scripts/cpp-parity/run.mjs <suite> [-v]`。使い捨ての PostgreSQL に同じ初期状態を 2 つ作り、Node 版と C++ に同じ要求を送って、応答・行・外部への要求を比べる。照合用の DB は宣言された表 (`drizzle-kit export`) をすべてそろえ、足りなければ止まる。`-v` で Node 版の応答も出るので、両方が同じ誤りを返しているだけでないかを見る。
 - 経路の網羅: `node scripts/cpp-parity/routes.mjs --missing`。自分の行が消えていること。
 
-suite は `cpp/parity/<area>*.mjs`。1 ファイルが 1 つの `export default`。
+suite は `cpp/parity/<area>*.mjs`。1 ファイルが 1 つの `export default`。書き方の詳細は `cpp/parity/README.md`。
 
 ```js
 export default {
@@ -599,17 +602,18 @@ export default {
 };
 ```
 
-- 比べるのは status、`content-type`、本文。ほかのヘッダーは step の `compareHeaders: ["x-request-id"]` で足す。本文を比べない step は `ignoreBody: true`。
+- 比べるのは status、`content-type`、本文。step に `compareHeaders: ["x-request-id"]` を書くと、比べるヘッダーはその一覧に置き換わる。本文を比べない step は `ignoreBody: true`。
 - UUID は出た順の番号に、実行中の時刻は `<now>` に置き換わる。指紋やカーソルのように値が毎回変わる項目は `volatile` で有無だけの比較にする。
-- 外部への要求は mock が記録し、Node と C++ で同じ順・同じ本文かを比べる。
-- parity は既定で `ACTIO_LOCAL_MODE=1`。要求はすべて持ち主として届く。トークンの経路は suite の `env` で `ACTIO_LOCAL_MODE: "0"` と `JWT_SECRET` を入れ、step の `headers` に Bearer を付ける。
-- 定期処理を比べる suite は `env` に `ACTIO_BACKGROUND_JOBS: "1"` を入れる (Node 版は常に動く)。
+- 両方が 500 番台を返した要求は、応答が同じでも失敗に数える。Node がそう答えると確かめた要求だけ、step に `fails: "理由"` を付ける。
+- 外部への要求は mock が記録し、Node と C++ で同じ順・同じ本文かを比べる。suite の `calls` で、比べる送信を選べる。
+- parity は既定で `ACTIO_LOCAL_MODE=1`、`TZ=UTC`。`ACTIO_PARITY_TZ=Asia/Tokyo` を付けると両方の TZ を変えて流す。時刻を扱う経路は UTC 以外でも確かめる。要求はすべて持ち主として届く。トークンの経路は suite の `env` で `ACTIO_LOCAL_MODE: "0"` と `JWT_SECRET` を入れ、step の `headers` に Bearer を付ける。
+- 定期処理を比べる suite は `env` に `ACTIO_BACKGROUND_JOBS: "1"` を入れる。
 - WebSocket は step に `{ ws: "connect", path: "/ws?token=..." }` と `{ ws: "module.action", payload: {...} }` を書く。応答と、その接続に届いた通知を比べる。
 - 名前を付けずに実行すると、2 つの suite を並べてすべて流す。
 
 ### 7.3 決めた違いの扱い
 
-応答を Node と変える所は、勝手に増やさない。次の 4 種類は前例があるので、該当する step に `differs: "Z1: ..."` を付けてよい。
+応答を Node と変える所は、勝手に増やさない。次の 5 種類は、該当する step に `differs: "Z1: ..."` を付けてよい。
 
 | 記号 | 内容 | 前例 |
 |---|---|---|
@@ -617,6 +621,7 @@ export default {
 | Z2 | Node が 500 や型の読み替えで扱う入力を 400 で拒否する | 同、グループ予定・外部 API |
 | Z3 | Node が PostgreSQL で 500 になる表 (`issue_links` など) を C++ は扱える | `cpp/parity/migrated.mjs` |
 | Z4 | DB の時間切れ・切断に 503 `Database unavailable` | 土台 |
+| Z5 | 来た `X-Request-Id` を応答に返さない。応答には Portus の作った値が付く。Portus は変えない。ハンドラには元の値が届く | 02 の `cpp/areas/platform/envelope.cpp` (実装の予定。統合ブランチには入っていない) |
 
 それ以外の違いは、`differs` を付けずに `NOTES.md` に「Node の応答、C++ の応答、理由」を書いて管制に上げる。K.M. が決めるまで PR の説明に未決として残す。
 
@@ -627,7 +632,7 @@ export default {
 - ブランチは `feat/cpp-backend` から `cpp/<番号>-<area>` (例 `cpp/03-collab`)。大きければ `cpp/03-collab-groups` のように分ける。
 - PR の向き先は GitHub の `feat/cpp-backend`。`main` へ向けない。CLAUDE.md は Revisor の local PR を求めるが、この移行は K.M. の 12/22 の指示で GitHub の PR を使う。
 - PR に書くこと: 担当した経路、CTest の結果、parity の結果 (差の数と決めた違いの数)、`routes.mjs --missing` で消えた行、`NOTES.md` の未決事項。
-- `feat/cpp-backend` へのマージは管制が確認して行う。`main` へのマージは K.M.。
+- `feat/cpp-backend` への PR は、統合の担当 (土台のスレッド) が確認する。マージしてよいかは K.M. に確認中。`main` へのマージは K.M.。
 - GitHub の CI (`scripts/ci-check.sh`) は C++ をビルドしない。C++ の確認は担当が `scripts/cpp-cloud.sh` と parity で行い、結果を PR に貼る。
 - Windows/MSVC でのビルドはクラウドで確かめられない。8.2 の条件に入れる。
 
@@ -661,12 +666,13 @@ export default {
 
 1. `Guard` に無い条件 (API キー、`X-Decided-By`、ループバックまたは管理者) は、01 が 4.1 の guards で出す。
 2. 移行済み経路の壊れた JSON は `Invalid JSON body` のまま。既存テストがこの文言を確かめているので、02 の全体のエラー応答が入ったあとで管制が合わせる。
-3. 待受は常に 127.0.0.1。公開モードで外から受けるかは切り替えのときに決める。`ACTIO_PORT` は環境変数だけから読む。
+3. 待受は常に 127.0.0.1。公開モードで外から受けるかは切り替えのときに決める。
 4. Hono との既定の違い (HEAD、末尾スラッシュ、404・413 の本文) は、02 が `Area::configure` で合わせる。
 5. WebSocket のコマンドは全接続で 1 本のスレッドを使う。`pm.sync` が長いと、ほかのコマンドが待つ。01 と 04 で困ったら管制に上げる。
 6. `augur.inject.json` の対象に `areas/**` が無い。契約の取り込みのとき (N8) に管制が足す。
 7. 非公開の Terpsichore を取り込む CMake の口は、B1 が決まってから管制が足す。
 8. Cernere との通信は WebSocket なので、parity の mock で代役を立てられない。
+9. main.cpp が設定の層を組み立てていない (4.5)。
 
 middleware の order (小さいほど外側)。Node の `src/app.ts` の順。
 
