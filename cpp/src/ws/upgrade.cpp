@@ -14,4 +14,39 @@ std::optional<portus::Json> authorizeWebSocket(bool localMode, const portus::Req
     if (!localMode || !allowsLocalOwner(context)) return std::nullopt;
     return localOwnerProfile();
 }, localMode, request, peer); /* augur-inject:contract-end:783bdfdf */ }
+
+portus::Json sessionProfile(const Principal& principal) {
+    auto profile = portus::Json::object({
+        {"id", principal.id}, {"name", principal.name}, {"email", principal.email}, {"role", principal.role},
+        {"access", principal.access == Access::Loopback ? "loopback"
+                 : principal.access == Access::CfAccess ? "cf-access" : "token"}});
+    if (principal.localOwner()) profile.set("localMode", true);
+    return profile;
+}
+
+Principal sessionPrincipal(const portus::Json& profile) {
+    const auto& access = profile.at("access").as_string();
+    return {profile.at("id").as_string(), profile.at("name").as_string(), profile.at("email").as_string(),
+            profile.at("role").as_string(),
+            access == "loopback" ? Access::Loopback : access == "cf-access" ? Access::CfAccess : Access::Token};
+}
+
+std::optional<portus::Json> admitWebSocket(access::AccessIdentity& identity, const portus::RequestHead& request,
+                                           std::string_view peer) {
+    using Kind = access::AccessIdentity::Upgrade::Kind;
+    const auto upgrade = identity.resolveUpgrade(request, peer);
+    switch (upgrade.kind) {
+    case Kind::Admitted:
+        return sessionProfile(upgrade.principal);
+    case Kind::MissingToken:
+        return portus::Json::object({{"refuse", "auth_required"}, {"message", "Missing token"}});
+    case Kind::BadToken:
+        return portus::Json::object({{"refuse", "auth_failed"}, {"message", "Authentication failed"}});
+    case Kind::Unverified:
+        return portus::Json::object({{"assertion", upgrade.assertion}});
+    case Kind::Refused:
+        break;
+    }
+    return std::nullopt;
+}
 }

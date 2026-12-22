@@ -25,6 +25,8 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
     portus::EventLoop& loop;
     const std::shared_ptr<portus::DbPool> pool;
     const std::shared_ptr<Services> services;
+    // Null in tests that run without services; then only the direct loopback owner may connect.
+    const std::shared_ptr<access::AccessIdentity> identity;
     // Commands registered by cpp/areas, keyed by "module.action".
     std::map<std::string, WsCommand, std::less<>> commands;
     WsSessions sessions;
@@ -35,7 +37,9 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
 
     Impl(portus::EventLoop& loop, std::shared_ptr<portus::DbPool> pool, portus::ThreadPool& worker,
          std::shared_ptr<Services> services, std::vector<WsCommand> registered)
-        : loop(loop), pool(std::move(pool)), services(std::move(services)), worker(worker) {
+        : loop(loop), pool(std::move(pool)), services(std::move(services)),
+          identity(this->services ? std::dynamic_pointer_cast<access::AccessIdentity>(this->services->identity) : nullptr),
+          worker(worker) {
         for (auto& command : registered) {
             auto key = command.module + '.' + command.action;
             commands.emplace(std::move(key), std::move(command));
@@ -46,7 +50,37 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         if (heartbeatTimer) loop.cancel_timer(heartbeatTimer);
     }
 
+    // Runs on the event loop with the answer of the upgrade (see upgrade.hpp).
     void attach(const std::shared_ptr<WebSocket>& socket, const Json& user) {
+        if (const auto& refusal = user.at("refuse").as_string(); !refusal.empty()) {
+            const auto& message = user.at("message").as_string();
+            socket->send(wsError(refusal, message).dump());
+            socket->close(1008, message);
+        } else if (user.find("assertion")) {
+            confirm(socket, user.at("assertion").as_string());
+        } else if (user.at("localMode") == Json(true)) {
+            attachOwner(socket, user);
+        } else {
+            registerSession(socket, user);
+        }
+    }
+
+    // Verify a Cloudflare Access assertion whose key still has to be downloaded.
+    void confirm(const std::shared_ptr<WebSocket>& socket, const std::string& assertion) {
+        const std::weak_ptr<WebSocket> weak = socket;
+        if (!worker.submit([this, weak, assertion] {
+            const auto owner = identity->confirmOwner(assertion);
+            loop.post([service = weak_from_this(), weak, owner] {
+                const auto state = service.lock();
+                const auto ws = weak.lock();
+                if (!state || !ws || ws->ready_state() != WebSocket::OPEN) return;
+                if (owner.anonymous()) ws->close(1008, "local_access_required");
+                else state->attachOwner(ws, sessionProfile(owner));
+            });
+        })) socket->close(1011, "Server busy");
+    }
+
+    void attachOwner(const std::shared_ptr<WebSocket>& socket, const Json& user) {
         if (!pool) {
             socket->close(1011, "Local identity unavailable");
             return;
@@ -136,6 +170,11 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
             sessions.send(id, wsError("command_error", "Unknown command"));
             return;
         }
+        // The migrated group commands act as the local owner and know no other caller.
+        if (users.at(id).at("localMode") != Json(true)) {
+            sessions.send(id, wsError("command_error", "This command serves only the local owner for now"));
+            return;
+        }
         const auto deadline = Clock::now() + commandTimeout;
         if (!worker.submit([this, id, action, payload = message.at("payload"), deadline] {
             execute(id, action, payload, deadline);
@@ -147,10 +186,7 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         Json response;
         try {
             if (Clock::now() >= deadline) throw portus::DbTimeout("Command expired in queue");
-            // The upgrade marks the direct owner with localMode; everyone else signed in with a token.
-            const auto access = user.at("localMode") == Json(true) ? Access::Loopback : Access::Token;
-            Call call(*services, {user.at("id").as_string(), user.at("name").as_string(), user.at("email").as_string(),
-                                  user.at("role").as_string(), access}, deadline);
+            Call call(*services, sessionPrincipal(user), deadline);
             response = wsResponse(command.module, command.action, command.run(call, payload));
         } catch (const WriteError& error) {
             response = wsError("command_error", error.what());
@@ -202,13 +238,13 @@ WebSocketService::WebSocketService(portus::EventLoop& loop, portus::HttpServerOp
         });
     }
     auto& upgrade = options.websocket_upgrade.emplace();
-    upgrade.authorize = [localMode](const auto& request, auto peer) {
-        return authorizeWebSocket(localMode, request, peer);
+    upgrade.authorize = [localMode, identity = impl_->identity](const auto& request, auto peer) {
+        return identity ? admitWebSocket(*identity, request, peer) : authorizeWebSocket(localMode, request, peer);
     };
     upgrade.on_connection = [service = std::weak_ptr<Impl>(impl_)](const auto& socket, const auto&, const auto& user) {
         if (const auto state = service.lock()) state->attach(socket, user);
     };
-    if (localMode) {
+    if (localMode || impl_->identity) {
         impl_->heartbeatTimer = loop.set_timer(pingIntervalMs, [service = std::weak_ptr<Impl>(impl_)] {
             if (const auto state = service.lock()) state->sessions.heartbeat(Clock::now(), portus::now_ms());
         }, true);
