@@ -13,7 +13,8 @@ export default {
     INSERT INTO group_members(id, group_id, user_id, role, joined_at) VALUES ('m1', 'group', 'actio-local', 'leader', '${at}0Z'),
       ('m2', 'group', 'peer', 'member', '${at}1Z'), ('m3', 'other', 'peer', 'leader', '${at}2Z'), ('m4', 'other', 'stranger', 'member', '${at}3Z');
     INSERT INTO user_project_roles(id, user_id, group_id, role_name, created_at, updated_at)
-      VALUES ('r1', 'peer', 'group', 'Designer', '${at}0Z', '${at}0Z'), ('r2', 'actio-local', 'group', 'Old', '${at}1Z', '${at}1Z');`,
+      VALUES ('r1', 'peer', 'group', 'Designer', '${at}0Z', '${at}0Z'), ('r2', 'actio-local', 'group', 'Old', '${at}1Z', '${at}1Z');
+    INSERT INTO team_refs(id, slug, name, cc_settings, settings, synced_at) VALUES ('team', 'team', 'Team', '{}', '{}', '${at}0Z');`,
   steps: [
     { path: "/api/auth/me", compareHeaders: ["content-type", "cache-control"] },
     { path: "/api/auth/login-url?origin=http://localhost", compareHeaders: ["content-type", "cache-control"], fails: unconfigured },
@@ -40,7 +41,10 @@ export default {
     ...[["x-forwarded-for", "127.0.0.1"], ["cf-ray", "1"], ["via", "1.1 proxy"], ["origin", "https://evil.example"], ["sec-fetch-site", "cross-site"]]
       .map(([name, value]) => ({ name: `境界の拒否 ${name}`, path: "/api/profile/me/roles", headers: { [name]: value }, compareHeaders: ["content-type", "cache-control"] })),
     { name: "持ち主を名乗らないトークンは無視", path: "/api/auth/ws-token", headers: { authorization: "Bearer x" } },
+    { name: "AI メンバーの ID は本文より先に断る", method: "PUT", path: "/api/teams/team/members/ai:helper", body: "{" },
     { ws: "connect", volatile: ["session_id"] },
+    { ws: "group.unknown" },
+    { ws: "nothing.unknown" },
     { ws: "connect", path: "/ws?token=x", volatile: ["session_id"] },
   ],
   tables: ["SELECT id, name, email, major FROM users ORDER BY id", "SELECT user_id, group_id, role_name FROM user_project_roles ORDER BY role_name"],

@@ -5,7 +5,7 @@
 #include "portus/thread_pool.hpp"
 
 namespace actio {
-// Owns the worker and subscription registry. The HTTP server must be destroyed
+// Owns the workers and subscription registry. The HTTP server must be destroyed
 // before this object, and the event loop must outlive both.
 class WebSocketService {
 public:
@@ -20,6 +20,8 @@ public:
 private:
     struct Impl;
     std::unique_ptr<portus::ThreadPool> worker_;
+    // Commands that may outlast the others, such as a sync, so they never hold up the short ones.
+    std::unique_ptr<portus::ThreadPool> longWorker_;
     std::shared_ptr<Impl> impl_;
 };
 }
