@@ -1,8 +1,7 @@
 #include "backlog_rows.hpp"
 #include <algorithm>
-#include <cmath>
 #include "backlog_fingerprint.hpp"
-#include "portus/env.hpp"
+#include "db_time.hpp"
 
 namespace actio {
 namespace {
@@ -15,12 +14,12 @@ constexpr std::string_view backlogRows = R"sql(
     SELECT json_build_object(
         'id', t.id, 'title', t.title, 'description', t.description, 'requirements', t.requirements,
         'status', t.status, 'priority', t.priority, 'assigneeId', t.assignee_id, 'projectId', t.project_id,
-        'deadline', floor(extract(epoch FROM t.deadline)), 'estimatedMinutes', t.estimated_minutes,
+        'deadline', t.deadline::text, 'estimatedMinutes', t.estimated_minutes,
         'sprintId', t.sprint_id, 'category', t.category, 'groupId', p.group_id,
         'position', COALESCE(p.position, 0), 'executorType', t.executor_type, 'aiExecutor', t.ai_executor,
         'isCriticalPath', t.is_critical_path, 'slackDays', t.slack_days, 'criticalPathError', t.critical_path_error,
         'blockedBy', t.blocked_by, 'durationDays', t.duration_days,
-        'updatedAt', floor(extract(epoch FROM t.updated_at)))
+        'updatedAt', t.updated_at::text)
     FROM tasks t LEFT JOIN backlog_placements p ON p.task_id = t.id
     WHERE t.team_id = $1 AND t.lane = 'backlog'
 )sql";
@@ -28,40 +27,15 @@ constexpr std::string_view orderByBacklog = " ORDER BY COALESCE(p.position, 0), 
 // Each query returns one JSON field per row. Bound both the row count and potential bytes.
 constexpr auto batchSize = std::min(portus::db_max_rows, portus::db_max_result_bytes / portus::db_max_value_bytes);
 
-const std::chrono::time_zone* nodeTimeZone() {
-    // postgres.js parses timestamp without time zone through JavaScript's local Date constructor.
-    static const auto* zone = [] {
-        if (const auto tz = portus::get_env("TZ"); !tz.empty()) {
-            try { return std::chrono::locate_zone(tz); }
-            catch (const std::runtime_error&) {
-                // Node uses UTC for an unrecognized explicit TZ.
-                return std::chrono::locate_zone("UTC");
-            }
-        }
-        return std::chrono::current_zone();
-    }();
-    return zone;
-}
-
-Json parseNodeTimestamp(const Json& wallSeconds) {
-    using namespace std::chrono;
-    constexpr auto bound = 8'640'000'100'000.0;
-    const auto seconds = wallSeconds.as_number();
-    if (!wallSeconds.is_number() || !std::isfinite(seconds) || std::abs(seconds) > bound) return {};
-    const auto local = local_seconds{std::chrono::seconds{static_cast<long long>(seconds)}};
-    // Date chooses the earlier instant on overlap and advances across gaps.
-    const auto offset = nodeTimeZone()->get_info(local).first.offset;
-    const auto epoch = (local.time_since_epoch() - offset).count();
-    return std::abs(epoch) <= 8'640'000'000'000LL ? Json(epoch) : Json();
-}
-
 Json backlogTask(Json row) {
-    row.set("deadline", parseNodeTimestamp(row.at("deadline")));
-    row.set("updatedAt", parseNodeTimestamp(row.at("updatedAt")));
     // PostgreSQL emits non-finite float8 values as JSON strings. Node's Number parser
     // preserves NaN and infinities, which JSON.stringify represents as null.
     if (row.at("slackDays").is_string()) row.set("slackDays", Json());
-    row.set("fingerprint", backlogFingerprint(row));
+    // Node hashes the row as read, with PostgreSQL's timestamp text, and converts the times afterwards.
+    const auto fingerprint = backlogFingerprint(row);
+    row.set("deadline", epochSeconds(row.at("deadline")));
+    row.set("updatedAt", epochSeconds(row.at("updatedAt")));
+    row.set("fingerprint", fingerprint);
     return row;
 }
 
