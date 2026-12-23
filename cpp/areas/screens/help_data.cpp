@@ -1,4 +1,4 @@
-// The help texts, moved from frontend/src/lib/help-data.ts as they were.
+// The help texts.
 #include "help_data.hpp"
 
 namespace actio::screens::help {

@@ -42,7 +42,7 @@ inline Client client(std::string role = "general", actio::Access access = actio:
     const auto identity = std::make_shared<FixedIdentity>();
     identity->principal = {"actio-local", "<i>名前</i>", "me@example.test", std::move(role), access};
     made->identity = identity;
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 inline portus::Reply open(const Client& screens, std::string target, std::string parts = {}) {

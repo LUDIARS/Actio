@@ -1,4 +1,4 @@
-// The WebSocket side of groups (src/ws/commands/group.ts). Names come from the user directory here, unlike REST.
+// The WebSocket side of groups. Names come from the user directory here, unlike REST.
 #include "group_commands.hpp"
 #include "group_routes.hpp"
 #include "groups.hpp"

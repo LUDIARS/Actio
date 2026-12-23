@@ -58,7 +58,7 @@ Client client(std::string role = "general", actio::Access access = actio::Access
     const auto identity = std::make_shared<FixedIdentity>();
     identity->principal = {"actio-local", "Local user", "", std::move(role), access};
     made->identity = identity;
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 portus::Reply submit(const Client& screens, std::string target, std::string body = {}, std::string site = "same-origin") {

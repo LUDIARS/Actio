@@ -1,6 +1,5 @@
 #include "operations.hpp"
 #include <cstdio>
-#include "actio/pm_operations.hpp"
 #include "evidence.hpp"
 #include "merge.hpp"
 #include "portus/id.hpp"
@@ -27,8 +26,6 @@ Project lockedProject(Database& database, const std::string& id) {
 
 std::string count(const Json& result, std::string_view field) { return result.at(field).dump(); }
 }
-
-bool delegatedToNode(const Services& services) { return !services.setting("ACTIO_PM_NODE_PORT").empty(); }
 
 Json Operations::synchronize(Services& services, const std::string& id) {
     const auto hold = lock_.tryAcquire(id);
@@ -82,36 +79,13 @@ Json statusAnswer(const Operations& operations, const Project& project) {
                          {"lastResult", project.lastSyncResult}});
 }
 
-Json askNode(const Services& services, const char* method, std::string_view project, std::string_view suffix) {
-    // The listener's own port is refused at startup by main.cpp.
-    const auto origin = "http://127.0.0.1:" + services.setting("ACTIO_PM_NODE_PORT");
-    portus::FetchRequest request;
-    request.method = method;
-    request.timeout_ms = 120'000;
-    request.headers.emplace_back("Accept", "application/json");
-    Json body;
-    int status = 0;
-    try {
-        const auto response = services.fetch(origin + "/api/pm/projects/" + portus::percent_encode_component(std::string(project))
-            + std::string(suffix), request);
-        status = response.status;
-        body = Json::parse(response.body);
-    } catch (const std::exception&) {
-        // The request may still be running on Node, so it is never repeated.
-        throw WriteError("PM operation service unavailable", 503);
-    }
-    if (status != 200) throw WriteError(body.at("error").is_string() ? body.at("error").as_string() : "Invalid PM operation response", 502);
-    return body;
-}
-
 void runCycle(Operations& operations, Services& services, std::int64_t now) {
     Database database(services);
     const auto projects = listProjects(database.connection(), Database::deadline());
     database.release();
-    const bool delegated = delegatedToNode(services);
     for (const auto& project : projects) {
         if (services.stopping()) return;
-        if (!delegated && !operations.running(project.id) && syncDue(project, now)) {
+        if (!operations.running(project.id) && syncDue(project, now)) {
             try {
                 const auto result = operations.synchronize(services, project.id);
                 for (const auto& error : result.at("errors").items())

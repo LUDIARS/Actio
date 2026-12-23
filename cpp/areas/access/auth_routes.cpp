@@ -1,4 +1,4 @@
-// Signing in through Cernere (src/auth/routes.ts compositeAuthRoutes, src/auth/composite.ts).
+// Signing in through Cernere.
 #include "portus/http_cookie.hpp"
 #include "portus/util.hpp"
 #include "routes.hpp"

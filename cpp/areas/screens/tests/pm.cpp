@@ -74,7 +74,7 @@ Client client(actio::Access access = actio::Access::Loopback) {
     identity->principal = {"actio-local", "Local user", "", "general", access};
     made->identity = identity;
     made->push->connect([](std::vector<std::string>, const Json& message) { api->news.push_back(message.at("event").as_string()); });
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 portus::Reply post(const Client& screens, std::string target, std::string body = {}, std::string parts = {}, std::string site = "same-origin") {

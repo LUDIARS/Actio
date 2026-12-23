@@ -1,5 +1,5 @@
 #pragma once
-// PM changes as outbox entries (modules/pm/domain/notifications.ts). PM projects have no team, so every
+// PM changes as outbox entries. PM projects have no team, so every
 // entry goes to Memoria.
 #include <span>
 #include <string>

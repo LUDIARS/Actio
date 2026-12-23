@@ -1,6 +1,5 @@
 #pragma once
-// Makes two runs comparable: what was generated during a run becomes a mark, exactly as scripts/cpp-parity/run.mjs did
-// when the records were written.
+// Makes two runs comparable: what was generated during a run becomes a mark.
 #include <cstdint>
 #include <map>
 #include <string>

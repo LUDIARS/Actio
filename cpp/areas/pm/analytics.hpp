@@ -1,5 +1,5 @@
 #pragma once
-// Progress, bug convergence and the cached full report (modules/pm/analytics, application/analytics-report.ts).
+// Progress, bug convergence and the cached full report.
 #include <functional>
 #include <set>
 #include <string>

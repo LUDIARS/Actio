@@ -62,18 +62,15 @@ struct Fixture {
     std::shared_ptr<FixturePool> pool = std::make_shared<FixturePool>();
     std::shared_ptr<SilentLog> log = std::make_shared<SilentLog>();
     std::shared_ptr<actio::Services> services = actio::makeServices(true, pool);
-    std::string nodePort;
-    actio::PmFetch node;
     std::optional<actio::App> app;
     std::optional<portus::Router> router;
 
     void start() {
         services->activity = log;
-        services->setting = [this](const std::string& key) { 
-            return key == "ACTIO_PM_NODE_PORT" ? nodePort
-                : key == "ACTIO_CONFIG_KEY" ? "fixture-key-of-32-characters-long" : std::string();
+        services->setting = [](const std::string& key) {
+            return key == "ACTIO_CONFIG_KEY" ? "fixture-key-of-32-characters-long" : std::string();
         };
-        app = actio::assembleApp("test", services, node);
+        app = actio::assembleApp("test", services);
         router.emplace(app->options.routes);
     }
     portus::Reply send(const char* method, const std::string& path, const char* peer = "127.0.0.1", std::string body = {}) {
@@ -193,32 +190,6 @@ void checkFailureReleases() {
     }
 }
 
-void checkNodeOwnsTheSync() {
-    Fixture f;
-    f.nodePort = "17999";
-    std::vector<std::string> relayed;
-    f.node = [&](const std::string& path, const portus::FetchRequest& request) {
-        relayed.push_back(request.method + ' ' + path);
-        return portus::FetchResponse{409, {}, R"({"error":"busy"})"};
-    };
-    f.services->fetch = [&](const std::string& url, const portus::FetchRequest& request) {
-        relayed.push_back(request.method + ' ' + url);
-        return url.ends_with("/sync")
-            ? portus::FetchResponse{200, {}, R"({"result":{"created":1,"updated":2,"conflicts":0,"errors":[]},"lastSyncedAt":"t"})"}
-            : portus::FetchResponse{409, {}, R"({"error":"同期中のため削除できません"})"};
-    };
-    std::vector<std::string> pushed;
-    f.services->push->connect([&](std::vector<std::string> users, Json message) { pushed.push_back(users.front() + ' ' + message.dump()); });
-    f.start();
-    require(f.send("POST", project + "/sync").status == 409 && f.send("DELETE", project).status == 409, "REST did not reach Node");
-    require(f.command("sync", Json::object({{"id", "q"}})).at("lastSyncedAt") == Json("t"), "WebSocket sync did not reach Node");
-    require(failure([&] { f.command("delete_project", target); }) == "同期中のため削除できません", "Node's refusal lost");
-    f.tick();
-    require(relayed == std::vector<std::string>{"POST /api/pm/projects/p/sync", "DELETE /api/pm/projects/p",
-        "POST http://127.0.0.1:17999/api/pm/projects/q/sync", "DELETE http://127.0.0.1:17999/api/pm/projects/p"}
-        && f.pool->deletes.empty() && f.log->lines.empty(), "work done twice while Node owns it");
-    require(pushed.size() == 1 && pushed.front().starts_with("other ") && pushed.front().contains("pm.sync_completed"), "owner not told");
-}
 }
 
-int main() { return runChecks(checkOneSync, checkDeletedMeanwhile, checkCreator, checkFailureReleases, checkNodeOwnsTheSync); }
+int main() { return runChecks(checkOneSync, checkDeletedMeanwhile, checkCreator, checkFailureReleases); }

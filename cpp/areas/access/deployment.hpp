@@ -6,7 +6,7 @@
 #include "actio/area.hpp"
 
 namespace actio::access {
-// Cloudflare Access in front of a local deployment (src/auth/local-mode-policy.ts CfAccessConfig).
+// Cloudflare Access in front of a local deployment.
 struct CfAccess {
     std::string teamDomain;
     std::vector<std::string> audiences;  // empty: the Access policy alone decides who passes
@@ -32,7 +32,7 @@ struct Deployment {
 
 // Throws std::invalid_argument for an inconsistent deployment. The message names the key, never its value.
 Deployment readDeployment(const Setting& setting, bool localMode);
-// The values Node refuses to start without (src/index.ts).
+// The values Actio refuses to start without.
 void requireStartupSettings(const Deployment& deployment);
 
 // The shape of a request that came through cloudflared on this PC to the public host. Identifies nobody.

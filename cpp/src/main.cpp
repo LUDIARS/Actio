@@ -45,7 +45,7 @@ void declareIssueFields(actio::IssueFields& fields, const std::string& declarati
 int main() try {
     const std::string injected = portus::get_env("EXCUBITOR_SERVICE_VERSION");
     const auto trimmed = portus::trim(injected);
-    std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
+    std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_VERSION) : trimmed);
     auto services = actio::makeServices(false, {});
     // First, because every setting below may come from the stored layers as well as from the environment.
     actio::platform::installSettings(*services);
@@ -56,8 +56,7 @@ int main() try {
     };
     declareIssueFields(*services->fields, setting("ACTIO_ISSUE_CUSTOM_FIELDS"));
     const int port = listenPort(setting("ACTIO_PORT"));
-    auto app = actio::assembleApp(std::move(version), services, localMode
-        ? actio::makePmNodeTransport(setting("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
+    auto app = actio::assembleApp(std::move(version), services);
 
     // Before anything below starts a thread, because it replaces the shared fetch that jobs and WebSocket commands use.
     // The worker threads above this limit always stay free for everything else.

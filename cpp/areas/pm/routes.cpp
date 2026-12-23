@@ -55,31 +55,19 @@ portus::RouteDef& migratedRoute(portus::HttpServerOptions& options, std::string_
     return *found;
 }
 
-// pm_operations.cpp registers these three before the area can and answers 503 without a Node port. Keep its
-// relay for a configured port and answer here otherwise.
-void takeOverOperations(Area& area, const std::shared_ptr<Operations>& operations) {
-    Area local(area.sharedServices());
-    const RouteOptions slow{.timeout = std::chrono::seconds(120), .maxBodyBytes = {}};
-    local.route("POST", "/api/pm/projects/{id}/sync", Guard::user(), [operations](HttpCall& call) {
+void addOperations(Area& area, const std::shared_ptr<Operations>& operations) {
+    area.route("POST", "/api/pm/projects/{id}/sync", Guard::user(), [operations](HttpCall& call) {
         const auto project = requireProject(call);
         call.releaseDb();
         return privateJson(syncAnswer(*operations, call.services, project, call.principal.id));
-    }, slow);
-    local.route("GET", "/api/pm/projects/{id}/sync/status", Guard::user(), [operations](HttpCall& call) {
+    }, {.timeout = std::chrono::seconds(120), .maxBodyBytes = {}});
+    area.route("GET", "/api/pm/projects/{id}/sync/status", Guard::user(), [operations](HttpCall& call) {
         return privateJson(statusAnswer(*operations, requireProject(call)));
     });
-    local.route("DELETE", "/api/pm/projects/{id}", Guard::user(), [operations](HttpCall& call) {
+    area.route("DELETE", "/api/pm/projects/{id}", Guard::user(), [operations](HttpCall& call) {
         const auto project = requireProject(call);
         call.releaseDb();
         return privateJson(deleteAnswer(*operations, call.services, project, call.principal.id));
-    });
-    area.configure([services = area.sharedServices(), routes = std::move(local.routes)](portus::HttpServerOptions& options) {
-        for (const auto& own : routes) {
-            auto& route = migratedRoute(options, own.method, own.path);
-            route.handler = [services, relay = std::move(route.handler), handler = own.handler](portus::RequestContext& request) {
-                return delegatedToNode(*services) ? relay(request) : handler(request);
-            };
-        }
     });
 }
 
@@ -135,7 +123,7 @@ void addRoutes(Area& area, const std::shared_ptr<Operations>& operations) {
     // Node guards the whole prefix, so an unknown address below it is refused before it is a 404.
     for (const char* method : {"GET", "POST", "PUT", "PATCH", "DELETE"})
         area.route(method, "/api/pm/{rest:*}", Guard::user(), [](HttpCall&) { return portus::text("404 Not Found", 404); });
-    takeOverOperations(area, operations);
+    addOperations(area, operations);
     takeOverCreate(area);
 }
 }

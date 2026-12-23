@@ -1,5 +1,4 @@
-// The module SDK's host (src/plugins). Modules are npm packages, which this backend cannot load, so the only
-// module is the bundled example. Its installation row and its enabled states are the ones Node uses.
+// The switches of the modules. The only module is the bundled example; there is no way to add another.
 #include <atomic>
 #include <cstdio>
 #include <optional>

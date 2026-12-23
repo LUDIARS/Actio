@@ -1,5 +1,5 @@
 #pragma once
-// The request bodies of the phase routes (modules/task/sprint-gates/contracts.ts). Members come back in the schema's
+// The request bodies of the phase routes. Members come back in the schema's
 // order because the decision's stored request hash covers them.
 #include "portus/json.hpp"
 

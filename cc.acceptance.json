@@ -2,738 +2,604 @@
   "version": 1,
   "implementations": [
     {
-      "source": "src/contract-runtime.ts",
-      "tests": ["tests/unit/contract-log-runtime.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "src/contract-log-buffer.ts",
-      "tests": ["tests/unit/contract-log-buffer.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "src/contract-log-files.ts",
-      "tests": ["tests/unit/contract-log-files.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/list/summary.ts",
-      "tests": ["tests/unit/task-list-page.test.ts", "tests/unit/contract-log-runtime.test.ts", "tests/api/task-list-page.test.ts"],
-      "contracts": ["AT-TASK-LIST-PAGING", "AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/cache/task-list-cache.ts",
-      "tests": ["tests/unit/task-list-cache.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/routes.ts",
-      "tests": ["tests/api/task-list-page.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/list/timeout.ts",
-      "tests": ["tests/api/task-list-page.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/list/timing.ts",
-      "tests": ["tests/unit/task-list-timing.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "src/db/dialects/postgres.ts",
-      "tests": ["tests/unit/postgres-options.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "src/db/dialects/postgres-options.ts",
-      "tests": ["tests/unit/postgres-options.test.ts"],
-      "contracts": ["AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "src/db/task-list-keyset.ts",
-      "tests": ["tests/unit/task-list-keyset-postgres.test.ts", "tests/api/task-list-page.test.ts"],
-      "contracts": ["AT-TASK-LIST-PAGING", "AT-TASK-LIST-STALL"]
-    },
-    {
-      "source": "modules/task/autonomous-sprint/runner-store.ts",
-      "tests": ["tests/unit/autonomous-sprint-store.test.ts", "tests/unit/autonomous-sprint-breaker.test.ts"],
-      "contracts": ["AT-AUTONOMOUS-SPRINT"]
-    },
-    {
-      "source": "modules/task/scrum-master/store.ts",
-      "tests": ["tests/unit/scrum-master-store.test.ts"],
-      "contracts": ["AT-SCRUM-MASTER"]
-    },
-    {
-      "source": "modules/task/scrum-master/phase-routes.ts",
-      "tests": ["tests/unit/scrum-master-routes.test.ts"],
-      "contracts": ["AT-SCRUM-MASTER"]
-    },
-    {
-      "source": "modules/task/scrum-master/boundary.ts",
-      "tests": ["tests/unit/scrum-master-routes.test.ts"],
-      "contracts": ["AT-SCRUM-MASTER"]
-    },
-    {
-      "source": "modules/task/autonomous-sprint/routes.ts",
-      "tests": ["tests/unit/autonomous-sprint-routes.test.ts"],
-      "contracts": ["AT-AUTONOMOUS-SPRINT"]
-    },
-    {
-      "source": "frontend/src/lib/api-types.ts",
+      "source": "cpp/areas/access/auth_routes.cpp",
       "tests": [
-        "frontend/src/lib/task-pr-evidence.test.ts"
+        "cpp/areas/access/tests/boundary.cpp",
+        "cpp/areas/access/tests/identity.cpp",
+        "cpp/areas/access/tests/routes.cpp"
       ],
       "contracts": [
-        "AT-TASK-PR-01"
+        "AT-TUNNEL-LOGIN"
       ]
     },
     {
-      "source": "frontend/src/lib/task-pr-evidence.ts",
+      "source": "cpp/areas/access/deployment.cpp",
       "tests": [
-        "frontend/src/lib/task-pr-evidence.test.ts"
+        "cpp/areas/access/tests/boundary.cpp",
+        "cpp/areas/access/tests/identity.cpp",
+        "cpp/areas/access/tests/routes.cpp"
       ],
       "contracts": [
-        "AT-TASK-PR-01"
+        "AT-TUNNEL-LOGIN"
       ]
     },
     {
-      "source": "frontend/src/components/TaskPrEvidence.tsx",
+      "source": "cpp/areas/access/guards.cpp",
       "tests": [
-        "frontend/src/lib/task-pr-evidence.test.ts"
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
       ],
       "contracts": [
-        "AT-TASK-PR-01"
+        "AT-TASK-VISIBILITY"
       ]
     },
     {
-      "source": "frontend/src/pages/TasksPage.tsx",
+      "source": "cpp/areas/access/identity.cpp",
       "tests": [
-        "frontend/src/lib/task-pr-evidence.test.ts"
+        "cpp/areas/access/tests/boundary.cpp",
+        "cpp/areas/access/tests/identity.cpp",
+        "cpp/areas/access/tests/routes.cpp"
       ],
       "contracts": [
-        "AT-TASK-PR-01"
+        "AT-TUNNEL-LOGIN"
       ]
     },
     {
-      "source": "modules/task/chat/triggers.ts",
+      "source": "cpp/areas/chat/command_routes.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/contracts.ts",
+      "source": "cpp/areas/chat/discord_commands.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/discord-intake.ts",
+      "source": "cpp/areas/chat/discord_intake.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/discord-commands.ts",
+      "source": "cpp/areas/chat/discord_transport.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/command-routes.ts",
+      "source": "cpp/areas/chat/ingestion.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/discord-rest.ts",
+      "source": "cpp/areas/chat/input.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/discord-history.ts",
+      "source": "cpp/areas/chat/intake_store.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/discord-transport.ts",
+      "source": "cpp/areas/chat/routes.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/intake-store.ts",
+      "source": "cpp/areas/chat/signature.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/ingestion.ts",
+      "source": "cpp/areas/chat/triggers.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/chat/tests/contracts.cpp",
+        "cpp/areas/chat/tests/delivery.cpp",
+        "cpp/areas/chat/tests/routes.cpp",
+        "cpp/areas/chat/tests/signature.cpp",
+        "cpp/areas/chat/tests/text.cpp"
       ],
       "contracts": [
         "AT-SPRINT-CHAT-INTEGRATION"
       ]
     },
     {
-      "source": "modules/task/chat/routes.ts",
+      "source": "cpp/areas/platform/envelope.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp",
+        "cpp/areas/platform/tests/middleware.cpp"
       ],
       "contracts": [
-        "AT-SPRINT-CHAT-INTEGRATION"
+        "AT-PUBLIC-ISSUES",
+        "AT-CC-ACTING-FOR"
       ]
     },
     {
-      "source": "src/app.ts",
+      "source": "cpp/areas/pm/analytics.cpp",
       "tests": [
-        "tests/unit/chat-command-intake.test.ts",
-        "tests/unit/chat-intake.test.ts"
-      ],
-      "contracts": [
-        "AT-SPRINT-CHAT-INTEGRATION"
-      ]
-    },
-    {
-      "source": "modules/task/chat/discord-signature.ts",
-      "tests": [
-        "tests/unit/chat-command-intake.test.ts"
-      ],
-      "contracts": [
-        "AT-SPRINT-CHAT-INTEGRATION"
-      ]
-    },
-    {
-      "source": "modules/task/chat/intake-requirements.ts",
-      "tests": [
-        "tests/unit/chat-command-intake.test.ts"
-      ],
-      "contracts": [
-        "AT-SPRINT-CHAT-INTEGRATION"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/tracked-task.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts",
-        "tests/unit/pm-sync-project.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-SYNC"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/sync-plan.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts",
-        "tests/unit/pm-sync-project.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-SYNC"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/sync-schedule.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-SYNC"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/conflict-policy.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts",
-        "tests/unit/pm-sync-project.test.ts",
-        "tests/unit/pm-resolve-conflict.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-CONFLICT"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/merge-prompt.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts",
-        "tests/unit/pm-resolve-conflict.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-CONFLICT"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/github-labels.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-SYNC"
-      ]
-    },
-    {
-      "source": "modules/pm/domain/notifications.ts",
-      "tests": [
-        "tests/unit/pm-domain.test.ts",
-        "tests/unit/pm-sync-project.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-NOTIFY"
-      ]
-    },
-    {
-      "source": "modules/pm/application/sync-project.ts",
-      "tests": [
-        "tests/unit/pm-sync-project.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-SYNC",
-        "AT-PM-CONFLICT",
-        "AT-PM-NOTIFY"
-      ]
-    },
-    {
-      "source": "modules/pm/application/resolve-conflict.ts",
-      "tests": [
-        "tests/unit/pm-resolve-conflict.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-CONFLICT"
-      ]
-    },
-    {
-      "source": "modules/pm/application/reminder-cycle.ts",
-      "tests": [
-        "tests/unit/pm-resolve-conflict.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-REMINDER"
-      ]
-    },
-    {
-      "source": "modules/pm/reminder/deadline-checker.ts",
-      "tests": [
-        "tests/unit/pm-analytics.test.ts",
-        "tests/unit/pm-resolve-conflict.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-REMINDER"
-      ]
-    },
-    {
-      "source": "modules/pm/analytics/progress-forecast.ts",
-      "tests": [
-        "tests/unit/pm-analytics.test.ts"
+        "cpp/areas/pm/tests/analytics.cpp"
       ],
       "contracts": [
         "AT-PM-ANALYTICS"
       ]
     },
     {
-      "source": "modules/pm/analytics/bug-series.ts",
+      "source": "cpp/areas/pm/evidence.cpp",
       "tests": [
-        "tests/unit/pm-analytics.test.ts"
-      ],
-      "contracts": [
-        "AT-PM-ANALYTICS"
-      ]
-    },
-    {
-      "source": "modules/pm/validation/test-matching.ts",
-      "tests": [
-        "tests/unit/pm-analytics.test.ts"
+        "cpp/areas/pm/tests/analytics.cpp",
+        "cpp/golden/pm.json"
       ],
       "contracts": [
         "AT-PM-VALIDATION"
       ]
     },
     {
-      "source": "modules/pm/secret/token-box.ts",
+      "source": "cpp/areas/pm/external.cpp",
       "tests": [
-        "tests/unit/pm-secret.test.ts"
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/areas/pm/tests/operations.cpp"
+      ],
+      "contracts": [
+        "AT-PM-SYNC"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/merge.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/golden/pm.json"
+      ],
+      "contracts": [
+        "AT-PM-CONFLICT"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/notifications.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/golden/pm_cycle.json"
+      ],
+      "contracts": [
+        "AT-PM-NOTIFY"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/operations.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/areas/pm/tests/operations.cpp"
+      ],
+      "contracts": [
+        "AT-PM-SYNC"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/reminders.cpp",
+      "tests": [
+        "cpp/golden/pm_cycle.json"
+      ],
+      "contracts": [
+        "AT-PM-REMINDER"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/sync.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/areas/pm/tests/operations.cpp",
+        "cpp/golden/pm.json"
+      ],
+      "contracts": [
+        "AT-PM-SYNC",
+        "AT-PM-CONFLICT"
+      ]
+    },
+    {
+      "source": "cpp/areas/pm/sync_store.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/areas/pm/tests/operations.cpp"
+      ],
+      "contracts": [
+        "AT-PM-SYNC"
+      ]
+    },
+    {
+      "source": "cpp/areas/screens/public_issues.cpp",
+      "tests": [
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp"
+      ],
+      "contracts": [
+        "AT-PUBLIC-ISSUES"
+      ]
+    },
+    {
+      "source": "cpp/areas/screens/task_pull_requests.cpp",
+      "tests": [
+        "cpp/areas/screens/tests/tasks.cpp"
+      ],
+      "contracts": [
+        "AT-TASK-PR-01"
+      ]
+    },
+    {
+      "source": "cpp/areas/screens/tasks.cpp",
+      "tests": [
+        "cpp/areas/screens/tests/tasks.cpp"
+      ],
+      "contracts": [
+        "AT-TASK-PR-01"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/autonomous/breaker.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/terpsichore/autonomous.cpp"
+      ],
+      "contracts": [
+        "AT-AUTONOMOUS-SPRINT"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/autonomous/loop.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/terpsichore/autonomous.cpp"
+      ],
+      "contracts": [
+        "AT-AUTONOMOUS-SPRINT"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/scrum_master/boundary.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/scrum_master_roles.cpp",
+        "cpp/areas/sprint/tests/terpsichore/decide.cpp"
+      ],
+      "contracts": [
+        "AT-SCRUM-MASTER"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/scrum_master/role_routes.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/scrum_master_roles.cpp",
+        "cpp/areas/sprint/tests/terpsichore/decide.cpp"
+      ],
+      "contracts": [
+        "AT-SCRUM-MASTER"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/scrum_master/roles.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/scrum_master_roles.cpp",
+        "cpp/areas/sprint/tests/terpsichore/decide.cpp"
+      ],
+      "contracts": [
+        "AT-SCRUM-MASTER"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/terpsichore/autonomous/control.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/terpsichore/autonomous.cpp"
+      ],
+      "contracts": [
+        "AT-AUTONOMOUS-SPRINT"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/terpsichore/autonomous.cpp"
+      ],
+      "contracts": [
+        "AT-AUTONOMOUS-SPRINT"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/terpsichore/autonomous/step.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/terpsichore/autonomous.cpp"
+      ],
+      "contracts": [
+        "AT-AUTONOMOUS-SPRINT"
+      ]
+    },
+    {
+      "source": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+      "tests": [
+        "cpp/areas/sprint/tests/scrum_master_roles.cpp",
+        "cpp/areas/sprint/tests/terpsichore/decide.cpp"
+      ],
+      "contracts": [
+        "AT-SCRUM-MASTER"
+      ]
+    },
+    {
+      "source": "cpp/src/db/issue_comments.cpp",
+      "tests": [
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
+      ],
+      "contracts": [
+        "AT-TASK-VISIBILITY"
+      ]
+    },
+    {
+      "source": "cpp/src/db/issue_field_values.cpp",
+      "tests": [
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
+      ],
+      "contracts": [
+        "AT-TASK-VISIBILITY"
+      ]
+    },
+    {
+      "source": "cpp/src/db/issue_links.cpp",
+      "tests": [
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
+      ],
+      "contracts": [
+        "AT-TASK-VISIBILITY"
+      ]
+    },
+    {
+      "source": "cpp/src/db/issue_target.cpp",
+      "tests": [
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
+      ],
+      "contracts": [
+        "AT-TASK-VISIBILITY"
+      ]
+    },
+    {
+      "source": "cpp/src/db/pm_conflict_write.cpp",
+      "tests": [
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/golden/pm.json"
+      ],
+      "contracts": [
+        "AT-PM-CONFLICT"
+      ]
+    },
+    {
+      "source": "cpp/src/db/pm_source_config.cpp",
+      "tests": [
+        "cpp/golden/pm.json",
+        "cpp/tests/stage5_http.cpp"
       ],
       "contracts": [
         "AT-PM-SECRET"
       ]
     },
     {
-      "source": "modules/pm/secret/source-config.ts",
+      "source": "cpp/src/db/pm_task_validation.cpp",
       "tests": [
-        "tests/unit/pm-secret.test.ts"
+        "cpp/areas/pm/tests/analytics.cpp",
+        "cpp/golden/pm.json"
+      ],
+      "contracts": [
+        "AT-PM-VALIDATION"
+      ]
+    },
+    {
+      "source": "cpp/src/db/pm_token_box.cpp",
+      "tests": [
+        "cpp/golden/pm.json",
+        "cpp/tests/stage5_http.cpp"
       ],
       "contracts": [
         "AT-PM-SECRET"
       ]
     },
     {
-      "source": "src/lib/connection-drop-guard.ts",
+      "source": "cpp/src/db/pm_tracked_task.cpp",
       "tests": [
-        "tests/unit/connection-drop-guard.test.ts"
+        "cpp/areas/pm/tests/sync.cpp",
+        "cpp/areas/pm/tests/external.cpp",
+        "cpp/areas/pm/tests/operations.cpp"
       ],
-      "contracts": []
+      "contracts": [
+        "AT-PM-SYNC"
+      ]
     },
     {
-      "source": "modules/public-issues/types.ts",
+      "source": "cpp/src/db/postgres_policy.cpp",
       "tests": [
-        "tests/unit/public-issues-view.test.ts",
-        "tests/unit/public-issues-routes.test.ts"
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
+      ],
+      "contracts": [
+        "AT-TASK-LIST-STALL"
+      ]
+    },
+    {
+      "source": "cpp/src/db/postgres_pool_factory.cpp",
+      "tests": [
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
+      ],
+      "contracts": [
+        "AT-TASK-LIST-STALL"
+      ]
+    },
+    {
+      "source": "cpp/src/db/public_issue_tasks.cpp",
+      "tests": [
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp"
       ],
       "contracts": [
         "AT-PUBLIC-ISSUES"
       ]
     },
     {
-      "source": "modules/public-issues/public-view.ts",
+      "source": "cpp/src/db/task_cursor.cpp",
       "tests": [
-        "tests/unit/public-issues-view.test.ts",
-        "tests/unit/public-issues-routes.test.ts"
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
       ],
       "contracts": [
-        "AT-PUBLIC-ISSUES"
+        "AT-TASK-LIST-PAGING"
       ]
     },
     {
-      "source": "modules/public-issues/cc-public-parse.ts",
+      "source": "cpp/src/db/task_list_query.cpp",
       "tests": [
-        "tests/unit/public-issues-cc-client.test.ts"
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json",
+        "cpp/areas/access/tests/guards.cpp",
+        "cpp/tests/issue_extensions.cpp",
+        "cpp/golden/tasks.json"
       ],
       "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/public-issues/cc-public-client.ts",
-      "tests": [
-        "tests/unit/public-issues-cc-client.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/public-issues/ttl-cache.ts",
-      "tests": [
-        "tests/unit/public-issues-cc-client.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/public-issues/project-code.ts",
-      "tests": [
-        "tests/unit/public-issues-routes.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/public-issues/service.ts",
-      "tests": [
-        "tests/unit/public-issues-routes.test.ts",
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/public-issues/routes.ts",
-      "tests": [
-        "tests/unit/public-issues-routes.test.ts",
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/auth/local-mode-policy.ts",
-      "tests": [
-        "tests/unit/public-issues-routes.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/auth/local-mode.ts",
-      "tests": [
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/app.ts",
-      "tests": [
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/task/validation/public-issue-fields.ts",
-      "tests": [
-        "tests/unit/public-issue-fields.test.ts",
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/task/validation/team-task-request.ts",
-      "tests": [
-        "tests/unit/public-issue-fields.test.ts",
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/task/personal.ts",
-      "tests": [
-        "tests/unit/public-issue-fields.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "modules/task/routes.ts",
-      "tests": [
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/db/issue-kind-migration.ts",
-      "tests": [
-        "tests/unit/public-issue-fields.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/db/repository.ts",
-      "tests": [
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/db/schema.ts",
-      "tests": [
-        "tests/api/public-issues.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "frontend/src/lib/public-issues-format.ts",
-      "tests": [
-        "frontend/src/lib/public-issues-format.test.ts"
-      ],
-      "contracts": [
-        "AT-PUBLIC-ISSUES"
-      ]
-    },
-    {
-      "source": "src/auth/task-visibility.ts",
-      "tests": [
-        "tests/unit/task-visibility.test.ts",
-        "tests/api/tasks.test.ts",
-        "tests/api/plugin-ext-api.test.ts"
-      ],
-      "contracts": [
+        "AT-TASK-LIST-STALL",
+        "AT-TASK-LIST-PAGING",
         "AT-TASK-VISIBILITY"
       ]
     },
     {
-      "source": "src/db/task-list-conditions.ts",
+      "source": "cpp/src/db/task_read.cpp",
       "tests": [
-        "tests/api/tasks.test.ts"
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
       ],
       "contracts": [
-        "AT-TASK-VISIBILITY"
+        "AT-TASK-LIST-STALL"
       ]
     },
     {
-      "source": "modules/task/routes.ts",
+      "source": "cpp/src/http/concordia_public_get.cpp",
       "tests": [
-        "tests/api/tasks.test.ts"
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp"
       ],
       "contracts": [
-        "AT-TASK-VISIBILITY"
+        "AT-PUBLIC-ISSUES"
       ]
     },
     {
-      "source": "modules/task/team/project-routes.ts",
+      "source": "cpp/src/http/concordia_routes.cpp",
       "tests": [
-        "tests/api/tasks.test.ts"
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
       ],
       "contracts": [
-        "AT-TASK-VISIBILITY"
+        "AT-TASK-LIST-STALL"
       ]
     },
     {
-      "source": "src/plugins/task-target-access.ts",
+      "source": "cpp/src/http/public_issue_routes.cpp",
       "tests": [
-        "tests/api/plugin-ext-api.test.ts"
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp"
       ],
       "contracts": [
-        "AT-TASK-VISIBILITY"
+        "AT-PUBLIC-ISSUES"
       ]
     },
     {
-      "source": "src/plugins/comments-routes.ts",
+      "source": "cpp/src/http/public_issue_view.cpp",
       "tests": [
-        "tests/api/plugin-ext-api.test.ts"
+        "cpp/areas/screens/tests/public_issues.cpp",
+        "cpp/areas/access/tests/boundary.cpp"
       ],
       "contracts": [
-        "AT-TASK-VISIBILITY"
+        "AT-PUBLIC-ISSUES"
       ]
-    },
-    {
-      "source": "src/plugins/links-routes.ts",
-      "tests": [
-        "tests/api/plugin-ext-api.test.ts"
-      ],
-      "contracts": [
-        "AT-TASK-VISIBILITY"
-      ]
-    },
-    {
-      "source": "src/plugins/custom-fields-routes.ts",
-      "tests": [
-        "tests/api/plugin-ext-api.test.ts"
-      ],
-      "contracts": [
-        "AT-TASK-VISIBILITY"
-      ]
-    },
-    {
-      "source": "src/plugins/extensions-repo.ts",
-      "tests": [
-        "tests/api/plugin-ext-api.test.ts"
-      ],
-      "contracts": [
-        "AT-TASK-VISIBILITY"
-      ]
-    },
-    {
-      "source": "src/auth/local-mode-policy.ts",
-      "tests": [
-        "tests/unit/local-mode-tunnel-login.test.ts",
-        "tests/auth/local-mode-policy.test.ts"
-      ],
-      "contracts": [
-        "AT-TUNNEL-LOGIN"
-      ]
-    },
-    {
-      "source": "src/auth/local-mode.ts",
-      "tests": [
-        "tests/unit/local-mode-tunnel-login.test.ts"
-      ],
-      "contracts": [
-        "AT-TUNNEL-LOGIN"
-      ]
-    },
-    {
-      "source": "src/auth/composite.ts",
-      "tests": [
-        "tests/unit/local-mode-tunnel-login.test.ts"
-      ],
-      "contracts": [
-        "AT-TUNNEL-LOGIN"
-      ]
-    },
-    {
-      "source": "src/auth/acting-for.ts",
-      "tests": [
-        "tests/unit/cc-acting-for.test.ts"
-      ],
-      "contracts": [
-        "AT-CC-ACTING-FOR"
-      ]
-    },
-    {
-      "source": "src/app.ts",
-      "tests": [
-        "tests/unit/cc-acting-for.test.ts"
-      ],
-      "contracts": [
-        "AT-CC-ACTING-FOR"
-      ]
-    },
-    {
-      "source": "modules/task/cc-ledger/events.ts",
-      "tests": [
-        "tests/unit/cc-ledger.test.ts"
-      ],
-      "contracts": []
-    },
-    {
-      "source": "modules/task/cc-ledger/client.ts",
-      "tests": [
-        "tests/unit/cc-ledger.test.ts"
-      ],
-      "contracts": []
     }
   ]
 }

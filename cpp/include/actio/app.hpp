@@ -1,6 +1,5 @@
 #pragma once
 #include "actio/area.hpp"
-#include "actio/pm_operations.hpp"
 #include "portus/event_loop.hpp"
 
 namespace actio {
@@ -14,7 +13,7 @@ struct App {
 
 // Register the routes migrated before the areas existed, then every area, and order the table so that a
 // literal segment wins over a parameter. Throws std::invalid_argument when two rows claim one method and path.
-App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch pm = {},
+App assembleApp(std::string version, std::shared_ptr<Services> services,
                 const std::vector<AreaEntry>& areas = areaEntries());
 
 // Lets at most `atOnce` HTTP handlers wait for other services, and `perPeer` of them for one service. One more gets
@@ -26,8 +25,8 @@ std::function<void()> limitOutbound(App& app, std::size_t atOnce, std::size_t pe
 // Exposed for tests.
 void orderRoutes(std::vector<portus::RouteDef>& routes);
 
-// Runs each job on its own thread, so a slow sync never delays the others. Construct it only when this process owns the periodic work: Node and the
-// candidate must never both deliver notifications or advance sprints against one database.
+// Runs each job on its own thread, so a slow sync never delays the others. Only one process may own the periodic work of a
+// database: two would deliver every notification twice.
 class JobRunner {
 public:
     JobRunner(portus::EventLoop& loop, std::shared_ptr<Services> services, std::vector<Job> jobs);

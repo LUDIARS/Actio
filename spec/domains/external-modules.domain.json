@@ -5,10 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)modules/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/areas/(?:chat|collab|pm|plansupport)/"
     },
     {
-      "pathPattern": "(^|/)modules-ext/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/src/db/pm_"
+    },
+    {
+      "pathPattern": "^cpp/src/(?:db|http)/(?:public_issue|external)_"
     }
   ]
 }
