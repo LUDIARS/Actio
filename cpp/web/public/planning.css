@@ -53,3 +53,22 @@
 .phase-decision:not(:has(option[value="resume"]:checked)) .for-resume,
 .phase-decision:not(:has(option[value="resubmit"]:checked)) .for-resubmit,
 .phase-decision:not(:has(option[value=""]:checked)) .for-none { display: none; }
+
+/* ---- Support plan ---- */
+.terpsichore-panel { display: grid; gap: .9rem; }
+.terpsichore-panel fieldset { display: grid; gap: .65rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .4rem; }
+.terpsichore-panel select[multiple] { min-height: 6rem; }
+.terpsichore-panel textarea { min-height: 4rem; }
+.terpsichore-panel .terpsichore-inline { flex-direction: row; align-items: center; }
+.terpsichore-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.terpsichore-criterion { display: grid; gap: .5rem; padding: .75rem; background: var(--bg-secondary); }
+.terpsichore-report { overflow-wrap: anywhere; }
+.terpsichore-report section { border-top: 1px solid var(--border); padding-block: .5rem; }
+.terpsichore-report blockquote { margin-inline: 0; border-left: 3px solid var(--border); padding-left: 1rem; }
+.terpsichore-panel form { display: grid; gap: .9rem; }
+.terpsichore-panel [role=alert] { color: var(--red); }
+/* An assessment speaks of the plan as it was sent. Once a field changes, only a new assessment helps. */
+form[data-edited] .guidance-assessed, .terpsichore-panel:has(form[data-edited]) .guidance-start, .terpsichore-execution:has(.closed) .guidance-start { opacity: .5; pointer-events: none; }
+.terpsichore-panel:has(form[data-edited]) :is(#guidance-report, #guidance-cards, #guidance-when), form:not([data-edited]) .guidance-changed { display: none; }
+/* Nothing can be confirmed without evidence. */
+.terpsichore-criterion:has(.guidance-evidence:placeholder-shown) .terpsichore-inline { opacity: .5; pointer-events: none; }
