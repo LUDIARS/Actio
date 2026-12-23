@@ -8,8 +8,6 @@
 //   data-fill="…"        button: put its value into the field with this id
 //   data-src="…"         details: load its [data-body] when opened
 //   data-remember        details: keep closed ones in the actio_closed cookie
-//   data-typing          field: submit its form while typing
-//   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-open="…"        button: open the <dialog> with this id; <form method="dialog"> closes it
 //   data-show            dialog: open as soon as it arrives
 //   data-copy="…"        button: copy the text or the value of this id, or its own value without an id
