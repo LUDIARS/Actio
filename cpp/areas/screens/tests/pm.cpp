@@ -64,7 +64,7 @@ void addApi(actio::Area& area) {
         return portus::json(usual(request.path));
     });
     // Some belong to an area that is not assembled here.
-    for (const char* method : {"GET", "POST"})
+    for (const char* method : {"GET", "POST", "DELETE"})
         area.route(method, "/api/pm/{rest:*}", actio::Guard::open(), [](actio::HttpCall&) { return portus::json(Json()); });
 }
 
