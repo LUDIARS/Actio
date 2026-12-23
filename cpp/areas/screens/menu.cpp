@@ -82,6 +82,15 @@ std::string chosenTheme(const HttpCall& call) {
     return theme == "light" || theme == "dark" ? theme : std::string();
 }
 
+Html menuCards(const Principal& reader, std::string_view category) {
+    Html cards;
+    for (const auto& group : std::ranges::find(categories(), category, &Category::id)->groups)
+        for (const auto& item : group.items)
+            if (!item.adminOnly || reader.role == "admin")
+                cards += html(R"(<a class="card menu-card" href="{}"><div>{}</div><small>{}</small></a>)", Link(std::string(item.path)), item.label, group.label);
+    return cards;
+}
+
 Html menuAround(const HttpCall& call, const std::string& current) {
     const auto hiddenItems = words(call, hidden_cookie), closed = words(call, "actio_closed");
     const auto theme = chosenTheme(call);

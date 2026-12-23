@@ -33,5 +33,9 @@ void register_screens(Area& area) {
     screens::Screens screens(area);
     screens::addMenuScreen(screens);
     screens::addTaskScreens(screens);
+    screens::addDashboardScreen(area, screens);
+    screens::addHelpScreen(screens);
+    screens::addProfileScreen(screens);
+    screens::addApiKeyScreen(screens);
 }
 }

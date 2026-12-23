@@ -6,6 +6,9 @@
 - `dispatch`: 同じプロセスの中で API の経路を呼ぶ。登録がすべて済んだあとの表を写すので、`configure` で経路を変える area は、名前の順でこの area より前に置く。
 - `screen`: 画面の共通部分。フォームの値は `field()`、API は `get()`・`send()` で読む。
 - `menu`: メニュー、配色、利用者の表示。
+- `help`: `/help` と、ほかの画面が題名の横に置く「?」(`helpButton`)。使う画面の CSS の先頭に `@import "/help.css";` を書く。文は `help_data.cpp`。
+- `dashboard`: `/`。`Accept` に `text/html` があるか、`ui.js` が部分を読むときだけ画面を返す。それ以外は platform の経路が今までの JSON を返す。
+- `api_keys`: 新しいシークレットは、発行のフォームの応答にだけ出す。303 で移すと、どこかに置くことになるため移さない。
 - CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。
 
 画面を足すとき:
