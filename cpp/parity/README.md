@@ -30,3 +30,22 @@ suite は `<area>*.mjs` の `export default`:
 - UUID は出た順の番号、実行中の時刻は `<now>` に置き換わる。指紋やカーソルは `volatile: ["tasks.*.fingerprint"]`。
 - 両方が 500 番台を返した要求は、応答が同じでも失敗に数える。Node がそう答えるのが正しいと確かめた経路だけ `fails: "理由"` を付ける。
 - `differs: "理由"` は、設計書 7.3 の決めた違いにだけ付ける。
+
+## 記録 (`cpp/golden`)
+
+Node 版を消したあとは、消す前に記録した Node 版の応答と比べる。
+
+```sh
+node scripts/cpp-parity/run.mjs --record   # 差が無かった suite を記録する。Node 版があるうちだけ
+scripts/cpp-cloud.sh golden                # 記録と C++ 版を比べる。Node.js は要らない
+scripts/cpp-cloud.sh golden tasks          # 1 つだけ
+scripts/cpp-cloud.sh golden --update tasks # わざと変えた応答を記録に入れる。差分を読んでから commit する
+```
+
+- 中身は `cpp/replay` の `actio_golden`。CTest からは、`ACTIO_GOLDEN_DATABASE_URL` に使い捨ての PostgreSQL (このマシンの中だけ) を渡すと動く。無ければ skip になる。
+- 1 つの記録は、初期の行、要求、応答、終わったあとの行、外部への要求、代役が返した応答を持つ。伏せ方は照合と同じ。
+- 今の時刻から作る値は `<<now+60000 iso>>` のように、記録した時からの差で書く。流すときに埋める。
+- `differs` の付いた要求は、C++ 版の応答を記録する。
+- `signed` の付いた要求 (Discord の署名) は、流すときに署名を作り直す。
+- 60,000 文字を超える応答と行は、SHA-256 だけを持つ。
+- `base.sql` は、起動した直後の Node 版が DB に入れた行。

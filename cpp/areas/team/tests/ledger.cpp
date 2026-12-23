@@ -1,4 +1,5 @@
 // The Concordia change ledger: what becomes an event, and that sending never reaches the caller.
+#include <cstdlib>
 #include "actio/team/ledger.hpp"
 #include "contracts/ledger_event_contract.hpp"
 #include "support.hpp"
@@ -61,8 +62,15 @@ void checkSending() {
     recordLedgerEvent(*services, event);
     recordLedgerEvent(*services, event);
     require(outside.wait(4).size() == 4, "a failed event stopped the ledger");
+    services->finish();
+}
+
+void checkUnset() {
+    auto services = actio::makeServices(true, {});
     services->setting = settings({});
-    recordLedgerEvent(*services, event);
+    services->fetch = [](const std::string&, const portus::FetchRequest&) -> portus::FetchResponse { std::abort(); };
+    recordLedgerEvent(*services, taskStatusLedgerEvent(task("open"), task("done"), "human"));
+    services->finish();
 }
 
 // A task route tells the ledger through the hook the area registers.
@@ -76,9 +84,10 @@ void checkHook() {
     actio::observeTaskUpdate(task("open"), task("done"));
     const auto sent = outside.wait(1);
     require(sent.size() == 1 && Json::parse(sent.front().body).at("origin") == "human", "task update not recorded once");
+    services->finish();
     services.reset();
     actio::observeTaskUpdate(task("open"), task("done"));
 }
 }
 
-int main() { return run({checkEvents, checkClipping, checkSending, checkHook}); }
+int main() { return run({checkEvents, checkClipping, checkSending, checkUnset, checkHook}); }

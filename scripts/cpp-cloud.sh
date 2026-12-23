@@ -3,6 +3,7 @@
 #   scripts/cpp-cloud.sh deps      依存の導入と Portus / Lorica の取得だけを行う
 #   scripts/cpp-cloud.sh build     構成とビルド
 #   scripts/cpp-cloud.sh test [R]  ビルドしてから CTest (R は ctest -R の正規表現)
+#   scripts/cpp-cloud.sh golden [組...]  Node 版の応答の記録 (cpp/golden) と C++ 版を比べる。--update で記録を直す
 #   scripts/cpp-cloud.sh           deps + build + test
 # Windows の審査は scripts/check.cmake が担当する。このスクリプトは本社PCでは使わない。
 set -euo pipefail
@@ -64,10 +65,30 @@ run_tests() {
     ctest --test-dir "$build" --no-tests=error --output-on-failure ${1:+-R "$1"}
 }
 
+# 使い捨ての PostgreSQL を 127.0.0.1 に立て、終わったら消す。
+golden() {
+    local options=() folders=("$root/cpp/golden") data bin status=0
+    [ "${1:-}" = --update ] && { options+=(--update); shift; }
+    [ -d "$terpsichore/golden" ] && folders+=("$terpsichore/golden")
+    bin=${POSTGRES_BIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}
+    data=$(mktemp -d)
+    local as=()
+    if [ "$(id -u)" = 0 ]; then chown postgres "$data"; as=(setpriv --reuid=postgres --regid=postgres --clear-groups); fi
+    local port=$((40000 + $$ % 20000))
+    (cd / && "${as[@]}" "$bin/initdb" -D "$data" -U postgres -A trust -E UTF8 --locale=C.UTF-8 --no-sync >/dev/null
+     "${as[@]}" "$bin/pg_ctl" -D "$data" -w -l "$data/log" -o "-p $port -k $data -c listen_addresses=127.0.0.1 -c fsync=off" start >/dev/null)
+    ACTIO_GOLDEN_DATABASE_URL="postgres://postgres@127.0.0.1:$port/postgres" "$build/actio_golden" "${options[@]}" \
+        "$build/actio_backend" "$root/cpp/sql" "${folders[@]}" ${1:+-- "$@"} || status=$?
+    (cd / && "${as[@]}" "$bin/pg_ctl" -D "$data" -m immediate stop >/dev/null)
+    rm -rf "${data:?}"
+    return $status
+}
+
 case "${1:-all}" in
     deps) deps ;;
     build) build ;;
     test) build; run_tests "${2:-}" ;;
+    golden) build; golden "${@:2}" ;;
     all) deps; build; run_tests ;;
-    *) sed -n '2,8p' "$0"; exit 2 ;;
+    *) sed -n '2,9p' "$0"; exit 2 ;;
 esac
