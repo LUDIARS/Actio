@@ -12,6 +12,8 @@
 //   data-show            dialog: open as soon as it arrives
 //   data-copy="…"        button: copy the text or the value of this id, or its own value without an id
 //   data-filter="…"      input: show only the children of this id that contain the typed words
+//   data-typing          field: submit its form while typing
+//   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
 "use strict";
@@ -96,6 +98,9 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("change", (event) => { if ("auto" in event.target.dataset) event.target.form.requestSubmit(); });
 
+let typing;
+document.addEventListener("input", ({ target }) => { if ("typing" in target.dataset) { clearTimeout(typing); typing = setTimeout(() => target.form.requestSubmit(), 150); } });
+
 document.addEventListener("toggle", async (event) => {
   const row = event.target;
   if ("remember" in row.dataset) remember("actio_closed", [...document.querySelectorAll("details[data-remember]:not([open])")].map((one) => one.id).join(" "));
@@ -111,7 +116,7 @@ document.addEventListener("input", (event) => {
 });
 
 // ---- Coming back to the page, and news from the server ----
-const unsaved = () => [...drafts].some((form) => form.isConnected);
+const unsaved = () => document.querySelector("[data-once]") || [...drafts].some((form) => form.isConnected);
 for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) drafts.add(event.target.form); });
 document.addEventListener("reset", (event) => drafts.delete(event.target));
 
@@ -125,6 +130,7 @@ document.addEventListener("visibilitychange", () => {
   resume(hiddenAt && (Date.now() - hiddenAt >= 60000 || (socket && socket.readyState !== WebSocket.OPEN)));
 });
 addEventListener("pageshow", (event) => resume(event.persisted));
+addEventListener("pagehide", () => document.querySelector("[data-once]")?.remove());
 
 let socket, wait = 1000;
 function listen() {
