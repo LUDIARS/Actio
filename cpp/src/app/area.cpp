@@ -122,6 +122,10 @@ void Area::every(std::string name, std::chrono::milliseconds interval, JobHandle
     jobs.push_back({std::move(name), interval, std::move(run), runAtStart, timeout});
 }
 
+void Area::atStart(std::string name, JobHandler run, std::chrono::milliseconds timeout) {
+    starts.push_back({std::move(name), {}, std::move(run), true, timeout});
+}
+
 void Area::middleware(int order, portus::Middleware middleware) {
     middlewares.emplace_back(order, std::move(middleware));
 }

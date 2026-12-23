@@ -26,6 +26,7 @@ struct ModuleHost {
     bool has(std::string_view id) const { return id == example_id && loaded; }
 };
 
+// What userData means to Cernere is in schema_sync.cpp.
 Json exampleManifest() {
     return Json::object({
         {"id", example_id}, {"name", "Example Module (PoC)"},
