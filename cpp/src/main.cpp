@@ -85,6 +85,7 @@ int main() try {
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
+    for (auto& start : app.starts) services->defer(std::move(start.name), start.timeout, std::move(start.run));
     // A handler that waits for another service holds its thread for seconds; Node has no such limit.
     app.options.worker_threads = 64;
     loop.set_timer(200, endWaits, true);

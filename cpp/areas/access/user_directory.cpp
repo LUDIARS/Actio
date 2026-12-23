@@ -90,6 +90,10 @@ Json updateProfile(Services& services, std::string_view user, const Json& change
     return ask(services, "profile", "update", std::move(payload));
 }
 
+Json updateProjectSchema(Services& services, Json definition) {
+    return ask(services, "managed_project", "update_schema", std::move(definition));
+}
+
 std::map<std::string, User> findUsers(Services& services, std::vector<std::string> ids) {
     if (auto* users = dynamic_cast<CernereUsers*>(services.users.get())) return users->findAll(std::move(ids));
     std::map<std::string, User> found;

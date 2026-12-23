@@ -85,6 +85,7 @@ App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch
     }
     app.commands = std::move(area.commands);
     app.jobs = std::move(area.jobs);
+    app.starts = std::move(area.starts);
     return app;
 }
 }

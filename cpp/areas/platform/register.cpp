@@ -1,5 +1,6 @@
 #include "envelope.hpp"
 #include "routes.hpp"
+#include "schema_sync.hpp"
 #include "settings_source.hpp"
 
 namespace actio {
@@ -14,6 +15,7 @@ void register_platform(Area& area) {
     platform::addUserPreferences(area);
     platform::addDatabaseViewer(area);
     platform::addModuleHost(area);
+    area.atStart("cernere-schema", [](Call& call) { platform::syncProjectSchema(call.services); });
     // Node guards these whole prefixes, so an unknown address below them is refused before it is a 404.
     for (const char* method : {"GET", "POST", "PUT", "PATCH", "DELETE"}) {
         for (const char* prefix : {"/api/settings/{rest:*}", "/api/admin/db/{rest:*}"})

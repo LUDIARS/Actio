@@ -320,12 +320,13 @@ Node にあって移さないもの: rate limit の掃除 (5 分タイマー。C
 | 処理 | Node | C++ |
 |---|---|---|
 | 設定の取り込み | `src/bootstrap.ts`、`src/config/secrets.ts`、`local-config.ts` | 移行済み (4.5)。AWS SSM から読む方法だけは移していない |
-| DB 接続先が無いときの初回設定画面 | `src/bootstrap.ts`、`src/setup/` | 移していない (N5)。接続先が無ければ起動エラー |
-| ローカルモードの設定検査、`JWT_SECRET`・`CERNERE_URL` の必須確認 | `src/index.ts:21-29`、`src/auth/local-mode-policy.ts` | 移行済み。不正な設定は起動エラー。`FRONTEND_URL` の必須確認は入っていない |
+| DB 接続先が無いときの初回設定画面 | `src/bootstrap.ts`、`src/setup/` | 移さない (N5)。接続先が無ければ起動エラー |
+| ローカルモードの設定検査、`JWT_SECRET`・`CERNERE_URL`・`FRONTEND_URL` の必須確認 | `src/index.ts:21-29`、`src/auth/local-mode-policy.ts` | 移行済み。不正な設定は起動エラー |
 | Vestigium の導入、接続断ガード | `src/index.ts:9-17` | 移行済み (`actio/log.hpp`)。同じ場所に同じ形で書く。接続断ガードは Node 固有 |
 | スキーマの起動時 migration | `src/db/*-migration.ts` | 移さない。C++ はスキーマを作らない (8.2) |
 | PASETO の鍵取得 | `src/auth/paseto-verify.ts` | 定期処理 `paseto-key` |
-| Cernere への userData スキーマ同期、peer service adapter | `src/plugins/schema-sync.ts`、`src/service-adapter.ts` | 移していない (N6) |
+| Cernere への userData スキーマ同期 | `src/plugins/schema-sync.ts` | 移行済み (`cpp/areas/platform/schema_sync.cpp`)。公開モードで資格情報がそろっているときだけ、起動時に 1 回送る |
+| peer service adapter | `src/service-adapter.ts` | 移さない (N6)。`ping` だけの経路 |
 | モジュールの登録 | `src/app.ts`、`src/plugins/loader.ts` | example だけを固定で登録 (N3) |
 | 契約ログの flush | `src/contract-runtime.ts` | Portus の `augur/contract_runtime.hpp` |
 
@@ -606,10 +607,6 @@ DB。
   5. もう一度 2 を流し、0 行になることを確かめる。ほかの種類の行が出たら、手で直さずに中身を見て決める。
 - 切り戻し: 旧 catalog と配布物で Node に戻せること。C++ が書いた行を Node が読めることは、入れ替えの照合で確かめた (7.2)。
 
-移していない起動時処理。
-
-- 初回設定画面 (N5)、Cernere へのスキーマ同期と peer adapter (N6)。要るかどうかを決める。
-
 ## 9. 土台の状態
 
 起動 (`cpp/src/main.cpp`)。
@@ -652,6 +649,8 @@ middleware は一致した経路にだけ掛かる。公開モード (`ACTIO_LOC
 
 - **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。
 - **トークンの利用者 (N2)。** 早い時期に移した経路も、トークンの利用者に Node と同じ範囲で開いた。本番に Cernere でログインする利用者はいないので、切り替えの条件ではない。
+- **移さないもの (N5、N6、N11)。** AWS SSM からの secret の読み取り、初回設定画面、peer service adapter、1 回だけ使う移行の道具 (12/24)。
+- **切り替えの順番。** 2 段階に分ける。API を先に切り替え、画面 (`actio-web`) は 1 日あとにする。切り替えの前に、本番へ Cernere の設定は足さない (12/24)。
 - **PR とマージ。** GitHub の PR を使う。移植の PR は、中身の確認と Windows の検査が通ったら、まとめ役が `main` に入れる (12/24)。Node 版を消す PR は、切り替えのあとに K.M. が決める。
 - **Augur の契約の注入 (N8)。** クラウドで行った。使う npm のパッケージは `web-tree-sitter` と `tree-sitter-wasms` (7.1)。
 - **Portus と Terpsichore の変更。** K.M. の 12/23 の返事で、どちらも `main` に入れた (Portus #9、Terpsichore #1)。
@@ -667,14 +666,8 @@ middleware は一致した経路にだけ掛かる。公開モード (`ACTIO_LOC
 
 **N4. DB 閲覧と `/api/settings/export` の値の表現。** 仮: 型ごとに Node と同じ表現へ変換した。整数・bigint・実数・numeric・真偽・json・jsonb・日時・uuid は Node と一致。配列と bytea は PostgreSQL の文字列のまま (いまのスキーマには無い)。
 
-**N5. 初回設定画面 (`src/setup/`)。** 仮: 移していない。DB 接続先が無いときは起動エラーにし、設定は Excubitor と暗号化 config で行う。
-
-**N6. Cernere へのスキーマ同期と peer service adapter。** どちらも起動時に 1 回動く連携。仮: 移していない。切り替え前に、要るかどうかを確かめて決める。adapter のパッケージの中身は未確認。
-
 **N7. PM の同期を C++ に切り替える時期。** 仮: C++ の実装を入れ、`ACTIO_PM_NODE_PORT` があるうちは Node へ中継する。外すと C++ が同期する。
 
 **N9. `actio-web` (Node の静的配信と中継)。** 仮: 範囲に入れていない。
 
 **N10. セッションと利用者情報のキャッシュ。** 仮: C++ はプロセス内に持ち、Redis を使わない。TTL は Node と同じ 1 時間。併走中は Node とキャッシュを共有しない。
-
-**N11. AWS SSM からの secret の読み取り。** 移していない。catalog の指定は `env`。本番で使っていなければ、このままにする。

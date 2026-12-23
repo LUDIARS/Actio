@@ -10,6 +10,8 @@ struct App {
     std::shared_ptr<Services> services;
     std::vector<WsCommand> commands;
     std::vector<Job> jobs;
+    // Hand these to Services::defer once.
+    std::vector<Job> starts;
 };
 
 // Register the routes migrated before the areas existed, then every area, and order the table so that a
