@@ -162,6 +162,7 @@ secret-agentの任意補完は「設定の投入」を参照してください�
 | コマンド | 説明 |
 |---------|------|
 | `npm run config:seal` | 標準入力の JSON から暗号化 config を保存 |
+| `actio_admin seal` | 同上 (C++ 版。どちらで書いた設定も、両方の版で読める) |
 | `npm run env:up` | 共有インフラ前提でアプリのみ Docker 起動 (値は起動元の環境変数から) |
 | `npm run env:up:standalone` | DB / Redis 込みで単体 Docker 起動 |
 
@@ -190,6 +191,8 @@ secret-agentの任意補完は「設定の投入」を参照してください�
 | `npm run db:push` | Drizzle スキーマ同期 |
 | `npm run db:generate` | マイグレーション生成 |
 | `npm run db:migrate` | マイグレーション実行 |
+| `actio_admin db-check cpp/sql` | DB に足りない表・列を出す (C++ 版。何も変えない) |
+| `actio_admin db-apply cpp/sql` | 空の DB に表を作る。既存の DB には `cpp/sql/migrations/` の変更だけを流す (C++ 版) |
 | `npm run id:service` | スタンドアロン Identity Service 起動 |
 
 ## モジュール開発

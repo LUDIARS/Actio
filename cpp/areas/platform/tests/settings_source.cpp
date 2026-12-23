@@ -50,6 +50,29 @@ void checkEncryptedConfig() {
             == "Cannot read Actio encrypted config; check its format and ACTIO_CONFIG_KEY", "damaged config accepted or described");
 }
 
+void checkSealing() {
+    const auto path = std::filesystem::temp_directory_path() / "actio-platform-seal-test" / "deep" / "config.enc";
+    std::filesystem::remove_all(path.parent_path().parent_path());
+    const auto environment = reader({{"ACTIO_CONFIG_PATH", path.string()}, {"ACTIO_CONFIG_KEY", config_key}});
+    const std::string settings = "\xEF\xBB\xBF{\"DATABASE_URL\":\"postgres://a\",\"ACTIO_DISCORD_TOKEN_A\":\"日本語\\n\"}";
+    actio::platform::saveLocalConfig(settings, environment);
+    const auto read = [&] { std::ifstream file(path, std::ios::binary); return std::string(std::istreambuf_iterator<char>(file), {}); };
+    const auto first = read();
+    require(!first.contains("postgres") && actio::platform::openLocalConfig(first, config_key)
+        == std::map<std::string, std::string>{{"DATABASE_URL", "postgres://a"}, {"ACTIO_DISCORD_TOKEN_A", "日本語\n"}}, "a sealed config reads differently");
+    require(actio::platform::sealLocalConfig(settings, config_key) != first, "a salt or a nonce repeated");
+#ifndef _WIN32
+    require(std::filesystem::status(path).permissions() == (std::filesystem::perms::owner_read | std::filesystem::perms::owner_write),
+        "others may read the config");
+#endif
+    for (const char* refused : {"", "[]", "{", "{\"DATABASE_URL\":1}", "{\"PATH\":\"x\"}", "{\"ACTIO_CONFIG_KEY\":\"x\"}", "{\"ACTIO_DISCORD_\":\"x\"}"})
+        require(!failure([&] { actio::platform::saveLocalConfig(refused, environment); }).empty(), "a wrong setting was sealed");
+    require(!failure([&] { actio::platform::saveLocalConfig(settings, reader({{"ACTIO_CONFIG_PATH", path.string()}, {"ACTIO_CONFIG_KEY", "short"}})); }).empty(),
+        "a short key was accepted");
+    require(read() == first && std::distance(std::filesystem::directory_iterator(path.parent_path()), {}) == 1, "a refusal changed or left a file");
+    std::filesystem::remove_all(path.parent_path().parent_path());
+}
+
 void checkLayers() {
     const File file(sealed);
     SettingsSource source(reader({
@@ -131,6 +154,7 @@ void checkMask() {
 
 int main() try {
     checkEncryptedConfig();
+    checkSealing();
     checkLayers();
     checkSecretAgent();
     checkMask();

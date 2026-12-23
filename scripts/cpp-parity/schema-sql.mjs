@@ -101,3 +101,13 @@ export function keepFile(path, text, write) {
   else if (!existsSync(path) || readFileSync(path, "utf8").replaceAll("\r\n", "\n") !== text)
     throw new Error(`${path} がいまのスキーマと合いません。node scripts/cpp-parity/run.mjs --write-schema で作り直してください`);
 }
+
+/** 空の DB に流す、表の全体。`dump` は照合の基準にした DB の pg_dump --schema-only。 */
+export function schemaSql(dump) {
+  const kept = dump.split("\n").filter(line => !/^(--|SET |SELECT pg_catalog\.set_config|\\)/.test(line)).join("\n").replace(/\n{2,}/g, "\n\n").trim();
+  return `-- Actio の表の全体。空の DB に actio_admin db-apply が流す。すでに表がある DB には流さない。
+-- Node 版の起動時の変更と宣言から作った DB と同じになる。ここを直しても既存の DB は変わらないので、変更は migrations/ に足す。
+-- 作り直し: node scripts/cpp-parity/run.mjs --write-schema
+${kept}
+`;
+}

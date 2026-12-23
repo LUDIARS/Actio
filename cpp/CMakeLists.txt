@@ -197,6 +197,19 @@ target_compile_definitions(actio_backend PRIVATE ACTIO_PACKAGE_VERSION=${actio_v
 target_link_libraries(actio_backend PRIVATE actio_health actio_concordia_http actio_postgres Lorica::boundary)
 lorica_harden_target(actio_backend)
 
+# Maintenance commands: seal the local config, create and update the tables.
+add_library(actio_admin_schema STATIC admin/schema.cpp)
+target_include_directories(actio_admin_schema PUBLIC admin)
+target_compile_features(actio_admin_schema PUBLIC cxx_std_23)
+target_link_libraries(actio_admin_schema PUBLIC portus::portus)
+lorica_harden_target(actio_admin_schema)
+add_executable(actio_admin admin/main.cpp)
+target_link_libraries(actio_admin PRIVATE actio_admin_schema actio_concordia_http portus::postgres)
+lorica_harden_target(actio_admin)
+if(MSVC)
+    target_compile_options(actio_admin_schema PUBLIC /utf-8)
+endif()
+
 # Prints "METHOD path" for every registered route; scripts/cpp-parity/routes.mjs compares it with Node.
 add_executable(actio_route_list tools/route_list.cpp)
 target_link_libraries(actio_route_list PRIVATE actio_concordia_http)
@@ -214,6 +227,10 @@ lorica_harden_target(actio_web)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(actio_admin_schema_test admin/tests/schema.cpp)
+    target_link_libraries(actio_admin_schema_test PRIVATE actio_admin_schema)
+    lorica_harden_target(actio_admin_schema_test)
+    add_test(NAME actio_admin_schema COMMAND actio_admin_schema_test "${CMAKE_CURRENT_SOURCE_DIR}/sql")
     add_executable(actio_web_test web/tests/web.cpp)
     target_link_libraries(actio_web_test PRIVATE actio_web_server)
     lorica_harden_target(actio_web_test)

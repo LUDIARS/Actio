@@ -2,6 +2,56 @@
   "version": 1,
   "native": [
     {
+      "file": "cpp/admin/main.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/admin",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/admin/schema.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/admin/tests/schema.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/areas/access/auth_routes.cpp",
       "standard": "c++23",
       "includes": [
