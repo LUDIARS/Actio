@@ -1,0 +1,53 @@
+# cmake -P scripts/deploy.cmake: C++ 版をビルドし、DB の表を最新にし、bin/ を入れ替える。Excubitor の build_command が呼ぶ。
+# 途中で失敗したら bin/ は前のまま。動いている版は、起動し直すまで古い実行ファイルのまま動く。
+#   -DBUILD_DIR=<場所>  ビルドを残す場所。既定は .native-build (次のビルドが速くなる)
+#   -DBIN_DIR=<場所>    置く場所。既定は bin
+#   -DDATABASE=OFF      DB には触らない
+include("${CMAKE_CURRENT_LIST_DIR}/native.cmake")
+
+actio_first(build "${BUILD_DIR}" "${root}/.native-build")
+actio_first(bin "${BIN_DIR}" "${root}/bin")
+if(NOT DEFINED DATABASE)
+    set(DATABASE ON)
+endif()
+actio_build("${build}" OFF)
+file(REMOVE_RECURSE "${build}/stage")
+actio_run("${CMAKE_COMMAND}" --install "${build}/backend" --config Release --prefix "${build}/stage")
+if(DATABASE AND NOT failure)
+    find_program(admin actio_admin PATHS "${build}/stage/bin" NO_DEFAULT_PATH REQUIRED)
+    actio_run("${admin}" db-apply "${root}/cpp/sql")
+endif()
+if(failure)
+    message(FATAL_ERROR "${failure}\n${bin} は変えていません。")
+endif()
+
+# Windows does not overwrite a running program but lets it be renamed. So everything new is put beside the old first,
+# and then the names change places.
+file(GLOB_RECURSE files RELATIVE "${build}/stage/bin" "${build}/stage/bin/*")
+file(GLOB_RECURSE leftovers "${bin}/*.new" "${bin}/*.old")
+foreach(file IN LISTS leftovers)
+    # One that still runs stays until the next time.
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E rm -f "${file}" ERROR_QUIET)
+endforeach()
+string(TIMESTAMP now "%Y%m%d%H%M%S" UTC)
+set(changed "")
+foreach(file IN LISTS files)
+    set(same 1)
+    if(EXISTS "${bin}/${file}")
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E compare_files "${build}/stage/bin/${file}" "${bin}/${file}" RESULT_VARIABLE same OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(NOT same EQUAL 0)
+        cmake_path(GET file PARENT_PATH parent)
+        file(MAKE_DIRECTORY "${bin}/${parent}")
+        file(COPY_FILE "${build}/stage/bin/${file}" "${bin}/${file}.new")
+        list(APPEND changed "${file}")
+    endif()
+endforeach()
+foreach(file IN LISTS changed)
+    if(EXISTS "${bin}/${file}")
+        file(RENAME "${bin}/${file}" "${bin}/${file}.${now}.old")
+    endif()
+    file(RENAME "${bin}/${file}.new" "${bin}/${file}")
+endforeach()
+list(LENGTH changed count)
+message(STATUS "${bin}: ${count} 個を入れ替えました。起動し直すと新しい版になります。")

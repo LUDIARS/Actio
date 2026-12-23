@@ -7,11 +7,11 @@
 #include "portus/stop_signal.hpp"
 
 int main(int argc, char** argv) try {
-    // <root>/bin/actio_web and a run from the repository root both find <root>/frontend/dist.
+    // An installed actio_web has the files beside it. One from a build folder runs from the repository root.
     std::error_code failed;
-    auto root = std::filesystem::weakly_canonical(argc > 0 ? argv[0] : "", failed).parent_path().parent_path();
-    if (failed || !std::filesystem::exists(root / "frontend" / "dist", failed)) root = std::filesystem::current_path();
-    const auto config = actio::web::loadConfig([](const char* name) { return portus::get_env(name); }, root / "frontend" / "dist");
+    auto files = std::filesystem::weakly_canonical(argc > 0 ? argv[0] : "", failed).parent_path() / "public";
+    if (failed || !std::filesystem::exists(files, failed)) files = std::filesystem::current_path() / "cpp" / "web" / "public";
+    const auto config = actio::web::loadConfig([](const char* name) { return portus::get_env(name); }, files);
     if (!std::filesystem::is_regular_file(config.dist / "ui.css", failed))
         throw std::runtime_error("ui.css is missing; ACTIO_WEB_DIST_DIR must name cpp/web/public");
 

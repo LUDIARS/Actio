@@ -238,6 +238,19 @@ add_executable(actio_web web/main.cpp)
 target_link_libraries(actio_web PRIVATE actio_web_server)
 lorica_harden_target(actio_web)
 
+# What a machine needs to run Actio: the programs, the libraries they load and the files of the screens.
+set(actio_programs actio_backend actio_web actio_admin)
+if(WIN32)
+    # libpq brings its own libcrypto. The tests run with that one too, so it is looked for first.
+    install(TARGETS ${actio_programs} RUNTIME_DEPENDENCIES
+        DIRECTORIES "${PostgreSQL_LIBRARY_DIRS}/../bin" "${OPENSSL_INCLUDE_DIR}/../bin"
+        PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-" POST_EXCLUDE_REGEXES "[Ss]ystem32"
+        RUNTIME DESTINATION bin)
+else()
+    install(TARGETS ${actio_programs} RUNTIME DESTINATION bin)
+endif()
+install(DIRECTORY web/public DESTINATION bin)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(actio_admin_schema_test admin/tests/schema.cpp)
