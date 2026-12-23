@@ -5,7 +5,10 @@ namespace actio::screens {
 std::shared_ptr<Dispatch> Dispatch::attach(Area& area) {
     auto dispatch = std::make_shared<Dispatch>();
     area.configure([dispatch](portus::HttpServerOptions& options) {
-        dispatch->router_.emplace(options.routes, options.routing);
+        // Only the API. A screen's own route holds this object, so a copy of it here would keep both alive for ever.
+        std::vector<portus::RouteDef> api;
+        for (const auto& route : options.routes) if (route.path.starts_with("/api/")) api.push_back(route);
+        dispatch->router_.emplace(std::move(api), options.routing);
         dispatch->middlewares_ = options.middlewares;
     });
     return dispatch;

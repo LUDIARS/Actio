@@ -1,0 +1,23 @@
+/* Was written as inline styles in ProfilePage.tsx. */
+.profile-page { max-width: 700px; padding: 1.5rem; }
+.profile-page > h1 { margin-bottom: 1.5rem; font-size: 1.3rem; }
+.profile-page .message { padding: .75rem; }
+.profile-box { margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.profile-box h2 { margin-bottom: .75rem; font-size: 1rem; }
+.profile-facts { display: grid; gap: .5rem; font-size: .85rem; }
+.profile-facts span { color: var(--text-muted); }
+.profile-box input, .profile-box textarea { margin-bottom: .75rem; padding: .5rem; background: var(--bg-surface-2); font-size: .85rem; }
+.profile-box textarea { display: block; }
+.profile-save { padding: .5rem 1.25rem; background: var(--accent-fill); border: 0; color: #000; font-size: .85rem; }
+.profile-save:hover { background: var(--accent-hover); }
+.profile-lead { margin-bottom: 1rem; font-size: .8rem; color: var(--text-muted); }
+.profile-group-list { display: flex; flex-direction: column; gap: .75rem; }
+.profile-group { padding: .75rem; background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.profile-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; font-size: .9rem; font-weight: 600; }
+.profile-group .button { padding: .25rem .75rem; background: var(--bg-surface); color: var(--text-muted); font-size: .75rem; font-weight: 400; }
+.profile-group input { margin-bottom: .5rem; background: var(--bg-surface); }
+.profile-buttons { display: flex; gap: .5rem; }
+.profile-buttons > *, .profile-group .profile-buttons .button { padding: .3rem .75rem; font-size: .8rem; }
+.profile-roles { display: flex; flex-wrap: wrap; gap: .35rem; }
+.profile-roles span { padding: .15rem .5rem; background: rgba(99, 102, 241, .15); border: 1px solid var(--accent); border-radius: var(--radius-sm); font-size: .8rem; color: var(--accent); }
+.profile-none { font-size: .8rem; color: var(--text-muted); }

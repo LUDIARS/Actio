@@ -1,6 +1,7 @@
 // The screens. The server builds finished HTML from its own API, so a browser needs no script to show or change anything.
 #include "actio/area.hpp"
 #include "actio/local_owner.hpp"
+#include "plain.hpp"
 #include "screen.hpp"
 
 namespace actio {
@@ -17,11 +18,13 @@ portus::Reply admitVisit(portus::RequestContext& request, const portus::Next& ne
     return next();
 }
 
-// The news that a successful change of this address is, or nothing.
+// The news that a successful change of this address is, or nothing. Screens ask for it with data-live.
 std::string_view changedLists(std::string_view path) {
-    if (path == "/api/tasks" || path.starts_with("/api/tasks/")) return "tasks.changed";
+    const auto below = [&](std::string_view root) { return path.starts_with(root) && (path.size() == root.size() || path[root.size()] == '/'); };
+    if (below("/api/tasks")) return "tasks.changed";
+    if (below("/api/groups")) return "groups.changed";
     // Checking a text or a reminder changes nothing that a list shows.
-    if (path.starts_with("/api/pm/") && !path.ends_with("/validate") && !path.ends_with("/reminders/test")) return "pm.changed";
+    if (below("/api/pm") && !path.ends_with("/validate") && !path.ends_with("/reminders/test")) return "pm.changed";
     return {};
 }
 }
@@ -42,6 +45,12 @@ void register_screens(Area& area) {
     screens::Screens screens(area);
     screens::addMenuScreen(screens);
     screens::addTaskScreens(screens);
+    screens::addPublicIssueScreen(area);
+    screens::addAdminScreens(screens);
+    screens::addDashboardScreen(area, screens);
+    screens::addHelpScreen(screens);
+    screens::addProfileScreen(screens);
+    screens::addApiKeyScreen(screens);
     screens::addPmScreens(screens);
 }
 }
