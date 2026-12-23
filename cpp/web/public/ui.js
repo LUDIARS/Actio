@@ -16,6 +16,10 @@
 //   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
+//   data-draft           form: ask before losing what was typed; "typed" when the server filled it with unsaved text.
+//                        data-edited marks it once a field changed
+//   data-resend="key"    form: what its data-keep button sends is kept until an answer comes. With no answer, or an
+//                        answer that is data-held, the form is locked and sends exactly the same content again
 "use strict";
 const $ = (id) => document.getElementById(id);
 const ids = (text) => (text || "").split(" ").filter(Boolean);
@@ -40,12 +44,16 @@ const show = () => { for (const dialog of document.querySelectorAll("dialog[data
 async function load(url, options, { swap = [], append = "", keepUrl = false, busy = null }) {
   const key = [...swap, append].join(), turn = (turns.get(key) || 0) + 1;
   turns.set(key, turn);
+  const once = busy?.dataset.resend;
+  if (once) sending.add(once);
   const buttons = busy ? [...busy.querySelectorAll("button:enabled")] : [];
   buttons.forEach((button) => { button.disabled = true; });
   try {
     const answer = await fetch(url, { ...options, headers: { "X-Actio-Parts": [...swap, append].join(" ").trim() } });
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
-    if (turns.get(key) !== turn) return;
+    const settled = resendForm(page, once);
+    if (settled && !("held" in settled.dataset)) sessionStorage.removeItem(once);
+    if (turns.get(key) !== turn || (once && !busy.isConnected)) return;
     if (!page.querySelector("[data-screen]")) throw new Error(answer.status);
     if (append) {
       for (const row of [...(page.getElementById(append)?.children || [])]) if (!row.id || !$(row.id)) $(append).append(row);
@@ -57,10 +65,37 @@ async function load(url, options, { swap = [], append = "", keepUrl = false, bus
   } catch (error) {
     $("ui-error").textContent = `Error: 通信できませんでした (${error.message})`;
     $("ui-error").hidden = false;
+    if (once && sessionStorage.getItem(once)) lock(busy);
   } finally {
+    sending.delete(once);
     buttons.forEach((button) => { button.disabled = false; });
+    askAgain();
   }
 }
+
+// ---- Forms whose last sending may or may not have arrived ----
+const resendForm = (page, key) => key && page.querySelector(`form[data-resend="${CSS.escape(key)}"]`);
+const sending = new Set();
+function lock(form) {
+  form.dataset.held = "";
+  for (const set of form.querySelectorAll("fieldset")) set.disabled = true;
+}
+function sentBefore(form, pressed) {
+  const fields = new URLSearchParams(sessionStorage.getItem(form.dataset.resend) || new FormData(form));
+  fields.set("held", "1");
+  fields.set("do", pressed);
+  return fields;
+}
+// Back on such a form: lock it and let the server say whether the sending arrived.
+function askAgain() {
+  for (const form of document.querySelectorAll("form[data-resend]:not([data-held])")) {
+    const key = form.dataset.resend;
+    if (sending.has(key) || !sessionStorage.getItem(key)) continue;
+    lock(form);
+    load(form.action, { method: "POST", body: sentBefore(form, "") }, { swap: ids(form.dataset.swap), busy: form });
+  }
+}
+askAgain();
 
 document.addEventListener("submit", (event) => {
   const form = event.target, post = form.method === "post";
@@ -68,7 +103,8 @@ document.addEventListener("submit", (event) => {
   if (form.elements.return) form.elements.return.value = location.pathname + location.search;
   if (!form.dataset.swap) return;
   event.preventDefault();
-  const fields = new URLSearchParams(new FormData(form, event.submitter));
+  const held = "held" in form.dataset, fields = held ? sentBefore(form, event.submitter?.value ?? "") : new URLSearchParams(new FormData(form, event.submitter));
+  if (!held && form.dataset.resend && event.submitter && "keep" in event.submitter.dataset) sessionStorage.setItem(form.dataset.resend, fields);
   if (post) quietUntil = Date.now() + 2000;
   load(post ? form.action : `${form.action}?${fields}`, post ? { method: "POST", body: fields } : {}, { swap: ids(form.dataset.swap), busy: form });
 });
@@ -116,8 +152,8 @@ document.addEventListener("input", (event) => {
 });
 
 // ---- Coming back to the page, and news from the server ----
-const unsaved = () => document.querySelector("[data-once]") || [...drafts].some((form) => form.isConnected);
-for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) drafts.add(event.target.form); });
+const unsaved = () => document.querySelector('[data-once], form[data-draft="typed"]') || [...drafts].some((form) => form.isConnected);
+for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) { drafts.add(event.target.form); event.target.form.dataset.edited = ""; } });
 document.addEventListener("reset", (event) => drafts.delete(event.target));
 
 let hiddenAt = 0;

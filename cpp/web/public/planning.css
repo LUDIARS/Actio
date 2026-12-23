@@ -1,0 +1,74 @@
+.planning-page { display: grid; gap: 1rem; }
+.planning-page > div { display: contents; }
+.planning-page label { display: flex; flex-direction: column; gap: .3rem; }
+.planning-page input, .planning-page select, .planning-page textarea { padding: .5rem; max-width: 100%; }
+.planning-page pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.planning-page .card, .planning-page > div > details { padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; }
+.planning-page ul, .planning-page ol { padding-left: 1.4rem; }
+.planning-page img { max-width: 100%; }
+.planning-form { display: grid; gap: .6rem; max-width: 46rem; margin-block: 1rem; }
+/* The first button of a form is the one the Enter key presses. */
+.enter-key { display: none; }
+.planning-table { overflow-x: auto; }
+.planning-table table { width: 100%; border-collapse: collapse; }
+.planning-table th, .planning-table td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.planning-assigned { background: var(--bg-secondary); }
+.planning-said { color: var(--red); }
+.ai-assignee-badge { padding: .1rem .4rem; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius-sm); font-size: .7rem; white-space: nowrap; }
+.planning-page summary { cursor: pointer; }
+.planning-page summary.button { display: inline-block; padding: .5rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface-2); font-size: .875rem; }
+
+/* ---- Fields that belong to one choice of the same form ---- */
+.new-task:not(:has(select[name="assigneeId"] option[value^="ai:"]:checked)) .with-ai-assignee,
+.new-task:has(select[name="assigneeId"] option[value^="ai:"]:checked) .without-ai-assignee,
+.new-task:not(:has(select[name="executorType"] option[value="ai"]:checked)) .only-ai-executor,
+.sprint-adjust:not(:has(option[value="update_goal"]:checked)) .for-goal,
+.sprint-adjust:has(option[value="update_goal"]:checked) .for-dates,
+.sprint-adjust:not(:has(option[value="reschedule"]:checked)) .for-reschedule,
+.pf-build:not(:has(option[value="backlog"]:checked)) .for-backlog,
+.pf-build:not(:has(option[value="link"]:checked)) .for-link,
+.pf-build:not(:has(option[value="confirm"]:checked)) .for-confirm,
+.pf-build:has(option[value="confirm"]:checked) .not-confirm { display: none; }
+
+/* ---- Phase panel ---- */
+.sprint-phase-panel { display: grid; gap: .8rem; }
+.sprint-phase-panel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.sprint-phase-panel h2, .sprint-phase-panel h3, .sprint-phase-panel p { margin-block: .35rem; }
+.sprint-phase-steps { display: flex; flex-wrap: wrap; gap: .6rem; list-style-position: inside; }
+.planning-page .sprint-phase-steps { padding: 0; }
+.sprint-phase-steps li { padding: .6rem .8rem; border: 1px solid var(--border); border-radius: .4rem; }
+.sprint-phase-steps [aria-current="step"] { font-weight: bold; border: 2px solid currentColor; background: var(--bg-secondary); }
+.sprint-phase-panel fieldset { display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .4rem; }
+.sprint-phase-panel .phase-notes { padding: 0; border: 0; }
+.sprint-phase-panel .plain { display: contents; }
+.planning-page .sprint-phase-checkbox { display: flex; flex-direction: row; align-items: center; gap: .5rem; }
+.sprint-phase-panel button { white-space: normal; }
+.sprint-phase-delivery, .sprint-phase-evidence, .sprint-phase-rework, .sprint-phase-pending { padding: 1rem; border: 1px solid var(--border); border-radius: .4rem; overflow-wrap: anywhere; }
+.sprint-phase-rework, .sprint-phase-pending { border-left: .25rem solid currentColor; }
+.sprint-phase-tasks, .sprint-phase-history { display: grid; gap: .6rem; }
+.sprint-phase-panel:not([data-held]) .sprint-phase-pending, .sprint-phase-panel[data-held] .phase-notice { display: none; }
+.phase-decision:not(:has(option[value="approve"]:checked)) .for-approve,
+.phase-decision:not(:has(option[value="reject"]:checked)) .for-reject,
+.phase-decision:not(:has(option[value="hold"]:checked)) .for-hold,
+.phase-decision:not(:has(option[value="resume"]:checked)) .for-resume,
+.phase-decision:not(:has(option[value="resubmit"]:checked)) .for-resubmit,
+.phase-decision:not(:has(option[value=""]:checked)) .for-none { display: none; }
+
+/* ---- Support plan ---- */
+.terpsichore-panel { display: grid; gap: .9rem; }
+.terpsichore-panel fieldset { display: grid; gap: .65rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .4rem; }
+.terpsichore-panel select[multiple] { min-height: 6rem; }
+.terpsichore-panel textarea { min-height: 4rem; }
+.terpsichore-panel .terpsichore-inline { flex-direction: row; align-items: center; }
+.terpsichore-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.terpsichore-criterion { display: grid; gap: .5rem; padding: .75rem; background: var(--bg-secondary); }
+.terpsichore-report { overflow-wrap: anywhere; }
+.terpsichore-report section { border-top: 1px solid var(--border); padding-block: .5rem; }
+.terpsichore-report blockquote { margin-inline: 0; border-left: 3px solid var(--border); padding-left: 1rem; }
+.terpsichore-panel form { display: grid; gap: .9rem; }
+.terpsichore-panel [role=alert] { color: var(--red); }
+/* An assessment speaks of the plan as it was sent. Once a field changes, only a new assessment helps. */
+form[data-edited] .guidance-assessed, .terpsichore-panel:has(form[data-edited]) .guidance-start, .terpsichore-execution:has(.closed) .guidance-start { opacity: .5; pointer-events: none; }
+.terpsichore-panel:has(form[data-edited]) :is(#guidance-report, #guidance-cards, #guidance-when), form:not([data-edited]) .guidance-changed { display: none; }
+/* Nothing can be confirmed without evidence. */
+.terpsichore-criterion:has(.guidance-evidence:placeholder-shown) .terpsichore-inline { opacity: .5; pointer-events: none; }

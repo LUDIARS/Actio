@@ -47,6 +47,16 @@ void register_screens(Area& area) {
     screens::addTaskScreens(screens);
     screens::addPublicIssueScreen(area);
     screens::addAdminScreens(screens);
+    screens::addDashboardScreen(area, screens);
+    screens::addHelpScreen(screens);
+    screens::addProfileScreen(screens);
+    screens::addApiKeyScreen(screens);
+    screens::addPmScreens(screens);
+    screens::addGroupScreens(screens);
+    screens::addNotificationScreens(screens);
+    screens::addChatScreens(screens);
+    screens::addPlanningScreens(screens);
+    screens::addGuidanceForms(screens);
     screens::addLoginScreens(area, screens);
 }
 }

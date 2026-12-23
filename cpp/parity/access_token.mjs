@@ -4,10 +4,11 @@ import { createHmac, generateKeyPairSync, sign as signWith } from "node:crypto";
 
 const secret = "parity-fixture-only";
 const audience = "https://actio.example.test";
+// 記録 (cpp/golden) をあとの日に流しても使えるように、期限を遠くに置く。
+const issued = 1_798_000_000, expires = 4_000_000_000;
 const part = value => Buffer.from(JSON.stringify(value)).toString("base64url");
-const now = Math.floor(Date.now() / 1000);
 const jwt = (claims, { alg = "HS256", key = secret } = {}) => {
-  const data = `${part({ alg, typ: "JWT" })}.${part({ iat: now, exp: now + 900, ...claims })}`;
+  const data = `${part({ alg, typ: "JWT" })}.${part({ iat: issued, exp: expires, ...claims })}`;
   return `${data}.${createHmac(`sha${alg.slice(2)}`, key).update(data).digest("base64url")}`;
 };
 // v4.public: Cernere が Hub 経由の利用者に出す形。
@@ -56,8 +57,8 @@ export default {
     { name: "一覧 管理者", path: list, headers: bearer(admin) },
     { name: "一覧 PASETO", path: list, headers: bearer(paseto({ sub: "lonely" })) },
     { name: "一覧 PASETO の管理者", path: "/api/auth/users", headers: bearer(paseto({ sub: "root", role: "admin" })) },
-    ...[["期限切れ", jwt({ sub: "user", exp: now - 1 })], ["別の鍵", jwt({ sub: "user" }, { key: "other" })], ["利用者なし", jwt({})],
-      ["期限が数でない", jwt({ sub: "user", exp: "soon" })], ["開始前", jwt({ sub: "user", nbf: now + 600 })], ["壊れた値", "x"],
+    ...[["期限切れ", jwt({ sub: "user", exp: issued })], ["別の鍵", jwt({ sub: "user" }, { key: "other" })], ["利用者なし", jwt({})],
+      ["期限が数でない", jwt({ sub: "user", exp: "soon" })], ["開始前", jwt({ sub: "user", nbf: expires - 1 })], ["壊れた値", "x"],
       ["PASETO の別の宛先", paseto({ sub: "lonely", aud: "https://other.example.test" })], ["PASETO の別の種類", paseto({ sub: "lonely", kind: "project" })],
       ["PASETO の期限切れ", paseto({ sub: "lonely", exp: "2026-01-01T00:00:00.000Z" })]]
       .map(([name, token]) => ({ name: `一覧 ${name}`, path: list, headers: bearer(token) })),
