@@ -114,6 +114,8 @@ struct Services : std::enable_shared_from_this<Services> {
     std::shared_ptr<Push> push;
     std::shared_ptr<IssueFields> fields;
     std::shared_ptr<CommentEvents> comments;
+    // Whether the local owner's row is known to exist, so that later calls skip the insert.
+    std::atomic<bool> ownerProvisioned{false};
 
     // Run work after the answer has gone out, as Node's `void work()`. Failures are logged and never reach
     // the caller. One thread serves the queue in order; returns false when 256 entries are already waiting.

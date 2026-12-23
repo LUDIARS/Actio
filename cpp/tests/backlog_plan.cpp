@@ -4,7 +4,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 
 namespace {
 using portus::Json;
@@ -195,14 +195,14 @@ void checkOrder(const portus::Router& router, FixturePool& pool) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(request(router, "GET", "/api/teams/team/planning/sprints/s1/history", "", true).status == 403
         && request(router, "PUT", "/api/teams/team/planning/order", R"({"taskIds":[]})", true).status == 403
         && pool->acquired == 0, "forwarded request reached the database");
 
     portus::HttpServerOptions disabledOptions;
-    actio::addConcordiaReadRoutes(disabledOptions, false, pool);
+    core_routes::add(disabledOptions, false, pool);
     const portus::Router disabled(std::move(disabledOptions.routes));
     require(request(disabled, "DELETE", "/api/teams/team/planning/groups/g1").status == 403 && pool->acquired == 0,
         "planning without local mode reached the database");

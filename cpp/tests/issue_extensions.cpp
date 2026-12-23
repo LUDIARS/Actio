@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <future>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include "actio/public_issues.hpp"
 
 namespace {
@@ -36,8 +36,8 @@ private:
         void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
             const auto sql = query.sql;
             if (sql.contains("INSERT INTO users")) return;
-            if (sql.starts_with("SELECT 1 FROM tasks")) {
-                if (query.params.at(0) == "task-1") result.append({"1"});
+            if (sql.starts_with("SELECT owner_id, assignee_id, team_id FROM tasks")) {
+                if (query.params.at(0) == "task-1") result.append({"actio-local", std::nullopt, std::nullopt});
             } else if (sql.contains("INSERT INTO comments")) {
                 require(query.params.at(3) == "actio-local" && query.params.at(4) == "hello", "invalid comment insert");
                 pool_.commentStored = true;
@@ -84,7 +84,7 @@ void privateExtensions() {
     auto fields = std::make_shared<actio::IssueFields>();
     auto events = std::make_shared<actio::CommentEvents>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool, fields, events);
+    core_routes::add(options, true, pool, fields, events);
     const portus::Router router(std::move(options.routes));
     const auto definitions = "/api/custom-fields/definitions";
     require(request(router, "GET", definitions).status == 403, "definitions must be private");

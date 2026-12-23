@@ -32,4 +32,10 @@ portus::Json parseWriteBody(std::string_view body) {
         throw WriteError("invalid_json");  // Node's app.onError
     }
 }
+portus::Json parseWriteBodyOrNull(std::string_view body) try {
+    return parseWriteBody(body);
+} catch (const WriteError& invalid) {
+    if (invalid.status != 400) throw;
+    return {};
+}
 }

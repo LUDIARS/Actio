@@ -1,7 +1,6 @@
 #include "backlog_group_create.hpp"
 #include <functional>
 #include <map>
-#include "actio/local_owner.hpp"
 #include "backlog_rows.hpp"
 #include "planning_lock.hpp"
 #include "planning_unicode.hpp"
@@ -58,7 +57,7 @@ void verifySnapshots(const Json& current, const Snapshots& snapshots) {
 }
 
 std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadline deadline,
-                               std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "517ee458", "src/db/backlog_group_create.cpp:58"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:517ee458 */
+                               std::string_view actor, std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "517ee458", "src/db/backlog_group_create.cpp:58"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:517ee458 */
     const auto snapshots = readSnapshots(input);
     const auto name = readLabel(input, "name", 200);
     const auto reason = readLabel(input, "reason", 2000);
@@ -72,7 +71,7 @@ std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadl
         connection.query({R"sql(
             INSERT INTO backlog_groups(id, team_id, name, reason, created_by, created_at)
             VALUES ($1, $2, $3, $4, $5, now())
-            )sql", {id, team, name, reason, local_owner_id}, 0}, deadline);
+            )sql", {id, team, name, reason, actor}, 0}, deadline);
         const auto selected = ids.dump();
         connection.query({R"sql(
             INSERT INTO backlog_placements(task_id, group_id)
@@ -81,5 +80,5 @@ std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadl
             )sql", {selected, id}, 0}, deadline);
         return id;
     });
-}, connection, deadline, team, input); /* augur-inject:contract-end:517ee458 */ }
+}, connection, deadline, actor, team, input); /* augur-inject:contract-end:517ee458 */ }
 }

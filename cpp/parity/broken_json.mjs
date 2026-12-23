@@ -5,12 +5,13 @@ const same = [
   ["POST", "/api/tasks"], ["PATCH", "/api/tasks/task"], ["PATCH", "/api/tasks/task/lane"], ["PATCH", "/api/teams/team/settings"],
   ["PUT", "/api/teams/team/members/peer"], ["POST", "/api/groups/group/events"], ["PUT", "/api/groups/group/events/none"],
   ["POST", "/api/groups/group/schedules"], ["POST", "/api/groups/none/events"], ["POST", "/api/pm/tasks/none/validate"],
+  ["PUT", "/api/custom-fields/module/field/task/task"],
 ];
 // C++ は invalid_json のまま。Node は null を検査したときの文 (多くは zod) を返す。
 const worded = [
   ["POST", "/api/tasks/categories"], ["POST", "/api/teams/team/planning/groups"], ["PUT", "/api/teams/team/planning/order"],
   ["POST", "/api/teams/team/planning/sprints"], ["PATCH", "/api/teams/team/planning/sprints/sprint"], ["POST", "/api/pm/projects"],
-  ["POST", "/api/pm/conflicts/none/resolve"], ["PUT", "/api/custom-fields/module/field/task/task"],
+  ["POST", "/api/pm/conflicts/none/resolve"],
 ];
 const send = more => ([method, path]) => ({ name: `${method} ${path}`, method, path, body: "{", ...more });
 export default {

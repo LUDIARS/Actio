@@ -57,6 +57,13 @@ void addTaskFilters(TaskReadSql& sql, const TaskListQuery& input) {
     for (const auto& [column, value] : filters) {
         if (!value.empty()) sql.text += " AND " + std::string(column) + " = " + sql.bind(value);
     }
+    if (input.visibleTo) {
+        auto teams = portus::Json::array();
+        for (const auto& team : input.visibleTo->teamIds) teams.push_back(team);
+        const auto user = sql.bind(input.visibleTo->userId);
+        sql.text += " AND (owner_id = " + user + " OR assignee_id = " + user
+            + " OR team_id IN (SELECT jsonb_array_elements_text(" + sql.bind(teams.dump()) + "::jsonb)))";
+    }
     if (!input.kind.empty() && input.kind != "all") sql.text += " AND kind = " + sql.bind(input.kind);
     if (!input.statuses.empty()) {
         std::string joined;

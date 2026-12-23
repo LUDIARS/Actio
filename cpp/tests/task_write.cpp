@@ -1,4 +1,4 @@
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include <chrono>
 #include <cstdio>
 #include <optional>
@@ -57,6 +57,16 @@ struct Pool final : portus::DbPool {
                 ++pool.notifications;
                 return;
             }
+            if (q.sql.ends_with("FROM tasks WHERE id = $1")) {
+                // The answer for somebody else's task comes before the body is read.
+                if (q.params.front() == "task-1") result.append({task});
+                if (q.params.front() == "foreign") result.append({R"({"id":"foreign","ownerId":"other","assigneeId":null,"teamId":"t-1"})"});
+                return;
+            }
+            if (q.sql.contains("FROM team_refs")) {
+                if (q.params.front() == "t-1") result.append({"1"});
+                return;
+            }
             require(pool.active, "mutation query outside transaction");
             if (q.sql == "LOCK TABLE tasks IN ROW EXCLUSIVE MODE") return;
             if (q.sql.starts_with("INSERT INTO tasks")) {
@@ -70,8 +80,6 @@ struct Pool final : portus::DbPool {
                 result.append({task});
             } else if (q.sql.contains("FROM tasks WHERE id = $1 FOR UPDATE")) {
                 if (q.params.front() == "task-1") result.append({task});
-                if (q.params.front() == "foreign")
-                    result.append({R"({"id":"foreign","ownerId":"other","teamId":"t-1"})"});
             } else if (q.sql.starts_with("WITH changed AS (UPDATE tasks")) {
                 require(q.sql.contains("completed_at = CASE") && q.params.at(1) == "task-1"
                     && Json::parse(q.params.at(0).value()).at("status") == "done", "status completion changed");
@@ -79,8 +87,6 @@ struct Pool final : portus::DbPool {
             } else if (q.sql.contains("pg_advisory_xact_lock")) {
                 require(q.params.front() == "actio-planning:t-1", "planning lock diverges from Node");
                 result.append({""});
-            } else if (q.sql.contains("FROM team_refs")) {
-                if (q.params.front() == "t-1") result.append({"1"});
             } else if (q.sql.contains("starts_on <= $3")) {
                 require(q.params.front() == "t-1", "overlap check escaped team");
             } else if (q.sql.contains("INSERT INTO sprints")) {
@@ -152,7 +158,7 @@ void checkTaskWrites(const portus::Router& router, Pool& pool) {
             "generic task patch changed sprint membership");
     const auto updated = send(router, "PATCH", "/api/tasks/task-1", R"({"status":"done"})");
     require(updated.status == 200 && Json::parse(updated.body).at("task").at("status") == "done"
-        && pool.notifications == 1 && pool.rollbacks == 3, "patch response, outbox, or rollback changed");
+        && pool.notifications == 1 && pool.rollbacks == 1, "patch response, outbox, or rollback changed");
 }
 
 void checkSprintWrites(const portus::Router& router, Pool& pool) {
@@ -180,7 +186,7 @@ void checkSprintWrites(const portus::Router& router, Pool& pool) {
     } catch (const std::runtime_error&) {
         failed = true;
     }
-    require(failed && !pool.active && pool.commits == commits && pool.rollbacks == 6,
+    require(failed && !pool.active && pool.commits == commits && pool.rollbacks == 4,
             "audit failure committed an incomplete mutation");
 }
 }
@@ -188,7 +194,7 @@ void checkSprintWrites(const portus::Router& router, Pool& pool) {
 int main() try {
     auto pool = std::make_shared<Pool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     checkTaskWrites(router, *pool);
     checkSprintWrites(router, *pool);

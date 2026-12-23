@@ -1,5 +1,4 @@
 // 認証: ローカルモードでない配備で、トークンの利用者・匿名としての応答。
-// 移行済み経路 (GET /api/auth/me、/api/teams) はまだトークンの利用者を通さないので、匿名の応答だけを比べる (設計書 N2)。
 import { createHmac, generateKeyPairSync, sign as signWith } from "node:crypto";
 
 const secret = "parity-fixture-only";

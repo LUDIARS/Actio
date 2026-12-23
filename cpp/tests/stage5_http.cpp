@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <optional>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include "actio/timetable.hpp"
 #include "pm_reminders.hpp"
 #include "pm_source_config.hpp"
@@ -255,7 +255,7 @@ void checkTimetable(const portus::Router& router, const FixturePool& pool) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     actio::addTimetableRoute(options);
     const portus::Router router(std::move(options.routes));
     checkTimetable(router, *pool);

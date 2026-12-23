@@ -1,5 +1,4 @@
 #include "issue_comments.hpp"
-#include "actio/local_owner.hpp"
 #include "json_query.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
@@ -32,8 +31,8 @@ Json commentMutation(const std::vector<portus::DbRow>& rows) {
 }
 }
 
-Json readIssueComments(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "134b744f", "src/db/issue_comments.cpp:32"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:134b744f */
-    requireIssueTarget(connection, deadline, target);
+Json readIssueComments(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "134b744f", "src/db/issue_comments.cpp:32"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:134b744f */
+    requireIssueTarget(connection, deadline, viewer, target);
     return Json::object({{"comments", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
             'id', id, 'targetType', target_type, 'targetId', target_id, 'authorId', author_id,
@@ -42,14 +41,14 @@ Json readIssueComments(DbConnection& connection, DbDeadline deadline, const Issu
             'updatedAt', to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         FROM comments WHERE target_type = $1 AND target_id = $2 ORDER BY created_at
         )sql", {target.type, target.id})}});
-}, connection, deadline, target); /* augur-inject:contract-end:134b744f */ }
+}, connection, deadline, viewer, target); /* augur-inject:contract-end:134b744f */ }
 
-Json issueCommentCreated(std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "544ac547", "src/db/issue_comments.cpp:44"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:544ac547 */
+Json issueCommentCreated(std::string_view id, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "544ac547", "src/db/issue_comments.cpp:44"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:544ac547 */
     return Json::object({{"id", id}, {"targetType", input.at("targetType")},
-        {"targetId", input.at("targetId")}, {"authorId", local_owner_id}, {"body", input.at("body")}});
-}, id, input); /* augur-inject:contract-end:544ac547 */ }
+        {"targetId", input.at("targetId")}, {"authorId", author}, {"body", input.at("body")}});
+}, id, author, input); /* augur-inject:contract-end:544ac547 */ }
 
-Json createIssueComment(DbConnection& connection, DbDeadline deadline, const Json& input) {
+Json createIssueComment(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& author, const Json& input) {
     const auto& type = input.at("targetType").as_string();
     const auto& targetId = input.at("targetId").as_string();
     const auto& body = commentBody(input);
@@ -57,29 +56,29 @@ Json createIssueComment(DbConnection& connection, DbDeadline deadline, const Jso
     if ((type != "event" && type != "task") || targetId.empty() || targetId.contains('\0')
         || (reply && (!validString(*reply) || reply->as_string().empty())))
         throw WriteError("invalid body");
-    requireIssueTarget(connection, deadline, {type, targetId});
+    requireIssueTarget(connection, deadline, author, {type, targetId});
     const auto id = portus::uuidv4();
     const auto replyId = reply ? portus::DbText(reply->as_string()) : std::nullopt;
     connection.query({R"sql(
         INSERT INTO comments(id, target_type, target_id, author_id, body, reply_to, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, statement_timestamp() AT TIME ZONE 'UTC', statement_timestamp() AT TIME ZONE 'UTC')
-        )sql", {id, type, targetId, local_owner_id, body, replyId}, 0}, deadline);
+        )sql", {id, type, targetId, author.userId, body, replyId}, 0}, deadline);
     return Json::object({{"ok", true}, {"id", id}});
 }
 
-Json updateIssueComment(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& input) {
+Json updateIssueComment(DbConnection& connection, DbDeadline deadline, std::string_view author, std::string_view id, const Json& input) {
     const auto& body = commentBody(input);
     requireCommentId(id);
     return commentMutation(connection.query({R"sql(
         UPDATE comments SET body = $3, updated_at = statement_timestamp() AT TIME ZONE 'UTC'
         WHERE id = $1 AND author_id = $2 RETURNING id
-        )sql", {id, local_owner_id, body}, 1}, deadline));
+        )sql", {id, author, body}, 1}, deadline));
 }
 
-Json deleteIssueComment(DbConnection& connection, DbDeadline deadline, std::string_view id) {
+Json deleteIssueComment(DbConnection& connection, DbDeadline deadline, std::string_view author, std::string_view id) {
     requireCommentId(id);
     return commentMutation(connection.query({
-        "DELETE FROM comments WHERE id = $1 AND author_id = $2 RETURNING id", {id, local_owner_id}, 1
+        "DELETE FROM comments WHERE id = $1 AND author_id = $2 RETURNING id", {id, author}, 1
     }, deadline));
 }
 }

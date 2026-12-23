@@ -48,9 +48,5 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
 
 ## WebSocket のグループ予定
 
-`group.create_schedule` など移行済みの 4 コマンドは、`Area::command` で登録し直して活動ログを足した。処理は従来の
-`runLocalGroupCommand` のまま。これは持ち主として動くので、持ち主以外の接続には `Not a member` を返す。
-`WebSocketService` 側の同じ分岐は使われなくなる。
-
-REST のグループ予定 (`POST /api/groups/:id/events`・`schedules`) の活動ログは `concordia_routes.cpp` にあり、未対応。
-文は Node の `グループ予定追加` と `グループ個別予定「…」が追加されました`・`グループ予定「…」が追加されました`。01 に頼む。
+`group.create_schedule` など 4 コマンドは `group_socket.cpp` が登録し、つないだ本人として動く。活動ログは REST と同じ関数
+(`actio/access/group_activity.hpp`) が書く。

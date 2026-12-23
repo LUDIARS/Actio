@@ -53,7 +53,6 @@
 ### 2.3 残っている作業
 
 1. 切り替え前の条件 (8.2)。
-2. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
 
 ## 3. 経路と処理の一覧
 
@@ -359,7 +358,7 @@ bool humanLogin(const Call& call);          // トークンの人間。持ち主
 - `requireApiClient` は `call.principal` を変えない。以後は戻り値の `userId` を使う。`requireDecidedBy` は通ると `call.teamRole` に判断者の役割を入れる。`humanLogin` は API キーの要求かどうかを見ないので、API キーで受けた要求では呼ばない。
 - タスクの閲覧範囲は `actio/access/task_view.hpp` (`resolveTaskViewer`、`canViewTask`)。
 - Cernere への問い合わせは `actio/access/cernere.hpp` (`resolveDiscordUser`、`fetchProfile`、`updateProfile`、`findUsers`)。`resolveDiscordUser` は「知らない」を `nullopt`、「答えられない」を `CernereError` で返す。
-- 早い時期に移した経路 (`cpp/src/http/concordia_routes.cpp` の 59 経路) と WebSocket のグループ予定の 4 コマンドは、持ち主だけを通す。トークンの利用者を通すのは切り替えのあと (N2)。
+- 早い時期に移した経路 (`cpp/src/http/*_routes.cpp`) も `Area` に載せ、決まった利用者として動く (N2)。DB の関数には、だれの代わりに動くかを `actio/caller.hpp` の `Caller` か利用者 ID で渡す。
 
 ### 4.2 エラー応答 (全体の既定は platform、経路ごとは各 area)
 
@@ -459,7 +458,7 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 
 | 担当 | 中身 | PR | 状態 |
 |---|---|---|---|
-| 01 access | 認証の入口 (`Identity`)、ローカルモードの境界、guards、`/api/auth/*`、`/api/profile/*`、Cernere のクライアント、WebSocket のトークン接続とコマンドの並行、定期処理 `paseto-key` | #152 #163 #166 #170 #173 | 済み。トークンの利用者を早い時期の経路に通すのは切り替えのあと (N2) |
+| 01 access | 認証の入口 (`Identity`)、ローカルモードの境界、guards、`/api/auth/*`、`/api/profile/*`、Cernere のクライアント、WebSocket のトークン接続とコマンドの並行、定期処理 `paseto-key` | #152 #163 #166 #170 #173 | 済み |
 | 02 platform | request id、access log、CORS、セキュリティヘッダー、500・404・413、rate limit、`acting-for`、設定と secret、`/`・ready・health・corpus、setup、settings、secrets、user-prefs、DB 閲覧、モジュール管理、example、活動ログの一覧 | #153 #160 | 済み |
 | 03 collab | グループ、通知管理 (`/api/m5`・`/api/webhooks`)、テンプレート、外部 API のクライアント管理・リマインダー・タスク、`group.*` のコマンド | #156 #159 #167 #169 | 済み |
 | 04 pm | PM のタスク更新、関連コミット・テスト照会、LLM マージ、分析、GitHub・Notion の同期、`pm.*` のコマンド、定期処理 `pm` | #161 #172 | 済み。同期は `ACTIO_PM_NODE_PORT` があるあいだ Node に任せる (N7) |
@@ -484,7 +483,7 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 | 担当 | 範囲 | 使用中 |
 |---|---|---|
 | まとめ役・土台 | C-88〜C-99 | C-88 (2 回あった C-55 の片方を付け直した) |
-| 01 access | C-100〜C-119 | C-100〜C-104 |
+| 01 access | C-100〜C-119 | C-100〜C-103 (C-104 は使わなくなった) |
 | 02 platform | C-120〜C-139 | C-120〜C-124 |
 | 03 collab | C-140〜C-169 | C-140〜C-146 |
 | 04 pm | C-170〜C-189 | C-170〜C-177 |
@@ -502,7 +501,7 @@ node --experimental-strip-types scripts/inject-logs.ts check --strict --project 
 ```
 
 - 記録するのは契約の番号・場所・結果だけで、引数と戻り値は記録しない。書き先は `VESTIGIUM_LOGS_DIR` (未設定なら `logs/`) の `contracts.jsonl`。
-- 要求ごと・行ごとに呼ばれる関数は、正常の記録を 100 回に 1 回にする (`sample: 0.01`。C-30・C-31・C-78・C-102・C-103・C-104・C-122)。違反は毎回記録する。
+- 要求ごと・行ごとに呼ばれる関数は、正常の記録を 100 回に 1 回にする (`sample: 0.01`。C-30・C-31・C-78・C-102・C-103・C-122)。違反は毎回記録する。
 - 述語は本体のあとに引数を読む。本体の中で引数を書き換えたり `std::move` したりしない。
 - 照合の道具は、C++ 版が違反を 1 件でも記録すると失敗する (7.2)。単体テストは決め打ちの行を返す偽の DB を使うので、テストの記録には違反が残る。
 
@@ -537,7 +536,6 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 | area | Node との違い |
 |---|---|
 | 05、03 | 期限の `Dec 31, 2026` のような書き方は 400 `Invalid deadline`。数字で書く形だけを読む。読める形は Node と同じ時刻 |
-| 05 | `PUT /api/tasks/:id` は持ち主だけ。トークンの利用者は 401 (N2 まで) |
 | 05 | Cc・Memoria への送信は、3xx を「届かない」として扱う |
 | 05 | Cc の変更列への送信は 1 本のスレッドで順に送る。待ちが 256 件に達すると、警告を残して捨てる |
 | 08 | チャットの受付で、元の投稿を読む途中に停止すると、Node は断りの返信を積む。C++ は積まずに、次の起動で読み直す |
@@ -567,12 +565,11 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 
 ### 8.1 PR
 
-- area の PR は `feat/cpp-backend` に向ける。この移行は、K.M. の 12/22 の指示で GitHub の PR を使う (CLAUDE.md の Revisor の local PR の例外)。
+- PR は `main` に向ける。この移行は、K.M. の 12/22 の指示で GitHub の PR を使う (CLAUDE.md の Revisor の local PR の例外)。
 - PR に書くこと: 扱った経路、CTest の結果、照合の結果 (差の数と決めた違いの数)、`routes.mjs --missing` で消えた行、`NOTES.md` の未決事項。
-- 確認の通った PR は、まとめ役 (Claude) が `feat/cpp-backend` に入れる。
-- `main` へのマージ (PR #151) は K.M.。
+- 確認の通った PR は、まとめ役 (Claude) が `main` に入れる。
 - GitHub の CI は、Terpsichore を抜いた Windows のビルドとテストだけを行う (`.github/workflows/cpp.yml`)。Terpsichore を入れたビルドと Node 版との照合は `scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` で行い、結果を PR に書く。
-- PR #151 の CI は落ちる。Actions が非公開の submodule を取得できないためで、`main` も同じ。
+- GitHub の CI Check は落ちる。Actions が非公開の submodule を取得できないためで、`main` も同じ。
 
 ### 8.2 切り替え前の条件
 
@@ -613,10 +610,6 @@ DB。
 
 - 初回設定画面 (N5)、Cernere へのスキーマ同期と peer adapter (N6)。要るかどうかを決める。
 
-切り替えのあと。
-
-- トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。`ACTIO_TUNNEL_AUTH=cernere` や公開モードで人に使わせる前に要る。
-
 ## 9. 土台の状態
 
 起動 (`cpp/src/main.cpp`)。
@@ -646,7 +639,7 @@ middleware の order (小さいほど外側)。Node の `src/app.ts` の順。
 | 500 | スクラムマスターの境界 | sprint |
 | 600 | `acting-for` の記録 | platform |
 
-middleware は一致した経路にだけ掛かる。境界は、Access の証明を確かめた要求に印を付け、`Services` を知らない経路 (`concordia_routes.cpp`) は `isLocalOwnerRequest` でその印を見る。公開モード (`ACTIO_LOCAL_MODE=0`) では `allowed_hosts` を空にし、Node と同じくどの Host も受ける。
+middleware は一致した経路にだけ掛かる。公開モード (`ACTIO_LOCAL_MODE=0`) では `allowed_hosts` を空にし、Node と同じくどの Host も受ける。
 
 土台に残っていること。
 
@@ -658,8 +651,8 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 ### 決まったこと
 
 - **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。
-- **トークンの利用者 (N2)。** 本番に Cernere でログインする利用者はいない。早い時期に移した経路をトークンの利用者に開くのは、切り替えのあとに回す。Cloudflare Access の持ち主は全経路を使える (#173)。
-- **PR とマージ。** GitHub の PR を使う。確認の通った PR はまとめ役が `feat/cpp-backend` に入れる。`main` へのマージは K.M.。
+- **トークンの利用者 (N2)。** 早い時期に移した経路も、トークンの利用者に Node と同じ範囲で開いた。本番に Cernere でログインする利用者はいないので、切り替えの条件ではない。
+- **PR とマージ。** GitHub の PR を使う。移植の PR は、中身の確認と Windows の検査が通ったら、まとめ役が `main` に入れる (12/24)。Node 版を消す PR は、切り替えのあとに K.M. が決める。
 - **Augur の契約の注入 (N8)。** クラウドで行った。使う npm のパッケージは `web-tree-sitter` と `tree-sitter-wasms` (7.1)。
 - **Portus と Terpsichore の変更。** K.M. の 12/23 の返事で、どちらも `main` に入れた (Portus #9、Terpsichore #1)。
 - **切り替え。** 本番の切り替えは K.M. が声をかけるまでしない。

@@ -4,7 +4,7 @@
 
 namespace actio::contracts {
 inline const auto issue_comments = augur::post_only(
-    [](const portus::Json& result, const portus::DbConnection&, portus::DbDeadline, const IssueTarget& target) {
+    [](const portus::Json& result, const portus::DbConnection&, portus::DbDeadline, const access::TaskViewer&, const IssueTarget& target) {
         return issueRowsMatchTarget(result.at("comments"), target);
     });
 }

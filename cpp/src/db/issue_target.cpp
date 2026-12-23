@@ -8,13 +8,13 @@ IssueTarget parseIssueTarget(std::string_view type, std::string_view id) {
     return {type, id};
 }
 
-bool issueTargetExists(portus::DbConnection& connection, portus::DbDeadline deadline, const IssueTarget& target) {
-    // Node treats event references as opaque and the local owner can view every existing task.
-    return target.type != "task"
-        || !connection.query({"SELECT 1 FROM tasks WHERE id = $1", {target.id}, 1}, deadline).empty();
-}
-
-void requireIssueTarget(portus::DbConnection& connection, portus::DbDeadline deadline, const IssueTarget& target) {
-    if (!issueTargetExists(connection, deadline, target)) throw WriteError("target not found", 404);
+void requireIssueTarget(portus::DbConnection& connection, portus::DbDeadline deadline, const access::TaskViewer& viewer,
+                        const IssueTarget& target) {
+    // Node treats event references as opaque.
+    if (target.type != "task") return;
+    const auto rows = connection.query({"SELECT owner_id, assignee_id, team_id FROM tasks WHERE id = $1", {target.id}, 1}, deadline);
+    if (rows.empty()) throw WriteError("target not found", 404);
+    const auto& task = rows.front();
+    if (!access::canViewTask(viewer, task.at(0).value(), task.at(1), task.at(2))) throw WriteError("Forbidden", 403);
 }
 }

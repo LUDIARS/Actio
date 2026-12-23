@@ -284,9 +284,9 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         Json response;
         try {
             auto connection = pool->acquire(deadline);
-            result = runLocalGroupCommand(*connection, deadline, action, payload);
-            // The name the pushed notification carries as well.
-            if (services) access::logGroupEntry(*services->activity, localOwnerProfile().at("name").as_string(), result.response);
+            const auto name = localOwnerProfile().at("name").as_string();
+            result = runGroupCommand(*connection, deadline, local_owner_id, name, action, payload);
+            if (services) access::logGroupEntry(*services->activity, local_owner_id, name, result.response);
             response = wsResponse("group", action, std::move(result.response));
         } catch (const WriteError& error) {
             response = wsError("command_error", error.what());

@@ -9,6 +9,6 @@ portus::Json readTaskDetail(portus::DbConnection& connection, portus::DbDeadline
 // Read the active sprint and unassigned backlog for the checked team.
 portus::Json readCurrentSprintTasks(portus::DbConnection& connection, portus::DbDeadline deadline,
                                    const TaskListQuery& input);
-// The loopback owner can act as a member only for a registered team.
+// The local owner acts only in registered teams.
 bool taskTeamExists(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view team);
 }

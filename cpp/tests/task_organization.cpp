@@ -2,7 +2,7 @@
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include "portus/util.hpp"
 
 namespace {
@@ -173,7 +173,7 @@ void checkLane(const portus::Router& router, const FixturePool& pool) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(request(router, "GET", "/api/tasks/categories", "", true).status == 403
         && request(router, "PATCH", "/api/tasks/backlog/lane", "{}", true).status == 403

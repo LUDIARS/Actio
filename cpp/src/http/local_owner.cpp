@@ -10,12 +10,16 @@ portus::Json localOwnerProfile() { return ::augur::invoke_observed(::augur::Cont
     });
 }); /* augur-inject:contract-end:d65cbc6c */ }
 
-void provisionLocalOwner(portus::DbConnection& connection, portus::DbDeadline deadline) {
+void provisionUser(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {
     connection.query({
         "INSERT INTO users (id, created_at, updated_at) "
         "VALUES ($1, statement_timestamp() AT TIME ZONE 'UTC', statement_timestamp() AT TIME ZONE 'UTC') "
         "ON CONFLICT (id) DO NOTHING",
-        {local_owner_id}, 1
+        {id}, 1
     }, deadline);
+}
+
+void provisionLocalOwner(portus::DbConnection& connection, portus::DbDeadline deadline) {
+    provisionUser(connection, deadline, local_owner_id);
 }
 }
