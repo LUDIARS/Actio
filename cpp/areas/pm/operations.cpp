@@ -1,5 +1,5 @@
 #include "operations.hpp"
-#include <cstdio>
+#include "actio/log.hpp"
 #include "actio/pm_operations.hpp"
 #include "evidence.hpp"
 #include "merge.hpp"
@@ -16,7 +16,7 @@ namespace actio::pm {
 namespace {
 using portus::Json;
 
-void warn(const std::string& message, const char* reason) { std::fprintf(stderr, "[pm] %s: %s\n", message.c_str(), reason); }
+void warn(const std::string& message, const char* reason) { logWarn("[pm] " + message + ": " + reason); }
 
 // Read again under the lock: the project may have been deleted since the caller found it.
 Project lockedProject(Database& database, const std::string& id) {

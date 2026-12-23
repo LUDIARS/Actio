@@ -1,8 +1,8 @@
 #include "actio/access/identity.hpp"
-#include <cstdio>
 #include <stdexcept>
 #include "actio/local_access.hpp"
 #include "actio/local_owner.hpp"
+#include "actio/log.hpp"
 #include "portus/http_cookie.hpp"
 #include "portus/util.hpp"
 #include "state.hpp"
@@ -112,7 +112,7 @@ std::shared_ptr<Services> AccessState::requireServices() const {
 void AccessState::auditTunnel(const char* label, const std::string& email) {
     const std::lock_guard lock(auditMutex_);
     const auto& name = email.empty() ? std::string("(no email: service token)") : email;
-    if (audited_.insert(name).second) std::printf("[%s] via=cf-access email=%s\n", label, name.c_str());
+    if (audited_.insert(name).second) logInfo(std::string("[") + label + "] via=cf-access email=" + name);
 }
 
 bool AccessState::firstSight(const std::string& assertion) {

@@ -1,11 +1,11 @@
 #include "cycle.hpp"
-#include <cstdio>
 #include <set>
 #include <stdexcept>
 #include "../store/persist.hpp"
 #include "../store/phases.hpp"
 #include "../../dialogue/admins.hpp"
 #include "../../dialogue/client.hpp"
+#include "actio/log.hpp"
 
 namespace actio::sprint {
 using portus::Json;
@@ -57,7 +57,7 @@ void observeSprints(Call& call, const std::set<std::string>& excluded) {
             auto step = jobStep(call.services);
             viewPhase(step, team, sprint);
         } catch (const std::exception& error) {
-            std::fprintf(stderr, "[sprint-gates] スプリント状態を更新できません: %s\n", error.what());
+            logWarn(std::string("[sprint-gates] スプリント状態を更新できません: ") + error.what());
         }
     }
 }

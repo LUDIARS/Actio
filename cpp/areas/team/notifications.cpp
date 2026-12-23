@@ -1,5 +1,5 @@
 #include "actio/team/notifications.hpp"
-#include <cstdio>
+#include "actio/log.hpp"
 #include "actio/team/ai_member.hpp"
 #include "portus/id.hpp"
 #include "task_notifications.hpp"
@@ -72,7 +72,7 @@ void enqueueNotificationsSafely(portus::DbConnection& connection, portus::DbDead
     try {
         enqueueNotifications(connection, deadline, notifications);
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "[task-notify] 通知を送信箱に積めませんでした: %s\n", error.what());
+        logWarn(std::string("[task-notify] 通知を送信箱に積めませんでした: ") + error.what());
     }
 }
 }

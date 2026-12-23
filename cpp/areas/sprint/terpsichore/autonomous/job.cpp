@@ -1,5 +1,5 @@
 #include "job.hpp"
-#include <cstdio>
+#include "actio/log.hpp"
 #include "control.hpp"
 
 namespace actio::sprint {
@@ -14,7 +14,7 @@ void runAutonomousSprints(Call& call) {
         } catch (const std::exception&) {
             if (call.services.stopping()) return;
             // As in Node, the reason stays out of the log: it can quote task text.
-            std::fputs("[autonomous-sprint] 自律スプリントの進行処理に失敗しました\n", stderr);
+            logWarn("[autonomous-sprint] 自律スプリントの進行処理に失敗しました");
         }
     }
 }

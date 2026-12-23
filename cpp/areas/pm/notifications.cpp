@@ -1,6 +1,6 @@
 #include "notifications.hpp"
 #include <algorithm>
-#include <cstdio>
+#include "actio/log.hpp"
 #include "portus/util.hpp"
 
 namespace actio::pm {
@@ -83,7 +83,7 @@ void enqueue(Database& database, std::span<const Notification> notifications) {
         for (const auto& notification : notifications)
             team::enqueueNotifications(database.connection(), Database::deadline(), {notification});
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "[task-notify] 通知を送信箱に積めませんでした: %s\n", error.what());
+        logWarn(std::string("[task-notify] 通知を送信箱に積めませんでした: ") + error.what());
     }
 }
 }

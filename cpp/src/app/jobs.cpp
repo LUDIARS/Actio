@@ -1,8 +1,8 @@
 #include "actio/app.hpp"
 #include <atomic>
-#include <cstdio>
 #include <stdexcept>
 #include "actio/local_owner.hpp"
+#include "actio/log.hpp"
 #include "portus/util.hpp"
 
 namespace actio {
@@ -44,7 +44,7 @@ void JobRunner::submit(const std::shared_ptr<Entry>& entry) {
             Call call(*services, Principal{}, std::chrono::steady_clock::now() + entry->job.timeout);
             entry->job.run(call);
         } catch (const std::exception& error) {
-            std::fprintf(stderr, "[job] %s failed: %s\n", entry->job.name.c_str(), error.what());
+            logWarn("[job] " + entry->job.name + " failed: " + error.what());
         }
         entry->busy = false;
     });

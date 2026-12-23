@@ -1,7 +1,7 @@
 // Application settings kept in app_settings: /api/settings, the export, and the admin WebSocket commands.
 #include <algorithm>
-#include <cstdio>
 #include <stdexcept>
+#include "actio/log.hpp"
 #include "input.hpp"
 #include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -58,7 +58,7 @@ portus::Reply orFailure(const char* message, Work&& work) {
     } catch (const HttpReject&) {
         throw;
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "[settings] %s: %s\n", message, error.what());
+        logError(std::string("[settings] ") + message + ": " + error.what());
         return privateJson(Json::object({{"error", message}}), 500);
     }
 }

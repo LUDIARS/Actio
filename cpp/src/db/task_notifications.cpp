@@ -1,7 +1,7 @@
 #include "task_notifications.hpp"
-#include <cstdio>
 #include <memory>
 #include <mutex>
+#include "actio/log.hpp"
 #include "actio/team/notifications.hpp"
 
 namespace actio {
@@ -93,7 +93,7 @@ void observeTaskUpdate(const Json& before, const Json& after) noexcept {
         const auto hooks = currentHooks();
         if (hooks && hooks->updated) hooks->updated(before, after);
     } catch (const std::exception&) {
-        std::fputs("Actio could not record a task update\n", stderr);
+        logWarn("[task-notify] could not record a task update");
     }
 }
 

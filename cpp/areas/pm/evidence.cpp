@@ -1,8 +1,8 @@
 #include "evidence.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <map>
 #include <set>
+#include "actio/log.hpp"
 #include "pm_resource_read.hpp"
 #include "pm_task_validation_write.hpp"
 #include "portus/id.hpp"
@@ -109,9 +109,9 @@ void reviewLater(Services& services, Project project, std::vector<std::string> t
                 Database database(call.services);
                 for (const auto& task : tasks) recordReview(database, project, task);
             } catch (const std::exception& error) {
-                std::fprintf(stderr, "[pm] ステータス変更時検証に失敗しました: %s\n", error.what());
+                logWarn(std::string("[pm] ステータス変更時検証に失敗しました: ") + error.what());
             }
         });
-    if (!queued) std::fputs("[pm] ステータス変更時検証を受け付けられませんでした\n", stderr);
+    if (!queued) logWarn("[pm] ステータス変更時検証を受け付けられませんでした");
 }
 }

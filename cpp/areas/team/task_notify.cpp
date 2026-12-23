@@ -1,7 +1,7 @@
 #include "task_notify.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <map>
+#include "actio/log.hpp"
 #include "actio/team/notifications.hpp"
 #include "portus/util.hpp"
 #include "rows.hpp"
@@ -133,6 +133,6 @@ DeliveryResult deliverPending(Call& call) {
 void runTaskNotify(Call& call) {
     scanDeadlines(call, portus::now_ms());
     if (const auto result = deliverPending(call); result.failed > 0)
-        std::fprintf(stderr, "[task-notify] %zu 件の通知が failed になりました (GET /api/tasks/notifications?status=failed)\n", result.failed);
+        logWarn("[task-notify] " + std::to_string(result.failed) + " 件の通知が failed になりました (GET /api/tasks/notifications?status=failed)");
 }
 }
