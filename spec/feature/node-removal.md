@@ -187,7 +187,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 Node 版と C++ 版に同じ要求を送る照合 (43 組 1,493 要求) は、Node 版を消すと動かせない。消す前に、Node 版の応答を固定の期待値として記録する。
 
 - Node 版があったときの照合の道具が、組ごとに、初期データ、要求、Node 版の応答、書いた行、外部への要求と代役の応答、WebSocket の通知を `cpp/golden/<組>.json` に書く。
-- C++ の道具 `actio_golden` (`cpp/replay`) が、代役を立て、同じ要求を C++ 版に送って記録と比べる。UUID と実行中の時刻の扱い、決めた違いの扱いは、いまの照合と同じ。CTest からは `ACTIO_GOLDEN_DATABASE_URL` に使い捨ての PostgreSQL を渡したときに動く。`scripts/cpp-cloud.sh golden` は PostgreSQL も立てる。
+- C++ の道具 `actio_golden` (`cpp/replay`) が、代役を立て、同じ要求を C++ 版に送って記録と比べる。UUID と実行中の時刻の扱い、決めた違いの扱いは、いまの照合と同じ。流すのは `scripts/cpp-cloud.sh golden` (Linux)。使い捨ての PostgreSQL を立て、使うプログラム全部の時計を記録した日に合わせる。応答には、期限切れや日ごとの要約のように、日が変わると変わるものがあるため。CTest の中では skip になる。
 - 以後、応答をわざと変えたときは `actio_golden --update` で記録を直し、差分を PR で見る。
 - Discord の署名は送った時刻から 5 分しか通らないので、流すときに作り直す。
 - 途中で版を入れ替える照合 (`--handover`) は記録しない。切り替えと切り戻しのためのもので、Node 版を消したあとは要らない。

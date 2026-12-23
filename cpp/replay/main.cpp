@@ -1,6 +1,8 @@
 // actio_golden [--update] <backend> <sql folder> <records folder>... [-- suite...]
 // Replays what the Node version answered (cpp/golden) against the C++ backend. ACTIO_GOLDEN_DATABASE_URL names a
-// throwaway PostgreSQL on this computer; every record gets a database of its own there, which is dropped again. Without the variable nothing is checked and the exit code is 77.
+// throwaway PostgreSQL on this computer; every record gets a database of its own there, which is dropped again. Without
+// the variable nothing is checked and the exit code is 77. scripts/cpp-cloud.sh golden starts that PostgreSQL and sets
+// the clocks (clock.cpp).
 // --update writes what came instead into the records. Read the difference before committing it.
 #include <algorithm>
 #include <atomic>
@@ -22,6 +24,8 @@ namespace {
 using namespace std::chrono_literals;
 namespace fs = std::filesystem;
 constexpr int skipped = 77;
+// The records are true on their day only. scripts/cpp-cloud.sh golden sets every clock to the start of these hours.
+constexpr std::int64_t recordedFrom = 1'798'030'800'000, recordedUntil = recordedFrom + 60 * 60 * 1000;  // 2026-12-23T13:00Z
 
 std::string read(const fs::path& path) {
     std::ifstream file(path, std::ios::binary);
@@ -105,6 +109,13 @@ int main(int count, char** arguments) try {
         return skipped;
     }
     const auto server = readServer(address);
+    {
+        portus::PostgresPool main(server.url, policy());
+        const auto there = std::stoll(main.acquire(soon())->query({"SELECT (extract(epoch FROM now()) * 1000)::bigint::text", {}, 1}, soon()).at(0).at(0).value());
+        for (const std::int64_t now : {portus::now_ms(), std::int64_t{there}})
+            if (now < recordedFrom || now >= recordedUntil)
+                throw std::runtime_error("the clocks are not at the day of the records; run scripts/cpp-cloud.sh golden");
+    }
     const std::vector<std::string> wanted(split == given.end() ? split : split + 1, given.end());
     std::vector<fs::path> files;
     for (auto folder = given.begin() + 2; folder != split; ++folder)

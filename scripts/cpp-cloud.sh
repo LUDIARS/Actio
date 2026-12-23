@@ -65,7 +65,7 @@ run_tests() {
     ctest --test-dir "$build" --no-tests=error --output-on-failure ${1:+-R "$1"}
 }
 
-# 使い捨ての PostgreSQL を 127.0.0.1 に立て、終わったら消す。
+# 使い捨ての PostgreSQL を 127.0.0.1 に立て、終わったら消す。記録は記録した日の答えなので、使うプログラム全部の時計をその日に合わせる。
 golden() {
     local options=() folders=("$root/cpp/golden") data bin status=0
     [ "${1:-}" = --update ] && { options+=(--update); shift; }
@@ -74,13 +74,17 @@ golden() {
     data=$(mktemp -d)
     local as=()
     if [ "$(id -u)" = 0 ]; then chown postgres "$data"; as=(setpriv --reuid=postgres --regid=postgres --clear-groups); fi
+    # postgres の利用者は、ビルドの場所を読めないことがある。
+    local clock; clock=$(mktemp --suffix=.so)
+    install -m 644 "$build/libactio_clock.so" "$clock"
+    local clocked=(env "LD_PRELOAD=$clock" "ACTIO_CLOCK_SHIFT=$(( $(date -d 2026-12-23T13:00:00Z +%s) - $(date +%s) ))")
     local port=$((40000 + $$ % 20000))
     (cd / && "${as[@]}" "$bin/initdb" -D "$data" -U postgres -A trust -E UTF8 --locale=C.UTF-8 --no-sync >/dev/null
-     "${as[@]}" "$bin/pg_ctl" -D "$data" -w -l "$data/log" -o "-p $port -k $data -c listen_addresses=127.0.0.1 -c fsync=off" start >/dev/null)
-    ACTIO_GOLDEN_DATABASE_URL="postgres://postgres@127.0.0.1:$port/postgres" "$build/actio_golden" "${options[@]}" \
+     "${as[@]}" "${clocked[@]}" "$bin/pg_ctl" -D "$data" -w -l "$data/log" -o "-p $port -k $data -c listen_addresses=127.0.0.1 -c fsync=off" start >/dev/null)
+    "${clocked[@]}" ACTIO_GOLDEN_DATABASE_URL="postgres://postgres@127.0.0.1:$port/postgres" "$build/actio_golden" "${options[@]}" \
         "$build/actio_backend" "$root/cpp/sql" "${folders[@]}" ${1:+-- "$@"} || status=$?
     (cd / && "${as[@]}" "$bin/pg_ctl" -D "$data" -m immediate stop >/dev/null)
-    rm -rf "${data:?}"
+    rm -rf "${data:?}" "${clock:?}"
     return $status
 }
 
