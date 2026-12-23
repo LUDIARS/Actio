@@ -14,8 +14,10 @@ namespace actio::platform {
 bool isLocalSetting(std::string_view key);
 // The keys named by ACTIO_SECRET_KEYS. Throws std::invalid_argument naming the problem, never a value.
 std::vector<std::string> parseSecretKeys(std::string_view list);
-// Decrypts the document `npm run config:seal` writes. Any damage is one std::runtime_error without detail.
+// Decrypts the document `actio_admin seal` (and Node's `npm run config:seal`) writes. Any damage is one std::runtime_error without detail.
 std::map<std::string, std::string> openLocalConfig(std::string_view document, std::string_view key);
+// The reverse: a JSON object of allowed settings becomes that document. Throws when a name, a value or the key is refused.
+std::string sealLocalConfig(std::string_view settings, std::string_view key);
 // First four UTF-16 units and "****", or only "****" for a value that short.
 std::string maskSecret(std::string_view value);
 

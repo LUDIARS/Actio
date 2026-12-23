@@ -18,7 +18,7 @@ const T = key("scl_tasks");
 export default {
   // 外部クライアントによる状態の変化は Cc の変更列に残る。ほかの定期処理が Cc へ送る分は比べない。
   mocks: { CONCORDIA_URL: () => ({ status: 200, json: {} }) },
-  calls: call => call.path === "/v1/management/events" ? { ...call, body: { ...call.body, event_key: call.body.event_key.replace(/\d+$/, "<時刻>") } } : null,
+  calls: call => call.path === "/v1/management/events" ? call : null,
   settleMs: 500,
   seed: `
     INSERT INTO users(id, created_at, updated_at) VALUES ('actio-local', '${at}', '${at}'), ('other', '${at}', '${at}') ON CONFLICT DO NOTHING;

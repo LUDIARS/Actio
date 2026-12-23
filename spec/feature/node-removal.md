@@ -132,7 +132,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 
 #### 3.4.3 残る JavaScript
 
-`cpp/web/public/ui.js` の 1 ファイル、126 行、7 KB。ビルドしない。いまの画面の JavaScript は 560 KB。
+`cpp/web/public/ui.js` の 1 ファイル、約 190 行、11 KB。ビルドしない。いまの画面の JavaScript は 560 KB。
 
 中身は、部分の差し替え、削除の確認、選んだら送る、日付の入力補助、詳細を開いたときの読み込み、配色とメニューの記憶、WebSocket の通知、長く離れたあとの読み直しと書きかけの保護。画面ごとの JavaScript は作らない。足りない動きは、`data-` の印を 1 つ足して `ui.js` に入れる。ログインの別窓を残す場合だけ、約 50 行を足す見込み。
 
@@ -187,8 +187,10 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 Node 版と C++ 版に同じ要求を送る照合 (43 組 1,493 要求) は、Node 版を消すと動かせない。消す前に、Node 版の応答を固定の期待値として記録する。
 
 - `node scripts/cpp-parity/run.mjs --record` が、組ごとに、初期データ、要求、Node 版の応答、書いた行、外部への要求と代役の応答、WebSocket の通知を `cpp/golden/<組>.json` に書く。
-- C++ の道具 `actio_golden` が、使い捨ての PostgreSQL と代役を立て、同じ要求を C++ 版に送って記録と比べる。UUID と実行中の時刻の扱い、決めた違いの扱いは、いまの照合と同じ。CTest からも呼べる。
+- C++ の道具 `actio_golden` (`cpp/replay`) が、代役を立て、同じ要求を C++ 版に送って記録と比べる。UUID と実行中の時刻の扱い、決めた違いの扱いは、いまの照合と同じ。CTest からは `ACTIO_GOLDEN_DATABASE_URL` に使い捨ての PostgreSQL を渡したときに動く。`scripts/cpp-cloud.sh golden` は PostgreSQL も立てる。
 - 以後、応答をわざと変えたときは `actio_golden --update` で記録を直し、差分を PR で見る。
+- Discord の署名は送った時刻から 5 分しか通らないので、流すときに作り直す。
+- 途中で版を入れ替える照合 (`--handover`) は記録しない。切り替えと切り戻しのためのもので、Node 版を消したあとは要らない。
 - 判定の部品を使う組は中身が読み取れるので、記録も非公開の `lib/terpsichore` の側に置く。
 
 ### 3.6 確認の手順
@@ -244,7 +246,7 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 | `tests/auth`、ローカルモード、Cloudflare Access | `cpp/areas/access/tests` と照合の `access*` |
 | 設定・secret・暗号化 config | `cpp/areas/platform/tests` と、`actio_admin` のテスト |
 | `web-server.test.ts` | `actio_web` のテスト |
-| `frontend/src/**/*.test.ts`、`browser-resume` | 画面ごとの C++ のテストと、画面を移すときの見比べ。`ui.js` だけのテストは無い (6 章の 5 で、ブラウザで動かすテストを足す) |
+| `frontend/src/**/*.test.ts`、`browser-resume` | 画面ごとの C++ のテストと、画面を移すときの見比べ。`ui.js` は `actio_ui` (CTest) が Chromium、Chrome、Edge のどれかで動かして確かめる。`ACTIO_BROWSER` でブラウザを選べる。無ければ skip になる |
 | `*-lock-resolution`、`vitest-config`、`dialect-schema-parity`、`redis-policy`、`initial-setup`、SDK・プラグインの読み込み | なし。対象そのものが消える |
 
 ## 5. K.M. が決めること

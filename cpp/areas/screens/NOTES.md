@@ -11,6 +11,8 @@
 - `dashboard`: `/`。`Accept` に `text/html` があるか、`ui.js` が部分を読むときだけ画面を返す。それ以外は platform の経路が今までの JSON を返す。
 - `api_keys`: 新しいシークレットは、発行のフォームの応答にだけ出す。303 で移すと、どこかに置くことになるため移さない。
 - CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。
+
+- CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。`ui.js` に動きを足したら、`cpp/web/tests/ui_test.js` にも 1 つ足す。
 - `planning`: `/tasks/planning`。1 つの画面を、id を持つ部分に分けてある。共有するものは `planning.hpp`、部分の順番は `planning.cpp`、部分ごとの中身は `planning_*.cpp`。`planning_guidance.cpp` は「計画の編集」が入る場所。
 
 画面を足すとき:

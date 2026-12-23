@@ -5,8 +5,9 @@ import { github, notion, pmEnv, project, tables, users } from "../areas/pm/parit
 
 const secret = "parity-fixture-only";
 const part = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+// 記録 (cpp/golden) をあとの日に流しても使えるように、期限を遠くに置く。
 const jwt = claims => {
-  const data = `${part({ alg: "HS256", typ: "JWT" })}.${part({ exp: Math.floor(Date.now() / 1000) + 900, role: "general", ...claims })}`;
+  const data = `${part({ alg: "HS256", typ: "JWT" })}.${part({ exp: 4_000_000_000, role: "general", ...claims })}`;
   return `${data}.${createHmac("sha256", secret).update(data).digest("base64url")}`;
 };
 const token = jwt({ sub: "other" });

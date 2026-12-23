@@ -19,8 +19,7 @@ export default {
     { name: "長い題", method: "PATCH", path: "/api/tasks/t3", body: { status: "blocked" } },
     { name: "失敗", method: "PATCH", path: "/api/tasks/t1", body: { status: "nope" } },
   ],
-  // Node 版は同期とほかの担当の定期処理も同じ宛先へ送る。ここでは変更列だけを比べ、記録の鍵にある時刻は伏せる。
-  calls: call => call.path === "/v1/management/events"
-    ? { ...call, body: { ...call.body, event_key: call.body.event_key.replace(/:\d{13}$/, ":<now>") } } : null,
+  // Node 版は同期とほかの担当の定期処理も同じ宛先へ送る。ここでは変更列だけを比べる。
+  calls: call => call.path === "/v1/management/events" ? call : null,
   settleMs: 500,
 };
