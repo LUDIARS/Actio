@@ -1,32 +1,8 @@
 #include "routes.hpp"
-#include "task_read.hpp"
-#include "task_write.hpp"
 
 namespace actio::team {
 namespace {
 using portus::Json;
-
-// Node answers 404 and 403 before it reads the body.
-void requireEditableTask(HttpCall& call, const std::string& id) {
-    const auto task = id.empty() ? Json() : readTaskDetail(call.db(), call.deadline, id);
-    if (task.is_null()) throw HttpReject(404, "Task not found");
-    if (task.at("ownerId") != Json(call.principal.id) && task.at("assigneeId") != Json(call.principal.id))
-        throw HttpReject(403, "Forbidden");
-}
-
-// Node serves PUT and PATCH with one handler. Like the migrated PATCH, this one still acts for the local owner only.
-portus::Reply putTask(HttpCall& call) {
-    if (!call.principal.localOwner()) throw HttpReject(401, "Authentication required");
-    const auto id = call.param("id");
-    try {
-        call.body();
-    } catch (const std::exception&) {
-        requireEditableTask(call, id);
-        throw;
-    }
-    if (id.empty()) throw HttpReject(404, "Task not found");
-    return privateJson(Json::object({{"task", patchTask(call.db(), call.deadline, id, call.body())}}));
-}
 
 portus::Reply listNotifications(HttpCall& call) {
     if (call.principal.anonymous()) throw HttpReject(401, "Authentication required");
@@ -48,7 +24,6 @@ portus::Reply listNotifications(HttpCall& call) {
 }
 
 void addTaskRoutes(Area& area) {
-    area.route("PUT", "/api/tasks/{id}", Guard::user(), putTask);
     area.route("GET", "/api/tasks/notifications", Guard::open(), listNotifications);
 }
 }

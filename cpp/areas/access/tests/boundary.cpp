@@ -3,7 +3,6 @@
 #include <functional>
 #include "access_team.hpp"
 #include "actio/local_access.hpp"
-#include "contracts/local_owner_request_contract.hpp"
 #include "vectors.hpp"
 
 namespace {
@@ -33,9 +32,7 @@ portus::Reply walk(const AppFixture& fixture, const portus::RouteDef& route, con
     const std::function<portus::Reply(std::size_t)> run = [&](std::size_t index) {
         return index == around.size() ? route.handler(request) : around[index](request, [&] { return run(index + 1); });
     };
-    auto reply = run(0);
-    require(actio::contracts::local_owner_request.post(actio::isLocalOwnerRequest(request), request), "isLocalOwnerRequest contract broken");
-    return reply;
+    return run(0);
 }
 
 const portus::RouteDef& row(const AppFixture& fixture, std::string_view method, std::string_view path) {
@@ -83,7 +80,7 @@ void checkOwner() {
     }
 }
 
-// With ACTIO_TUNNEL_AUTH=cernere nobody behind the tunnel is the owner, and the migrated routes know no login yet.
+// With ACTIO_TUNNEL_AUTH=cernere nobody behind the tunnel is the owner. A login passes the boundary as itself.
 void checkLogin() {
     const Team team;
     AppFixture fixture;
@@ -93,11 +90,16 @@ void checkLogin() {
     fixture.settings["JWT_SECRET"] = vectors::hmacKey();
     fixture.respond = [&](const std::string& url) { return team.answer(url); };
     fixture.start(true, std::make_shared<EmptyPool>());
-    auto headers = visitor(team.assertion());
-    headers.emplace_back("Authorization", "Bearer " + actio::access::signServiceToken(
-        Json::object({{"sub", "actio-local"}, {"role", "admin"}}), vectors::hmacKey()));
-    for (const char* path : {"/api/auth/me", "/api/tasks", "/api/teams"})
-        require(refused(walk(fixture, row(fixture, "GET", path), headers)), "a login became the owner");
+    const auto anonymous = visitor(team.assertion());
+    auto login = anonymous;
+    login.emplace_back("Authorization", "Bearer " + actio::access::signServiceToken(Json::object({{"sub", "user"}}), vectors::hmacKey()));
+    for (const char* path : {"/api/auth/me", "/api/tasks", "/api/teams"}) {
+        const auto& route = row(fixture, "GET", path);
+        require(walk(fixture, route, anonymous).status == 401, "a visitor without a login became the owner");
+        const auto reply = walk(fixture, route, login);
+        require(!refused(reply) && !Json::parse(reply.body).find("localMode"), "a login is refused or became the owner");
+    }
+    require(refused(walk(fixture, row(fixture, "GET", "/api/tasks"), login, "elsewhere.example.test")), "a login passed outside the tunnel");
 }
 }
 

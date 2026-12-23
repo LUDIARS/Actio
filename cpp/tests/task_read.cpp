@@ -1,4 +1,4 @@
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include <chrono>
 #include <cstdio>
 #include <optional>
@@ -154,7 +154,7 @@ void checkPages(const portus::Router& router, FixturePool& pool) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(get(router, "/api/tasks", false).status == 403 && pool->calls == 0, "remote task read touched DB");
     require(get(router, "/api/tasks?cursor=bad").status == 400 && pool->calls == 0, "invalid cursor touched DB");

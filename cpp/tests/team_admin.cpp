@@ -3,7 +3,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 
 namespace {
 using portus::Json;
@@ -193,14 +193,14 @@ void checkProjects(const portus::Router& router) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(request(router, "GET", "/api/teams/team/members", "", true).status == 403
         && request(router, "PUT", "/api/teams/team/members/x", R"({"role":"member"})", true).status == 403
         && pool->acquired == 0, "forwarded request reached the database");
 
     portus::HttpServerOptions disabledOptions;
-    actio::addConcordiaReadRoutes(disabledOptions, false, pool);
+    core_routes::add(disabledOptions, false, pool);
     const portus::Router disabled(std::move(disabledOptions.routes));
     require(request(disabled, "GET", "/api/teams/memberships/alice").status == 403 && pool->acquired == 0,
         "team administration without local mode reached the database");

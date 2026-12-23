@@ -1,4 +1,4 @@
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
@@ -33,7 +33,7 @@ struct FixturePool final : portus::DbPool {
                     && query.sql.contains("ON CONFLICT (id) DO NOTHING"), "invalid local owner insert");
                 ++pool_.anchors;
             } else if (query.sql.contains("FROM team_refs")) {
-                result.append({"team-1", "first", "First team"});
+                result.append({"team-1", "first", "First team", query.params.at(0)});
             } else if (query.sql.contains("FROM project_refs WHERE removed_at IS NULL")) {
                 result.append({"At", "Actio", "[\"team-1\"]", "2026-11-25T13:44:00.000Z"});
             } else {
@@ -87,7 +87,7 @@ void checkBoundary() {
 void checkRoutes() {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     auto proxy = localRequest();
     proxy.headers.add("X-Real-IP", "127.0.0.1");
@@ -115,7 +115,7 @@ void checkRoutes() {
         && project.at("syncedAt") == "2026-11-25T13:44:00.000Z", "wrong Cc project projection");
 
     portus::HttpServerOptions disabled;
-    actio::addConcordiaReadRoutes(disabled, false, pool);
+    core_routes::add(disabled, false, pool);
     const portus::Router disabledRouter(std::move(disabled.routes));
     require(get(disabledRouter, "/api/auth/me", localRequest()).status == 401 && pool->leases == 4,
         "disabled local mode granted owner access");

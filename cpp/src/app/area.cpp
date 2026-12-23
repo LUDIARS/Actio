@@ -54,7 +54,10 @@ portus::DbConnection& Call::db() {
         if (!services.pool) throw portus::DbDisconnected("database is not configured");
         connection_ = services.pool->acquire(deadline);
         // Idempotent; the anchor lets rows reference the owner. Personal data stays out of the table.
-        if (principal.localOwner()) provisionLocalOwner(*connection_, deadline);
+        if (principal.localOwner() && !services.ownerProvisioned.load()) {
+            provisionLocalOwner(*connection_, deadline);
+            services.ownerProvisioned.store(true);
+        }
     }
     return *connection_;
 }

@@ -3,7 +3,6 @@
 #include <functional>
 #include <regex>
 #include <set>
-#include "actio/local_owner.hpp"
 #include "actio/team/ai_member.hpp"
 #include "portus/util.hpp"
 #include "task_write_input.hpp"
@@ -82,7 +81,7 @@ bool isTeamMember(DbConnection& connection, DbDeadline deadline, std::string_vie
     }, deadline).empty();
 }
 
-void validateTeam(DbConnection& connection, DbDeadline deadline, const Json& changes,
+void validateTeam(DbConnection& connection, DbDeadline deadline, const Caller& caller, const Json& changes,
                   const Json& current, bool requireMembership = false) {
     const auto& team = next(changes, current, "teamId");
     if (team.is_null()) return;
@@ -92,15 +91,12 @@ void validateTeam(DbConnection& connection, DbDeadline deadline, const Json& cha
     const auto rows = connection.query({
         "SELECT settings->>'input_mode' FROM team_refs WHERE id = $1", {team.as_string()}, 1
     }, deadline);
-    const bool member = requireMembership
-        ? isTeamMember(connection, deadline, team.as_string(), assignee)
-        : validTaskAssignee(connection, deadline, team.as_string(), assignee);
-    if ((rows.empty() && assignee == local_owner_id) || !member)
+    const bool ownTask = caller.localOwner && !requireMembership && assignee == caller.userId;
+    if (ownTask ? rows.empty() : !isTeamMember(connection, deadline, team.as_string(), assignee))
         throw WriteError("assignee_id must be a team member");
-    if (rows.empty()) throw WriteError("Forbidden", 403);
     const auto& lane = next(changes, current, "lane");
     const auto& due = next(changes, current, "deadline");
-    if (lane == Json("backlog") && rows.front().at(0) == "full" && due.is_null())
+    if (lane == Json("backlog") && !rows.empty() && rows.front().at(0) == "full" && due.is_null())
         throw WriteError("deadline is required for full backlog input");
     if (lane == Json("daily") && !due.is_null()) throw WriteError("daily tasks cannot have a deadline");
     const auto& blocked = next(changes, current, "blockedBy");
@@ -116,6 +112,7 @@ void validateTeam(DbConnection& connection, DbDeadline deadline, const Json& cha
             )sql", {encoded, team.as_string()}, 1}, deadline).empty())
             throw WriteError("blocked_by tasks must belong to the same team");
     }
+    if (!actsInTeam(connection, deadline, caller, team.as_string())) throw WriteError("Forbidden", 403);
 }
 
 std::vector<std::string> commaLabels(std::string_view category) {
@@ -159,9 +156,9 @@ void applyProject(DbConnection& connection, DbDeadline deadline, Json& changes, 
 }
 }
 
-bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, std::string_view team,
+bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team,
                        std::string_view assignee) {
-    return assignee == local_owner_id || isTeamMember(connection, deadline, team, assignee);
+    return (caller.localOwner && assignee == caller.userId) || isTeamMember(connection, deadline, team, assignee);
 }
 
 void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-191", "bd52048a", "src/db/task_write_rules.cpp:165"}, actio::contracts::task_executor, [&]() -> void { /* augur-inject:contract-wrap:bd52048a */
@@ -190,7 +187,7 @@ void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { 
     }
 }, changes, current, input); /* augur-inject:contract-end:bd52048a */ }
 
-void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current,
+void validateTaskWrite(DbConnection& connection, DbDeadline deadline, const Caller& caller, Json& changes, const Json& current,
                        const Json& input) {
     validateSource(changes, current);
     if (changes.find("deadline") && current.at("creatorType") == Json("ai")
@@ -198,7 +195,7 @@ void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& chan
         changes.set("creatorType", "human");
     validateLane(changes, current);
     if (current.is_null()) applyProject(connection, deadline, changes, current);
-    validateTeam(connection, deadline, changes, current);
+    validateTeam(connection, deadline, caller, changes, current);
     alignTaskExecutor(changes, current, input);
     if (!current.is_null()) applyProject(connection, deadline, changes, current);
 }
@@ -206,6 +203,7 @@ void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& chan
 namespace {
 // Read only the lane endpoint's fields, accepting both duration spellings like Node.
 Json laneChanges(const Json& input) {
+    if (input.is_null()) throw WriteError("Invalid JSON body");
     const auto& lane = input.at("lane");
     if (lane != "daily" && lane != "backlog") throw WriteError("lane must be daily or backlog");
     auto changes = Json::object({{"lane", lane}});
@@ -221,10 +219,10 @@ Json laneChanges(const Json& input) {
 }
 }
 
-Json validateTaskLaneChange(DbConnection& connection, DbDeadline deadline, const Json& input,
+Json validateTaskLaneChange(DbConnection& connection, DbDeadline deadline, const Caller& caller, const Json& input,
                             const Json& current) {
     const auto& team = current.at("teamId").as_string();
-    if (!isTeamMember(connection, deadline, team, local_owner_id)) throw WriteError("Forbidden", 403);
+    if (!caller.admin && !isTeamMember(connection, deadline, team, caller.userId)) throw WriteError("Forbidden", 403);
     auto changes = laneChanges(input);
     const Json lane = changes.at("lane");
     if (current.at("lane") == "daily" && lane == "backlog"
@@ -235,7 +233,7 @@ Json validateTaskLaneChange(DbConnection& connection, DbDeadline deadline, const
             throw WriteError("backlog tasks in a sprint cannot move to daily");
         changes.set("deadline", Json());
     }
-    validateTeam(connection, deadline, changes, current, true);
+    validateTeam(connection, deadline, caller, changes, current, true);
     return changes;
 }
 }

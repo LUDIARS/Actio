@@ -4,5 +4,5 @@
 
 namespace actio {
 std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadline deadline,
-                               std::string_view team, const portus::Json& input);
+                               std::string_view actor, std::string_view team, const portus::Json& input);
 }

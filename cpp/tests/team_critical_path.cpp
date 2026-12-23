@@ -1,4 +1,4 @@
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include <cstdio>
 #include <stdexcept>
 
@@ -61,7 +61,7 @@ portus::Reply get(const portus::Router& router, std::string_view team, bool forw
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(get(router, "team", true).status == 403 && pool->leases == 0, "proxy reached the database");
     require(get(router, "unknown").status == 403, "unknown team was authorized");

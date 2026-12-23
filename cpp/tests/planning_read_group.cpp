@@ -1,6 +1,6 @@
 #include <cstdio>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 
 namespace {
 using portus::Json;
@@ -244,7 +244,7 @@ void checkSuggestionLimits(const portus::Router& router, PlanningPool& pool) {
 int main() try {
     auto pool = std::make_shared<PlanningPool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(request(router, "GET", plan, "", true).status == 403 && pool->acquired == 0,
         "forwarded planning request reached the database");
