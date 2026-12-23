@@ -571,7 +571,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 - PR に書くこと: 扱った経路、CTest の結果、照合の結果 (差の数と決めた違いの数)、`routes.mjs --missing` で消えた行、`NOTES.md` の未決事項。
 - 確認の通った PR は、まとめ役 (Claude) が `feat/cpp-backend` に入れる。
 - `main` へのマージ (PR #151) は K.M.。
-- GitHub の CI は C++ をビルドしない。C++ の確認は `scripts/cpp-cloud.sh` と照合で行い、結果を PR に書く。
+- GitHub の CI は、Terpsichore を抜いた Windows のビルドとテストだけを行う (`.github/workflows/cpp.yml`)。Terpsichore を入れたビルドと Node 版との照合は `scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` で行い、結果を PR に書く。
 - PR #151 の CI は落ちる。Actions が非公開の submodule を取得できないためで、`main` も同じ。
 
 ### 8.2 切り替え前の条件
@@ -651,7 +651,7 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 土台に残っていること。
 
 - Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
-- Revisor の C++ 静的解析 (`praesidium.json`) は、Structor で取り込んだ Portus `57c5a18` のヘッダを使う。このブランチは `19a7c02` のヘッダを使うので、審査に出す前に、新しい版のヘッダを取り込んで参照を変える。`cpp/areas/` のファイルも、まだ登録していない。
+- Revisor の C++ 静的解析 (`praesidium.json`) には、`cpp/` の `.cpp` 278 個をすべて登録した。Portus は、ビルドに使う版と同じ `19a7c02` のヘッダ (`pt-19a7c0296f04`) を参照する。この版は、C++ を変える次の審査の前に、本社PCの Structor へ取り込んでおく。`cpp/areas/*/terpsichore/` の解析には、submodule の `lib/terpsichore` も要る。`.cpp` を足したら、同じ PR で登録も足す。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
 

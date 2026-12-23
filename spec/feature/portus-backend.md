@@ -164,7 +164,7 @@ PM 同期実行・状態照会・削除の併走経路は `actio:510ace27-9bcc-4
 
 Revisor の登録コマンド `npm test` は Vitest 成功後に CMake で候補版をビルドし、CTest の `actio_health_response` で死活応答を検査する。審査ホストには CMake 4.2 以上、VS 2026、OpenSSL 3 と Portus・Lorica のソースを用意する。配置の上書きには `PORTUS_SOURCE_DIR` と `LORICA_SOURCE_DIR`、導入済み Lorica には `Lorica_DIR` を使う。
 
-DB 接続層のビルドには、`portus::postgres` と公開ヘッダ `augur/contract_runtime.hpp` を持つ Portus (`19a7c02` 以降の main。審査の C++ 静的解析は Structor で取り込んだ同じ版のヘッダ `pt-57c5a182e836` を使う) と、PostgreSQL の開発用ヘッダーと libpq が必要になる。CMake は `PORTUS_WITH_POSTGRES=ON` で Portus を取り込むので、libpq が見つからなければ構成で失敗する。`PORTUS_SOURCE_DIR` にどちらかのヘッダが無い場合も構成で失敗する。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、Actio の方針の値 (C-29)、空の URL の拒否、期限切れの取得を `actio::makePostgresPool` 越しに確認する。SQL NULL と空文字の取り扱いなど接続層そのものの検査は Portus の `portus_postgres_tests` に移した。
+DB 接続層のビルドには、`portus::postgres` と公開ヘッダ `augur/contract_runtime.hpp` を持つ Portus (`19a7c02` 以降の main。審査の C++ 静的解析は Structor で取り込んだ同じ版のヘッダ `pt-19a7c0296f04` を使う) と、PostgreSQL の開発用ヘッダーと libpq が必要になる。CMake は `PORTUS_WITH_POSTGRES=ON` で Portus を取り込むので、libpq が見つからなければ構成で失敗する。`PORTUS_SOURCE_DIR` にどちらかのヘッダが無い場合も構成で失敗する。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、Actio の方針の値 (C-29)、空の URL の拒否、期限切れの取得を `actio::makePostgresPool` 越しに確認する。SQL NULL と空文字の取り扱いなど接続層そのものの検査は Portus の `portus_postgres_tests` に移した。
 
 2026-11-25、Portus 9a73450 の cpp を CMake 4.4.4、Visual Studio 18 2026、MSVC 19.52、OpenSSL 3.2.1 で構成した。Release x64 の portus.lib の生成と portus_hello.exe のリンクを確認した。サンプルを実行する検証は反映担当に引き継ぐ。
 
