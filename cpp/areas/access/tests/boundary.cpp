@@ -45,7 +45,8 @@ const portus::RouteDef& row(const AppFixture& fixture, std::string_view method, 
 }
 
 bool refused(const portus::Reply& reply) {
-    return reply.status == 403 && Json::parse(reply.body) == Json::object({{"error", "local_access_required"}});
+    // A screen may answer 403 with a page of its own.
+    return reply.status == 403 && reply.body == Json::object({{"error", "local_access_required"}}).dump();
 }
 
 portus::HeaderList visitor(std::string assertion) {
