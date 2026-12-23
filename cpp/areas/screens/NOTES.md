@@ -2,7 +2,7 @@
 
 画面の HTML を組み立てて返す area。方針と分け方は [撤廃の設計](../../../spec/feature/node-removal.md) 3.4。
 
-- `html.hpp`: HTML のひな形。Portus への追加を提案中 (同 3.8)。Actio の名前を持ち込まない。
+- `html.hpp`: HTML のひな形。Portus の `portus/markup.hpp` に置き換える予定 (同 3.8)。Actio の名前を持ち込まない。
 - `dispatch`: 同じプロセスの中で API の経路を呼ぶ。登録がすべて済んだあとの表を写すので、`configure` で経路を変える area は、名前の順でこの area より前に置く。
 - `screen`: 画面の共通部分。フォームの値は `field()`、API は `get()`・`send()` で読む。
 - `parts`: 選択肢、名前付きの欄、結果の知らせ。同じ見た目のものはここから使う。
