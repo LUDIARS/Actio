@@ -1,0 +1,126 @@
+// The only JavaScript of the Actio screens. The C++ server sends finished HTML; this file swaps parts of a page
+// without a reload and keeps what the browser alone knows. Every link and form also works without it.
+//
+//   data-swap="a b"      link or form: fetch the answer and replace the elements with these ids
+//   data-append="a"      link: add the answer's children of #a to the end of ours
+//   data-confirm="…"     form: ask first
+//   data-auto            select: submit its form when changed
+//   data-fill="…"        button: put its value into the field with this id
+//   data-src="…"         details: load its [data-body] when opened
+//   data-remember        details: keep closed ones in the actio_closed cookie
+//   data-toggle="id cls" button: switch a class
+//   data-live="event"    element: refresh when the server announces the event
+"use strict";
+const $ = (id) => document.getElementById(id);
+const ids = (text) => (text || "").split(" ").filter(Boolean);
+const remember = (name, value) => { document.cookie = `${name}=${encodeURIComponent(value)};path=/;max-age=31536000;samesite=lax`; };
+const drafts = new Set();
+const turns = new Map();
+let quietUntil = 0;
+
+function replace(page, id) {
+  const old = $(id), fresh = page.getElementById(id);
+  if (!old || !fresh) return;
+  for (const row of old.querySelectorAll("details[id][open]")) page.getElementById(row.id)?.setAttribute("open", "");
+  const focused = old.contains(document.activeElement) && document.activeElement.id;
+  old.replaceWith(document.adoptNode(fresh));
+  if (focused) $(focused)?.focus();
+}
+
+// Ask for a page and take over only the named parts. A newer request for the same parts wins over a late answer.
+async function load(url, options, { swap = [], append = "", keepUrl = false, busy = null }) {
+  const key = [...swap, append].join(), turn = (turns.get(key) || 0) + 1;
+  turns.set(key, turn);
+  const buttons = busy ? [...busy.querySelectorAll("button:enabled")] : [];
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const answer = await fetch(url, { ...options, headers: { "X-Actio-Parts": [...swap, append].join(" ").trim() } });
+    const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+    if (turns.get(key) !== turn) return;
+    if (!page.querySelector("[data-screen]")) throw new Error(answer.status);
+    if (append) {
+      for (const row of [...(page.getElementById(append)?.children || [])]) if (!row.id || !$(row.id)) $(append).append(row);
+      $(append).dataset.extended = "1";
+    }
+    swap.forEach((id) => replace(page, id));
+    if (!keepUrl && answer.ok) history.replaceState(null, "", page.querySelector("[data-screen]").dataset.screen);
+    $("ui-error").hidden = true;
+  } catch (error) {
+    $("ui-error").textContent = `Error: 通信できませんでした (${error.message})`;
+    $("ui-error").hidden = false;
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+document.addEventListener("submit", (event) => {
+  const form = event.target, post = form.method === "post";
+  if (form.dataset.confirm && !confirm(form.dataset.confirm)) return event.preventDefault();
+  if (form.elements.return) form.elements.return.value = location.pathname + location.search;
+  if (!form.dataset.swap) return;
+  event.preventDefault();
+  const fields = new URLSearchParams(new FormData(form, event.submitter));
+  if (post) quietUntil = Date.now() + 2000;
+  load(post ? form.action : `${form.action}?${fields}`, post ? { method: "POST", body: fields } : {}, { swap: ids(form.dataset.swap), busy: form });
+});
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-swap]"), button = event.target.closest("button");
+  if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    event.preventDefault();
+    load(link.href, {}, { swap: ids(link.dataset.swap), append: link.dataset.append, keepUrl: "keepUrl" in link.dataset });
+  } else if (button?.dataset.fill) {
+    $(button.dataset.fill).value = button.value;
+  } else if (button?.dataset.theme) {
+    if (button.dataset.theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = button.dataset.theme;
+    remember("actio_theme", button.dataset.theme);
+    for (const other of button.parentElement.children) other.setAttribute("aria-pressed", other === button);
+  } else if (button?.dataset.toggle) {
+    const [id, name] = button.dataset.toggle.split(" "), on = $(id).classList.toggle(name);
+    for (const other of document.querySelectorAll(`[data-toggle="${button.dataset.toggle}"]`)) if (other.hasAttribute("aria-expanded")) other.setAttribute("aria-expanded", on);
+  }
+});
+
+document.addEventListener("change", (event) => { if ("auto" in event.target.dataset) event.target.form.requestSubmit(); });
+
+document.addEventListener("toggle", async (event) => {
+  const row = event.target;
+  if ("remember" in row.dataset) remember("actio_closed", [...document.querySelectorAll("details[data-remember]:not([open])")].map((one) => one.id).join(" "));
+  if (!row.dataset.src || !row.open) return;
+  const body = row.querySelector("[data-body]");
+  try { body.innerHTML = await (await fetch(row.dataset.src)).text(); } catch (error) { body.textContent = `Error: ${error.message}`; }
+}, true);
+
+// ---- Coming back to the page, and news from the server ----
+const unsaved = () => [...drafts].some((form) => form.isConnected);
+for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) drafts.add(event.target.form); });
+document.addEventListener("reset", (event) => drafts.delete(event.target));
+
+let hiddenAt = 0;
+function resume(stale) {
+  if (!stale || !navigator.onLine) return;
+  if (unsaved()) $("ui-resume").hidden = false; else location.reload();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  resume(hiddenAt && (Date.now() - hiddenAt >= 60000 || (socket && socket.readyState !== WebSocket.OPEN)));
+});
+addEventListener("pageshow", (event) => resume(event.persisted));
+
+let socket, wait = 1000;
+function listen() {
+  if (!document.querySelector("[data-live]")) return;
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  socket.onopen = () => { wait = 1000; };
+  socket.onclose = () => { setTimeout(listen, wait); wait = Math.min(wait * 2, 30000); };
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.type === "ping") return socket.send(JSON.stringify({ type: "pong", ts: message.ts }));
+    if (message.type !== "notification" || Date.now() < quietUntil) return;
+    const parts = [...document.querySelectorAll(`[data-live~="${CSS.escape(message.event)}"]`)]
+      .filter((part) => !part.contains(document.activeElement) && !part.querySelector("[data-extended]")).map((part) => part.id);
+    if (parts.length) load(location.href, {}, { swap: parts, keepUrl: true });
+  };
+}
+listen();
