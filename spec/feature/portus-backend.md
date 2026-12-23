@@ -91,7 +91,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | グループ `/api/groups` | GET `/my`、`/:id`、`/users/search`。POST 接頭辞直下、`/:id/{join,leave,invite}`。PUT `/:id/members/:memberId/role`。GET・PUT `/:id/modules` | フロントのグループ画面。タスクで使う共通基盤として未移行 |
 | 通知 `/api/m5`・`/api/webhooks` | GET・POST `/webhooks`、PUT・DELETE `/webhooks/:id`、POST `/webhooks/:id/{test,rotate-secret}`、GET `/webhooks/:id/logs`。GET・PUT `/notifications/preferences`、GET `/notifications/history`、POST `/notifications/:id/read`、DELETE `/notifications/:id`。GET・POST `/templates`、GET・PUT・DELETE `/templates/:id`、POST `/templates/preview` と `/test-send` | フロントの通知管理が `/api/m5` を使用。既存通知送信箱への書き込みは段階 4。HTTP の管理経路は未移行 |
 | 外部タスク API `/api/external` | GET `/docs`、GET・POST `/clients`、POST `/clients/:id/regenerate`、PUT・DELETE `/clients/:id`。GET・POST `/tasks`、GET・PUT `/tasks/:id` | フロントのクライアント管理、外部 API キー経路。未移行 |
-| 共通入口 | GET `/`、`/api/ready`、`/api/health`、`/api/setup/status`、`/.well-known/corpus-service.json`、`/api/example/hello`、`/api/example/hello/me`。POST `/api/setup/local-config`、`/api/admin/modules/install-package` | actio-web のプロキシ対象に corpus を含む。設定保存は初回設定専用の入口。ヘルスチェックは `/api/health/live` のみ移行済み |
+| 共通入口 | GET `/`、`/api/ready`、`/api/health`、`/api/setup/status`、`/.well-known/corpus-service.json`、`/api/example/hello`、`/api/example/hello/me`。POST `/api/setup/local-config` | actio-web のプロキシ対象に corpus を含む。設定保存は初回設定専用の入口。ヘルスチェックは `/api/health/live` のみ移行済み |
 | WebSocket | GET `/ws` Upgrade。受信 `pong` と `module_request` | 直接接続候補に持ち主の認証、購読、再接続とグループ予定の 4 コマンドを移行済み。公開接続の `GET /api/auth/ws-token`、PM、グループ管理、admin の各コマンドは Node を使用する |
 
 ### 課題拡張の移送
