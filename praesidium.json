@@ -5643,6 +5643,20 @@
       ]
     },
     {
+      "file": "cpp/replay/clock.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/replay/main.cpp",
       "standard": "c++23",
       "includes": [

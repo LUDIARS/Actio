@@ -84,7 +84,7 @@ struct Process::Handle {
 
 Process::Process(const fs::path& program, const std::vector<std::string>& arguments, const fs::path& folder,
                  const std::string& log, std::map<std::string, std::string> env) {
-    for (const char* name : {"PATH", "SystemRoot"}) if (auto value = portus::get_env(name); !value.empty()) env.try_emplace(name, std::move(value));
+    for (const char* name : {"PATH", "SystemRoot", "LD_PRELOAD", "ACTIO_CLOCK_SHIFT"}) if (auto value = portus::get_env(name); !value.empty()) env.try_emplace(name, std::move(value));
     handle_ = std::make_unique<Handle>(program, arguments, folder / log, env);
 }
 
