@@ -1,0 +1,14 @@
+# 本番の DB を 1 回だけ読む検査。既定のブランチには入れない。確認が終わったら、このフォルダごと消す。
+services:
+  - code: actio-db-read
+    name: Actio DB check (one shot)
+    tier: personal
+    project_code: actio
+    runtime: node
+    cwd: ${ARS_ROOT}/actio-cpp-check
+    command: node db-once.mjs check
+    autostart: false
+    restart_policy: "no"
+    env:
+      ACTIO_DB_OUT: ${ARS_ROOT}/_actio-cpp-check/db
+      ACTIO_DB_SQL: ${ARS_ROOT}/actio-cpp-check/sql
