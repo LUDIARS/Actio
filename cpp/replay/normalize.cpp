@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <charconv>
 #include <format>
+#include <numeric>
 #include <optional>
 #include "portus/crypto.hpp"
 #include "portus/text.hpp"
@@ -201,11 +202,29 @@ Json inOrder(const Json& value) {
 }
 }
 
+std::string canonical(const Json& value) { return inOrder(value).dump(); }
+
 Json digest(const Json& value) {
-    const auto text = inOrder(value).dump();
+    const auto text = canonical(value);
     std::string hexadecimal;
     for (const unsigned char byte : portus::sha256(text)) hexadecimal += std::format("{:02x}", byte);
     return Json::object({{"digest", hexadecimal}, {"bytes", text.size()}});
+}
+
+std::vector<std::size_t> inOrderOf(std::span<const std::string> expected, std::span<const std::string> actual) {
+    std::vector<std::size_t> left(actual.size()), out;
+    std::iota(left.begin(), left.end(), std::size_t{0});
+    std::vector<std::optional<std::size_t>> places;
+    for (const auto& one : expected) {
+        const auto same = std::ranges::find_if(left, [&](std::size_t at) { return actual[at] == one; });
+        places.push_back(same == left.end() ? std::nullopt : std::optional(*same));
+        if (same != left.end()) left.erase(same);
+    }
+    // The place of one that did not come goes to one that came unexpectedly, so that the difference shows both.
+    auto next = left.begin();
+    for (const auto& place : places) if (place) out.push_back(*place); else if (next != left.end()) out.push_back(*next++);
+    out.insert(out.end(), next, left.end());
+    return out;
 }
 
 std::vector<std::string> differences(const Json& expected, const Json& actual, const std::string& path) {
