@@ -11,6 +11,7 @@ struct GroupCommandResult {
 
 bool isGroupScheduleCommand(std::string_view action);
 std::vector<std::string> groupPushRecipients(const std::vector<std::string>& members, std::string_view actor);
-GroupCommandResult runLocalGroupCommand(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                       std::string_view action, const portus::Json& payload);
+// Run one command as `user`, whose display name goes into the notification of the two that create a row.
+GroupCommandResult runGroupCommand(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view user,
+                                   std::string_view userName, std::string_view action, const portus::Json& payload);
 }

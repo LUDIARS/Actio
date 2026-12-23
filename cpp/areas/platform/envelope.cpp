@@ -1,9 +1,9 @@
 #include "envelope.hpp"
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <regex>
 #include "actio/local_access.hpp"
+#include "actio/log.hpp"
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
@@ -60,9 +60,9 @@ Reply answered(const RequestContext& request, const Next& next, bool production)
         try {
             std::rethrow_exception(failure);
         } catch (const std::exception& error) {
-            std::fprintf(stderr, "[server] unhandled: %s %s: %s\n", request.method.c_str(), request.path.c_str(), error.what());
+            logError("[server] unhandled: " + request.method + " " + request.path + ": " + error.what());
         } catch (...) {
-            std::fprintf(stderr, "[server] unhandled: %s %s\n", request.method.c_str(), request.path.c_str());
+            logError("[server] unhandled: " + request.method + " " + request.path);
         }
         return failureReply(failure, production);
     }
@@ -75,8 +75,7 @@ portus::HeadReplyBuilder outsidePipeline(EnvelopePolicy policy, std::function<Re
         auto reply = build();
         addSecurityHeaders(policy, isPublicRead(head.method, path), reply);
         addCorsHeaders(policy, head.headers.get("origin"), reply);
-        std::printf("%s\n", accessLine(portus::iso_time(portus::now_ms()), head.method, path, reply.status, 0, {}).c_str());
-        std::fflush(stdout);
+        logInfo(accessLine(portus::iso_time(portus::now_ms()), head.method, path, reply.status, 0, {}));
         return reply;
     };
 }
@@ -204,9 +203,8 @@ void addEnvelope(Area& area) {
         const auto started = std::chrono::steady_clock::now();
         auto reply = answered(request, next, production);
         const auto spent = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started);
-        std::printf("%s\n", accessLine(portus::iso_time(portus::now_ms()), request.method, request.path, reply.status,
-                                      spent.count(), request.state.at("userId").as_string()).c_str());
-        std::fflush(stdout);
+        logInfo(accessLine(portus::iso_time(portus::now_ms()), request.method, request.path, reply.status, spent.count(),
+                           request.state.at("userId").as_string()));
         return reply;
     });
     area.middleware(300, [policy, services](RequestContext& request, const Next& next) {

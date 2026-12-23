@@ -1,7 +1,6 @@
 #include "pm_project_write.hpp"
 #include "pm_project_read.hpp"
 #include "pm_source_config.hpp"
-#include "portus/env.hpp"
 #include "portus/id.hpp"
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -30,8 +29,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
                              std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "868eb21e", "src/db/pm_project_write.cpp:25"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:868eb21e */
     validateProjectInput(input, true);
     const auto& source = input.at("source").as_string();
-    const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {},
-                                           configKey.empty() ? portus::get_env("ACTIO_CONFIG_KEY") : std::string(configKey));
+    const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {}, configKey);
     const auto id = portus::uuidv4();
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         connection.query({R"sql(
@@ -46,7 +44,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
 }, connection, deadline, input, owner, configKey); /* augur-inject:contract-end:868eb21e */ }
 
 portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
-                             std::string_view id, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "9ad65b69", "src/db/pm_project_write.cpp:45"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:9ad65b69 */
+                             std::string_view id, const portus::Json& input, std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "9ad65b69", "src/db/pm_project_write.cpp:45"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:9ad65b69 */
     if (id.empty() || id.contains('\0')) throw WriteError("Project not found", 404);
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto* proposed = input.find("sourceConfig");
@@ -61,8 +59,7 @@ portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadlin
         if (proposed) {
             const auto& row = rows.front();
             const auto previous = portus::Json::object({{"token", row.at(1).value_or("")}});
-            config = sealPmSourceConfig(row.at(0).value(), *proposed, previous,
-                                       portus::get_env("ACTIO_CONFIG_KEY")).dump();
+            config = sealPmSourceConfig(row.at(0).value(), *proposed, previous, configKey).dump();
         }
         const auto* name = input.find("name");
         const auto* interval = input.find("syncIntervalMinutes");
@@ -76,5 +73,5 @@ portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadlin
             deadline);
         return readPmProject(connection, deadline, id);
     });
-}, connection, deadline, id, input); /* augur-inject:contract-end:9ad65b69 */ }
+}, connection, deadline, id, input, configKey); /* augur-inject:contract-end:9ad65b69 */ }
 }

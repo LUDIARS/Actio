@@ -1,6 +1,6 @@
 #include "user_directory.hpp"
 #include <algorithm>
-#include <cstdio>
+#include "actio/log.hpp"
 #include "portus/util.hpp"
 
 namespace actio::access {
@@ -63,7 +63,7 @@ std::map<std::string, User> CernereUsers::findAll(std::vector<std::string> ids) 
                 role.empty() ? "general" : role};
         state_->sessions.save(user);
     }
-    if (failed) std::fprintf(stderr, "[user-info] Cernere did not identify %zu users, using placeholders\n", failed);
+    if (failed) logWarn("[user-info] Cernere did not identify " + std::to_string(failed) + " users, using placeholders");
     return found;
 }
 
@@ -88,6 +88,10 @@ Json updateProfile(Services& services, std::string_view user, const Json& change
     auto payload = changes.is_object() ? changes : Json::object();
     payload.set("userId", user);
     return ask(services, "profile", "update", std::move(payload));
+}
+
+Json updateProjectSchema(Services& services, Json definition) {
+    return ask(services, "managed_project", "update_schema", std::move(definition));
 }
 
 std::map<std::string, User> findUsers(Services& services, std::vector<std::string> ids) {

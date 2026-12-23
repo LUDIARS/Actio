@@ -1,5 +1,5 @@
 // Registering a Concordia delegation template as a team's AI member. The listing stays with the team members.
-#include <cstdio>
+#include "actio/log.hpp"
 #include "actio/team/ai_member.hpp"
 #include "concordia_get.hpp"
 #include "portus/util.hpp"
@@ -19,7 +19,7 @@ struct Template {
 };
 
 [[noreturn]] void unavailable(const std::string& reason) {
-    std::fprintf(stderr, "[team-ai-member] Cc の template を確認できませんでした: %s\n", reason.c_str());
+    logWarn("[team-ai-member] Cc の template を確認できませんでした: " + reason);
     throw HttpReject(502, unverified);
 }
 

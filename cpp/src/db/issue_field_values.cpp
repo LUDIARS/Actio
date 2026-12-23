@@ -11,11 +11,12 @@ using portus::Json;
 using portus::DbConnection;
 using portus::DbDeadline;
 
-Json putIssueFieldValue(DbConnection& connection, DbDeadline deadline, const IssueTarget& target,
+Json putIssueFieldValue(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target,
                         std::string_view module, std::string_view field, const Json& definition, const Json& input) {
-    requireIssueTarget(connection, deadline, target);
+    requireIssueTarget(connection, deadline, viewer, target);
     const auto* value = input.find("value");
     if (!value) throw WriteError("body must contain 'value'");
+    if (definition.is_null()) throw WriteError("unknown custom field " + std::string(module) + ':' + std::string(field));
     const auto error = validateIssueField(definition, target.type, *value);
     if (!error.empty()) throw WriteError(error);
     const auto json = value->dump();
@@ -28,8 +29,8 @@ Json putIssueFieldValue(DbConnection& connection, DbDeadline deadline, const Iss
     return Json::object({{"ok", true}});
 }
 
-Json readIssueFieldValues(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-87", "22c90657", "src/db/issue_field_values.cpp:29"}, actio::contracts::issue_field_values, [&]() -> Json { /* augur-inject:contract-wrap:22c90657 */
-    requireIssueTarget(connection, deadline, target);
+Json readIssueFieldValues(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-87", "22c90657", "src/db/issue_field_values.cpp:29"}, actio::contracts::issue_field_values, [&]() -> Json { /* augur-inject:contract-wrap:22c90657 */
+    requireIssueTarget(connection, deadline, viewer, target);
     return Json::object({{"values", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
             'id', id, 'moduleId', module_id, 'fieldId', field_id,
@@ -37,11 +38,11 @@ Json readIssueFieldValues(DbConnection& connection, DbDeadline deadline, const I
             'updatedAt', to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         FROM custom_field_values WHERE target_type = $1 AND target_id = $2
         )sql", {target.type, target.id})}});
-}, connection, deadline, target); /* augur-inject:contract-end:22c90657 */ }
+}, connection, deadline, viewer, target); /* augur-inject:contract-end:22c90657 */ }
 
-Json deleteIssueFieldValue(DbConnection& connection, DbDeadline deadline, const IssueTarget& target,
+Json deleteIssueFieldValue(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target,
                            std::string_view module, std::string_view field) {
-    requireIssueTarget(connection, deadline, target);
+    requireIssueTarget(connection, deadline, viewer, target);
     if (module.contains('\0') || field.contains('\0')) throw WriteError("not found", 404);
     const auto rows = connection.query({R"sql(
         DELETE FROM custom_field_values WHERE target_type = $1 AND target_id = $2

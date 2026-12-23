@@ -571,17 +571,6 @@
       ]
     },
     {
-      "source": "cpp/src/http/concordia_routes.cpp",
-      "tests": [
-        "cpp/tests/postgres.cpp",
-        "cpp/tests/task_read.cpp",
-        "cpp/golden/volume.json"
-      ],
-      "contracts": [
-        "AT-TASK-LIST-STALL"
-      ]
-    },
-    {
       "source": "cpp/src/http/public_issue_routes.cpp",
       "tests": [
         "cpp/areas/screens/tests/public_issues.cpp",
@@ -599,6 +588,17 @@
       ],
       "contracts": [
         "AT-PUBLIC-ISSUES"
+      ]
+    },
+    {
+      "source": "cpp/src/http/task_routes.cpp",
+      "tests": [
+        "cpp/tests/postgres.cpp",
+        "cpp/tests/task_read.cpp",
+        "cpp/golden/volume.json"
+      ],
+      "contracts": [
+        "AT-TASK-LIST-STALL"
       ]
     }
   ]

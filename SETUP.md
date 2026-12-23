@@ -40,9 +40,11 @@ bin/actio_admin seal < local-settings.json
 | `ACTIO_PORT` | `actio_backend` のポート |
 | `ACTIO_WEB_PORT` | `actio_web` のポート |
 | `ACTIO_URL` | `actio_web` から見た `actio_backend` の場所 |
+| `FRONTEND_URL` | 画面を開くアドレス。通知のリンクなどに使う。無いと起動しない |
 | `ACTIO_LOCAL_MODE` | `1` で、この PC からの接続を持ち主として扱う |
 | `ACTIO_BACKGROUND_JOBS` | `1` で定期処理を動かす。1 つの DB に対して 1 つのプロセスだけで `1` にする |
 | `JWT_SECRET` | ログインの確認の鍵。ローカルモードでは無くてよい |
+| `VESTIGIUM_LOGS_DIR` | ログのファイルを置く場所。無ければ `./logs` |
 
 ## 4. 配置と起動
 

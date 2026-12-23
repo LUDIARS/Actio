@@ -19,7 +19,7 @@ REST and WS use the same boundary. `/api/auth/me` returns `localMode: true` and 
 
 ### Cernere schema sync (SPEC-SCHEMA-SYNC-SKIP)
 
-Startup module `userData` schema sync (`src/plugins/schema-sync.ts`) is skipped in local mode with a single info log (`ローカルモードのため schema sync をスキップ`); local mode has no Cernere project. On a public deployment, a missing `CERNERE_URL` skips with an info log, and `CERNERE_URL` without `CERNERE_PROJECT_CLIENT_ID` / `CERNERE_PROJECT_CLIENT_SECRET` skips with a warn log instead of throwing, so the misconfiguration stays visible. The decision is the pure function `shouldSyncSchema` in `src/plugins/schema-sync-policy.ts` (Actio task `actio:ab3ce741-ea47-4229-8712-18285b73da65`).
+Startup module `userData` schema sync (`cpp/areas/platform/schema_sync.cpp`) is skipped in local mode with a single info log (`ローカルモードのため schema sync をスキップ`); local mode has no Cernere project. On a public deployment, a missing `CERNERE_URL` skips with an info log, and `CERNERE_URL` without `CERNERE_PROJECT_CLIENT_ID` / `CERNERE_PROJECT_CLIENT_SECRET` skips with a warn log instead of throwing, so the misconfiguration stays visible. The decision is the pure function `shouldSyncSchema` in `src/plugins/schema-sync-policy.ts` (Actio task `actio:ab3ce741-ea47-4229-8712-18285b73da65`).
 
 ## Validation and rollout
 

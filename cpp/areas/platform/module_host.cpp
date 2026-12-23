@@ -1,8 +1,8 @@
 // The switches of the modules. The only module is the bundled example; there is no way to add another.
 #include <atomic>
-#include <cstdio>
 #include <optional>
 #include "actio/access/cernere.hpp"
+#include "actio/log.hpp"
 #include "all_rows.hpp"
 #include "input.hpp"
 #include "portus/id.hpp"
@@ -25,6 +25,7 @@ struct ModuleHost {
     bool has(std::string_view id) const { return id == example_id && loaded; }
 };
 
+// What userData means to Cernere is in schema_sync.cpp.
 Json exampleManifest() {
     return Json::object({
         {"id", example_id}, {"name", "Example Module (PoC)"},
@@ -63,7 +64,7 @@ std::optional<std::string> verifiedRole(Call& call) {
         const auto& role = profile.at("role").as_string();
         return role.empty() ? "general" : role;
     } catch (const access::CernereError& error) {
-        std::fprintf(stderr, "[admin] Cernere did not verify the role: %s\n", error.what());
+        logWarn(std::string("[admin] Cernere did not verify the role: ") + error.what());
         return std::nullopt;
     }
 }
@@ -71,7 +72,7 @@ std::optional<std::string> verifiedRole(Call& call) {
 void requireAdministrator(Call& call) {
     const auto role = verifiedRole(call);
     if (!role && call.services.setting("NODE_ENV") == "production") {
-        std::fprintf(stderr, "[admin] Cernere did not answer, refusing admin access\n");
+        logWarn("[admin] Cernere did not answer, refusing admin access");
         throw HttpReject(403, "Admin verification unavailable");
     }
     if (role.value_or(call.principal.role) != "admin") throw HttpReject(403, "Admin role required");

@@ -4,7 +4,6 @@
 #include <regex>
 #include <span>
 #include <stdexcept>
-#include "actio/local_owner.hpp"
 #include "lorica/byte_view.hpp"
 #include "lorica/checked_size.hpp"
 #include "lorica/input_budget.hpp"
@@ -121,22 +120,22 @@ void parsePage(const portus::Json& query, TaskListQuery& input) {
     }
 }
 
-void applyScope(const portus::Json& query, TaskListQuery& input) {
+void applyScope(const portus::Json& query, const Caller& caller, TaskListQuery& input) {
     input.team = query.at("team_id").as_string();
     if (!input.team.empty()) return;
     input.group = query.at("groupId").as_string();
-    if (!input.group.empty()) return;
     const auto& scope = query.at("scope").as_string();
-    if (scope == "owned" || !query.find("scope")) input.owner = local_owner_id;
-    if (scope == "assigned") input.assignee = local_owner_id;
+    if (input.group.empty() && (scope == "owned" || !query.find("scope"))) input.owner = caller.userId;
+    else if (input.group.empty() && scope == "assigned") input.assignee = caller.userId;
+    else if (!caller.unrestricted) input.visibleTo = caller;
 }
 }
 
-TaskListQuery parseTaskListQuery(const portus::Json& query) {
+TaskListQuery parseTaskListQuery(const portus::Json& query, const Caller& caller) {
     checkQueryBudget(query);
     TaskListQuery input;
     parsePage(query, input);
-    applyScope(query, input);
+    applyScope(query, caller, input);
     input.project = query.at("project").as_string();
     input.kind = query.at("kind").as_string();
     input.plugin = query.at("pluginId").as_string();

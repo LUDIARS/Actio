@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <set>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
+#include "actio/core_routes.hpp"
 #include "actio/external_routes.hpp"
 #include "actio/liveness.hpp"
 #include "actio/public_issues.hpp"
@@ -34,7 +34,6 @@ void addMigratedRoutes(portus::HttpServerOptions& options, const std::string& ve
     });
     auto pool = services.pool;
     addPublicIssueRoutes(options, pool, makeConcordiaPublicGet(services.setting("CONCORDIA_URL")));
-    addConcordiaReadRoutes(options, services.localMode, pool, services.fields, services.comments);
     // Outside local mode these routes stay closed, so they get no pool.
     if (!services.localMode) pool.reset();
     addExternalScheduleRoutes(options, pool);
@@ -64,6 +63,7 @@ App assembleApp(std::string version, std::shared_ptr<Services> services,
     app.options.allowed_hosts = {"localhost", "127.0.0.1", "[::1]"};
     // Areas may replace services, so they register before the older routes read them.
     Area area(app.services);
+    addCoreRoutes(area);
     for (const auto& entry : areas) entry.add(area);
     if (auto& target = *app.services; !target.pool && target.openPool) {
         if (auto url = target.setting("DATABASE_URL"); !url.empty()) target.pool = target.openPool(std::move(url));
@@ -83,6 +83,7 @@ App assembleApp(std::string version, std::shared_ptr<Services> services,
     }
     app.commands = std::move(area.commands);
     app.jobs = std::move(area.jobs);
+    app.starts = std::move(area.starts);
     return app;
 }
 }

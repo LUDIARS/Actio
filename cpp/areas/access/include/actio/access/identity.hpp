@@ -18,7 +18,7 @@ public:
 
     // Node's localModeBoundary: whether a request may reach any route at all. Leaves a confirmed way through
     // Cloudflare Access in request.state for the migrated routes, which know no Identity.
-    bool admit(portus::RequestContext& request);
+    bool admit(const portus::RequestContext& request);
 
     // The WebSocket upgrade runs on the event loop, so this never waits for the network.
     struct Upgrade {

@@ -41,6 +41,8 @@ std::optional<std::string> resolveDiscordUser(Services& services, std::string_vi
 // Cernere's profile object. Both throw CernereError.
 portus::Json fetchProfile(Services& services, std::string_view user);
 portus::Json updateProfile(Services& services, std::string_view user, const portus::Json& changes);
+// Declares the values Actio keeps per user. Returns Cernere's {message, key, columnsAdded}, or throws CernereError.
+portus::Json updateProjectSchema(Services& services, portus::Json definition);
 
 // UserDirectory::find for several users at once. Every requested ID is present in the result.
 std::map<std::string, UserDirectory::User> findUsers(Services& services, std::vector<std::string> ids);

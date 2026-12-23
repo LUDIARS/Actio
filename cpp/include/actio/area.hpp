@@ -114,6 +114,8 @@ struct Services : std::enable_shared_from_this<Services> {
     std::shared_ptr<Push> push;
     std::shared_ptr<IssueFields> fields;
     std::shared_ptr<CommentEvents> comments;
+    // Whether the local owner's row is known to exist, so that later calls skip the insert.
+    std::atomic<bool> ownerProvisioned{false};
 
     // Run work after the answer has gone out, as Node's `void work()`. Failures are logged and never reach
     // the caller. One thread serves the queue in order; returns false when 256 entries are already waiting.
@@ -230,6 +232,9 @@ public:
     // Periodic work. Never overlaps itself, has its own thread, and only runs when ACTIO_BACKGROUND_JOBS=1.
     void every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart = false,
                std::chrono::milliseconds timeout = std::chrono::seconds(60));
+    // Once per start, after the server is assembled and whatever ACTIO_BACKGROUND_JOBS says. Shares the thread of
+    // Services::defer.
+    void atStart(std::string name, JobHandler run, std::chrono::milliseconds timeout = std::chrono::seconds(60));
     // Runs around every matched route, lower order outermost. See cpp/areas/README.md for the assigned orders.
     // After next() returns, request.state holds the caller's "userId" when an area route identified one.
     void middleware(int order, portus::Middleware middleware);
@@ -245,6 +250,7 @@ public:
     std::vector<portus::RouteDef> routes;
     std::vector<WsCommand> commands;
     std::vector<Job> jobs;
+    std::vector<Job> starts;
     std::vector<std::pair<int, portus::Middleware>> middlewares;
     std::vector<std::function<void(portus::HttpServerOptions&)>> changes;
 

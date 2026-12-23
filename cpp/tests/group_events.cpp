@@ -3,7 +3,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
-#include "actio/concordia_routes.hpp"
+#include "core_fixture.hpp"
 #include "group_commands.hpp"
 #include "write_input.hpp"
 
@@ -245,7 +245,7 @@ void checkWebSocketCommands(FixturePool& pool) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8);
     auto connection = pool.acquire(deadline);
     const auto run = [&](std::string_view action, const Json& payload) {
-        auto result = actio::runLocalGroupCommand(*connection, deadline, action, payload);
+        auto result = actio::runGroupCommand(*connection, deadline, "actio-local", "Local user", action, payload);
         require(result.recipients == std::vector<std::string>{"g1-peer"}, "wrong group push recipients");
         require(result.notification.at("type") == "notification"
             && result.notification.at("payload").at("groupId") == "g1"
@@ -268,7 +268,7 @@ void checkWebSocketCommands(FixturePool& pool) {
         && updated.notification.at("payload").at("event") == updated.response.at("event"), "wrong updated event");
 
     try {
-        actio::runLocalGroupCommand(*connection, deadline, "delete_event",
+        actio::runGroupCommand(*connection, deadline, "actio-local", "Local user", "delete_event",
                                     Json::object({{"groupId", "g2"}, {"eventId", id}}));
         require(false, "non-member command was accepted");
     } catch (const actio::WriteError& error) {
@@ -277,7 +277,7 @@ void checkWebSocketCommands(FixturePool& pool) {
 
     pool.events.emplace("other-event", Json::object({{"groupId", "g2"}, {"title", "Other group"}}));
     try {
-        actio::runLocalGroupCommand(*connection, deadline, "update_event",
+        actio::runGroupCommand(*connection, deadline, "actio-local", "Local user", "update_event",
             Json::object({{"groupId", "g1"}, {"eventId", "other-event"}, {"title", "Wrong group"}}));
         require(false, "cross-group event command was accepted");
     } catch (const actio::WriteError& error) {
@@ -296,13 +296,13 @@ void checkWebSocketCommands(FixturePool& pool) {
 int main() try {
     auto pool = std::make_shared<FixturePool>();
     portus::HttpServerOptions options;
-    actio::addConcordiaReadRoutes(options, true, pool);
+    core_routes::add(options, true, pool);
     const portus::Router router(std::move(options.routes));
     require(request(router, "GET", "/api/groups/g1/events", "", true).status == 403 && pool->acquired == 0,
         "forwarded request reached the database");
 
     portus::HttpServerOptions disabledOptions;
-    actio::addConcordiaReadRoutes(disabledOptions, false, pool);
+    core_routes::add(disabledOptions, false, pool);
     const portus::Router disabled(std::move(disabledOptions.routes));
     require(rejects(request(disabled, "POST", "/api/groups/g1/events", "{}"), 401, "Authentication required")
         && pool->acquired == 0, "group events without local mode reached the database");

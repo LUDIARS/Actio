@@ -1,4 +1,4 @@
-// The REST side of groups. Group schedules and events are in concordia_routes.cpp.
+// The REST side of groups. Group schedules and events are in src/http/group_event_routes.cpp.
 #include "group_routes.hpp"
 #include "groups.hpp"
 #include "support.hpp"

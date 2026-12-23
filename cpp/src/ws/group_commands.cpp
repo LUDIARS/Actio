@@ -1,7 +1,6 @@
 #include "group_commands.hpp"
 #include <algorithm>
 #include <array>
-#include "actio/local_owner.hpp"
 #include "all_rows.hpp"
 #include "group_events.hpp"
 #include "group_schedule.hpp"
@@ -29,21 +28,21 @@ std::string_view requiredId(const Json& payload, std::string_view key) {
     return value.as_string();
 }
 
-GroupCommandResult applyCommand(DbConnection& connection, DbDeadline deadline, std::string_view action,
-                                const Json& payload, std::string_view group) {
+GroupCommandResult applyCommand(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view userName,
+                                std::string_view action, const Json& payload, std::string_view group) {
     const auto now = portus::now_ms();
     if (action == "create_schedule") {
-        const auto schedule = createGroupSchedule(connection, deadline, group, payload);
+        const auto schedule = createGroupSchedule(connection, deadline, group, user, payload);
         return {Json::object({{"schedule", schedule}}),
             wsNotification("group.schedule_created", Json::object({
-                {"groupId", group}, {"schedule", schedule}, {"createdBy", localOwnerProfile().at("name")}
+                {"groupId", group}, {"schedule", schedule}, {"createdBy", userName}
             }), now), {}};
     }
     if (action == "create_event") {
-        const auto event = createGroupEvent(connection, deadline, group, payload);
+        const auto event = createGroupEvent(connection, deadline, group, user, payload);
         return {Json::object({{"event", event}}),
             wsNotification("group.event_created", Json::object({
-                {"groupId", group}, {"event", event}, {"createdBy", localOwnerProfile().at("name")}
+                {"groupId", group}, {"event", event}, {"createdBy", userName}
             }), now), {}};
     }
     const auto id = requiredId(payload, "eventId");
@@ -84,15 +83,15 @@ std::vector<std::string> groupPushRecipients(const std::vector<std::string>& mem
     return recipients;
 }, members, actor); /* augur-inject:contract-end:70050043 */ }
 
-GroupCommandResult runLocalGroupCommand(DbConnection& connection, DbDeadline deadline,
-                                       std::string_view action, const Json& payload) {
+GroupCommandResult runGroupCommand(DbConnection& connection, DbDeadline deadline, std::string_view user,
+                                   std::string_view userName, std::string_view action, const Json& payload) {
     if (!isGroupScheduleCommand(action)) throw WriteError("Unknown group command");
     const auto group = requiredId(payload, "groupId");
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
-        requireGroupMember(connection, deadline, group);
-        auto result = applyCommand(connection, deadline, action, payload, group);
+        requireGroupMember(connection, deadline, group, user);
+        auto result = applyCommand(connection, deadline, user, userName, action, payload, group);
         // Resolve the authoritative recipients before commit so a lookup failure rolls back the write.
-        result.recipients = groupPushRecipients(readMemberIds(connection, deadline, group), local_owner_id);
+        result.recipients = groupPushRecipients(readMemberIds(connection, deadline, group), user);
         return result;
     });
 }

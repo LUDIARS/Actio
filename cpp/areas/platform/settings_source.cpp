@@ -1,13 +1,13 @@
 #include "settings_source.hpp"
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <openssl/evp.h>
+#include "actio/log.hpp"
 #include "portus/crypto.hpp"
 #include "portus/env.hpp"
 #include "portus/util.hpp"
@@ -361,9 +361,8 @@ void SettingsSource::refresh() {
         if (const auto found = resolved.find(key); found != resolved.end()) next.emplace_back(key, found->second);
         else absent += (absent.empty() ? "" : ", ") + key;
     }
-    if (!absent.empty()) std::fprintf(stderr, "[secrets] secret source has no value for: %s\n", absent.c_str());
-    std::printf("[secrets] %zu secrets from the Excubitor secret-agent\n", next.size());
-    std::fflush(stdout);
+    if (!absent.empty()) logWarn("[secrets] secret source has no value for: " + absent);
+    logInfo("[secrets] " + std::to_string(next.size()) + " secrets from the Excubitor secret-agent");
     const std::lock_guard lock(mutex_);
     secrets_ = std::move(next);
 }

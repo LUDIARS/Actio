@@ -54,7 +54,10 @@ portus::DbConnection& Call::db() {
         if (!services.pool) throw portus::DbDisconnected("database is not configured");
         connection_ = services.pool->acquire(deadline);
         // Idempotent; the anchor lets rows reference the owner. Personal data stays out of the table.
-        if (principal.localOwner()) provisionLocalOwner(*connection_, deadline);
+        if (principal.localOwner() && !services.ownerProvisioned.load()) {
+            provisionLocalOwner(*connection_, deadline);
+            services.ownerProvisioned.store(true);
+        }
     }
     return *connection_;
 }
@@ -117,6 +120,10 @@ void Area::command(std::string module, std::string action, WsHandler handler, st
 void Area::every(std::string name, std::chrono::milliseconds interval, JobHandler run, bool runAtStart,
                  std::chrono::milliseconds timeout) {
     jobs.push_back({std::move(name), interval, std::move(run), runAtStart, timeout});
+}
+
+void Area::atStart(std::string name, JobHandler run, std::chrono::milliseconds timeout) {
+    starts.push_back({std::move(name), {}, std::move(run), true, timeout});
 }
 
 void Area::middleware(int order, portus::Middleware middleware) {

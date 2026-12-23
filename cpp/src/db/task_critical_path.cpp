@@ -1,9 +1,9 @@
 #include "task_critical_path.hpp"
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <functional>
 #include <map>
+#include "actio/log.hpp"
 #include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
@@ -308,7 +308,7 @@ void refreshTeamCriticalPath(DbConnection& connection, DbDeadline deadline, cons
         refreshTeam(connection, deadline, team);
     } catch (const std::exception&) {
         // The original task write is committed; leave derived fields for a later refresh.
-        std::fputs("Actio could not refresh the team critical path\n", stderr);
+        logWarn("[critical-path] could not refresh the critical path of a team");
     }
 }
 
@@ -323,7 +323,7 @@ void refreshTaskCriticalPath(DbConnection& connection, DbDeadline deadline,
         if (!refreshed.is_null()) task = std::move(refreshed);
     } catch (const std::exception&) {
         // Return the confirmed write projection if the refresh read becomes unavailable.
-        std::fputs("Actio could not reload the refreshed task\n", stderr);
+        logWarn("[critical-path] could not reload the refreshed task");
     }
 }
 }

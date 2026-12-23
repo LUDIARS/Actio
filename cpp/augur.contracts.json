@@ -86,7 +86,7 @@
     },
     {
       "id": "C-33",
-      "criterion": "C-33 createTask(connection, deadline, input): 新規・再送とも保存済みタスクの完全な応答を返す",
+      "criterion": "C-33 createTask(connection, deadline, caller, input): 新規・再送とも保存済みタスクの完全な応答を返す",
       "symbol": "createTask",
       "file": "src/db/task_write.cpp",
       "module": "contracts/task_create.hpp",
@@ -95,7 +95,7 @@
     },
     {
       "id": "C-34",
-      "criterion": "C-34 patchTask(connection, deadline, id, input): 指定 ID の更新後の完全なタスクを返す",
+      "criterion": "C-34 patchTask(connection, deadline, caller, id, input): 指定 ID の更新後の完全なタスクを返す",
       "symbol": "patchTask",
       "file": "src/db/task_write.cpp",
       "module": "contracts/task_patch.hpp",
@@ -104,7 +104,7 @@
     },
     {
       "id": "C-35",
-      "criterion": "C-35 createSprint(connection, deadline, team, input): 指定チームに revision 0 の計画を作る",
+      "criterion": "C-35 createSprint(connection, deadline, caller, team, input): 指定チームに revision 0 の計画を作る",
       "symbol": "createSprint",
       "file": "src/db/sprint_write.cpp",
       "module": "contracts/sprint_create.hpp",
@@ -113,7 +113,7 @@
     },
     {
       "id": "C-36",
-      "criterion": "C-36 changeSprint(connection, deadline, team, id, input): 指定計画の revision を一度進める",
+      "criterion": "C-36 changeSprint(connection, deadline, caller, team, id, input): 指定計画の revision を一度進める",
       "symbol": "changeSprint",
       "file": "src/db/sprint_write.cpp",
       "module": "contracts/sprint_change.hpp",
@@ -131,7 +131,7 @@
     },
     {
       "id": "C-38",
-      "criterion": "C-38 deleteTask(connection, deadline, id): 削除を確定したタスクに {ok: true} を返す",
+      "criterion": "C-38 deleteTask(connection, deadline, owner, id): 削除を確定したタスクに {ok: true} を返す",
       "symbol": "deleteTask",
       "file": "src/db/task_delete.cpp",
       "module": "contracts/task_delete_contract.hpp",
@@ -167,7 +167,7 @@
     },
     {
       "id": "C-42",
-      "criterion": "C-42 readTaskCategories(connection, deadline): カテゴリ一覧を重複なしの文字列配列 items として返す",
+      "criterion": "C-42 readTaskCategories(connection, deadline, user): カテゴリ一覧を重複なしの文字列配列 items として返す",
       "symbol": "readTaskCategories",
       "file": "src/db/task_categories.cpp",
       "module": "contracts/task_categories_contract.hpp",
@@ -176,7 +176,7 @@
     },
     {
       "id": "C-43",
-      "criterion": "C-43 changeTaskLane(connection, deadline, id, input): 指定されたチームタスクを指定レーンへ移し、backlog から daily へ移すときは期限を解除する",
+      "criterion": "C-43 changeTaskLane(connection, deadline, caller, id, input): 指定されたチームタスクを指定レーンへ移し、backlog から daily へ移すときは期限を解除する",
       "symbol": "changeTaskLane",
       "file": "src/db/task_write.cpp",
       "module": "contracts/task_lane.hpp",
@@ -239,7 +239,7 @@
     },
     {
       "id": "C-50",
-      "criterion": "C-50 createGroupEvent(connection, deadline, group, input): Node の既定値を補ってグループの個別予定を作り、作成者をローカル持ち主として返す",
+      "criterion": "C-50 createGroupEvent(connection, deadline, group, author, input): Node の既定値を補ってグループの個別予定を作り、渡された作成者を返す",
       "symbol": "createGroupEvent",
       "file": "src/db/group_events.cpp",
       "module": "contracts/group_event_create_contract.hpp",
@@ -266,7 +266,7 @@
     },
     {
       "id": "C-53",
-      "criterion": "C-53 createGroupSchedule(connection, deadline, group, input): 曜日 0〜6・時限 0〜10 のグループ予定を作り、作成者をローカル持ち主として返す",
+      "criterion": "C-53 createGroupSchedule(connection, deadline, group, author, input): 曜日 0〜6・時限 0〜10 のグループ予定を作り、渡された作成者を返す",
       "symbol": "createGroupSchedule",
       "file": "src/db/group_schedule.cpp",
       "module": "contracts/group_schedule_create_contract.hpp",
@@ -410,7 +410,7 @@
     },
     {
       "id": "C-75",
-      "criterion": "C-75 updatePmProject(connection, deadline, id, input): 指定プロジェクトのみを更新し、トークンを伏せた現在の設定を返す",
+      "criterion": "C-75 updatePmProject(connection, deadline, id, input, configKey): 指定プロジェクトのみを更新し、トークンを伏せた現在の設定を返す",
       "symbol": "updatePmProject",
       "file": "src/db/pm_project_write.cpp",
       "module": "contracts/pm_project_updated.hpp",
@@ -500,7 +500,7 @@
     },
     {
       "id": "C-80",
-      "criterion": "C-80 createBacklogGroup(connection, deadline, team, input): 同じプロジェクトの最新指紋を照合してグループを保存し、新規 ID を返す",
+      "criterion": "C-80 createBacklogGroup(connection, deadline, actor, team, input): 同じプロジェクトの最新指紋を照合してグループを保存し、新規 ID を返す",
       "symbol": "createBacklogGroup",
       "file": "src/db/backlog_group_create.cpp",
       "module": "contracts/backlog_group_create_contract.hpp",
@@ -509,7 +509,7 @@
     },
     {
       "id": "C-85",
-      "criterion": "C-85 readIssueLinks(connection, deadline, target): 対象を起点・終点に持つリンクをそれぞれ返す",
+      "criterion": "C-85 readIssueLinks(connection, deadline, viewer, target): 対象を起点・終点に持つリンクをそれぞれ返す",
       "symbol": "readIssueLinks",
       "file": "src/db/issue_links.cpp",
       "module": "contracts/issue_links_contract.hpp",
@@ -518,7 +518,7 @@
     },
     {
       "id": "C-86",
-      "criterion": "C-86 readIssueComments(connection, deadline, target): 指定された対象のコメントだけを返す",
+      "criterion": "C-86 readIssueComments(connection, deadline, viewer, target): 指定された対象のコメントだけを返す",
       "symbol": "readIssueComments",
       "file": "src/db/issue_comments.cpp",
       "module": "contracts/issue_comments_contract.hpp",
@@ -527,7 +527,7 @@
     },
     {
       "id": "C-87",
-      "criterion": "C-87 readIssueFieldValues(connection, deadline, target): 指定された対象のカスタム項目値だけを返す",
+      "criterion": "C-87 readIssueFieldValues(connection, deadline, viewer, target): 指定された対象のカスタム項目値だけを返す",
       "symbol": "readIssueFieldValues",
       "file": "src/db/issue_field_values.cpp",
       "module": "contracts/issue_field_values_contract.hpp",
@@ -536,7 +536,7 @@
     },
     {
       "id": "C-81",
-      "criterion": "C-81 issueCommentCreated(id, input): 保存されたコメント ID・対象・作成者・本文から comments.created のペイロードを作る",
+      "criterion": "C-81 issueCommentCreated(id, author, input): 保存されたコメント ID・対象・作成者・本文から comments.created のペイロードを作る",
       "symbol": "issueCommentCreated",
       "file": "src/db/issue_comments.cpp",
       "module": "contracts/issue_comment_created.hpp",
@@ -603,15 +603,6 @@
       "symbol": "isPublicRead",
       "file": "areas/access/deployment.cpp",
       "module": "areas/access/contracts/public_read_contract.hpp",
-      "mode": "observe",
-      "sample": 0.01
-    },
-    {
-      "id": "C-104",
-      "criterion": "C-104 isLocalOwnerRequest(request): 持ち主と認めるのは、この PC からの直接の要求か、Access の証明を持って境界を通った要求だけ",
-      "symbol": "isLocalOwnerRequest",
-      "file": "src/http/local_access.cpp",
-      "module": "areas/access/contracts/local_owner_request_contract.hpp",
       "mode": "observe",
       "sample": 0.01
     },

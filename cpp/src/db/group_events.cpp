@@ -1,7 +1,6 @@
 #include "group_events.hpp"
 #include <string>
 #include <vector>
-#include "actio/local_owner.hpp"
 #include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "group_event_input.hpp"
@@ -31,10 +30,10 @@ std::vector<portus::DbText> bind(const std::vector<std::optional<std::string>>& 
 }
 }
 
-void requireGroupMember(DbConnection& connection, DbDeadline deadline, std::string_view group) {
+void requireGroupMember(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view user) {
     if (group.empty() || group.contains('\0')
         || connection.query({"SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2",
-                             {group, local_owner_id}, 1}, deadline).empty())
+                             {group, user}, 1}, deadline).empty())
         throw WriteError("Not a member", 403);
 }
 
@@ -55,11 +54,11 @@ Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_
     return Json::object({{"events", std::move(events)}});
 }, connection, deadline, group); /* augur-inject:contract-end:88302bfa */ }
 
-Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-50", "9f57d07c", "src/db/group_events.cpp:53"}, actio::contracts::group_event_create, [&]() -> Json { /* augur-inject:contract-wrap:9f57d07c */
+Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-50", "9f57d07c", "src/db/group_events.cpp:53"}, actio::contracts::group_event_create, [&]() -> Json { /* augur-inject:contract-wrap:9f57d07c */
     const auto columns = groupEventCreate(input);
     std::vector<std::optional<std::string>> values{portus::uuidv4(), std::string(group)};
     values.insert(values.end(), columns.values.begin(), columns.values.end());
-    values.emplace_back(std::string(local_owner_id));
+    values.emplace_back(std::string(author));
     const auto sql = R"sql(
         INSERT INTO group_events(id, group_id, title, description, date, end_date, all_day, period, duration,
             event_type, created_by, created_at)
@@ -67,7 +66,7 @@ Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string
             statement_timestamp() AT TIME ZONE 'UTC')
         RETURNING )sql" + std::string(group_event_document);
     return single(connection.query({sql, bind(values), 1}, deadline));
-}, connection, deadline, group, input); /* augur-inject:contract-end:9f57d07c */ }
+}, connection, deadline, group, author, input); /* augur-inject:contract-end:9f57d07c */ }
 
 Json updateGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view event,
                       const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-51", "697edc74", "src/db/group_events.cpp:67"}, actio::contracts::group_event_update, [&]() -> Json { /* augur-inject:contract-wrap:697edc74 */

@@ -1,4 +1,5 @@
 // The WebSocket side of groups. Names come from the user directory here, unlike REST.
+#include "actio/access/group_activity.hpp"
 #include "group_commands.hpp"
 #include "group_routes.hpp"
 #include "groups.hpp"
@@ -106,14 +107,10 @@ Json updateModules(Call& call, const Json& payload) {
 
 // The migrated schedule and event commands, with the activity log Node writes for the two that create a row.
 Json changeSchedule(Call& call, std::string_view action, const Json& payload) {
-    // runLocalGroupCommand acts as the local owner, so nobody else may reach it.
-    if (!call.principal.localOwner()) throw WriteError("Not a member", 403);
-    const auto result = runLocalGroupCommand(call.db(), call.deadline, action, payload);
-    if (action == "create_schedule" || action == "create_event") {
-        const char* kind = action == "create_event" ? "グループ個別予定「" : "グループ予定「";
-        call.services.activity->write(call.principal.id, displayName(call, call.principal.id), "グループ予定追加",
-                                      kind + payload.at("title").as_string() + "」が追加されました");
-    }
+    const bool creates = action == "create_schedule" || action == "create_event";
+    const auto name = creates ? displayName(call, call.principal.id) : std::string();
+    const auto result = runGroupCommand(call.db(), call.deadline, call.principal.id, name, action, payload);
+    access::logGroupEntry(*call.services.activity, call.principal.id, name, result.response);
     call.services.push->notify(result.recipients, result.notification.at("event").as_string(),
                                result.notification.at("payload"));
     return result.response;

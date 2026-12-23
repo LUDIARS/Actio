@@ -1,4 +1,5 @@
 #pragma once
+#include "actio/access/task_view.hpp"
 #include "portus/db.hpp"
 #include "portus/json.hpp"
 
@@ -10,8 +11,8 @@ struct IssueTarget {
 };
 
 IssueTarget parseIssueTarget(std::string_view type, std::string_view id);
-bool issueTargetExists(portus::DbConnection&, portus::DbDeadline, const IssueTarget&);
-void requireIssueTarget(portus::DbConnection&, portus::DbDeadline, const IssueTarget&);
+// The extension data of a task belongs to those who see the task: 404 for an unknown task, 403 for a hidden one.
+void requireIssueTarget(portus::DbConnection&, portus::DbDeadline, const access::TaskViewer&, const IssueTarget&);
 
 inline bool issueRowsMatchTarget(const portus::Json& list, const IssueTarget& target) {
     if (!list.is_array()) return false;

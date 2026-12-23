@@ -1,9 +1,9 @@
 #include "actio/area.hpp"
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include "actio/local_access.hpp"
 #include "actio/local_owner.hpp"
+#include "actio/log.hpp"
 #include "portus/env.hpp"
 #include "portus/util.hpp"
 #include "protocol.hpp"
@@ -90,7 +90,7 @@ bool Services::defer(std::string name, std::chrono::milliseconds timeout, std::f
             Call call(*services, Principal{}, std::chrono::steady_clock::now() + timeout);
             work(call);
         } catch (const std::exception& error) {
-            std::fprintf(stderr, "[deferred] %s failed: %s\n", name.c_str(), error.what());
+            logWarn("[deferred] " + name + " failed: " + error.what());
         }
     });
 }

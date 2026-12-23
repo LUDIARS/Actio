@@ -2,7 +2,6 @@
 #include "actio/team/ai_member.hpp"
 #include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
-#include "task_read.hpp"
 #include "team_settings.hpp"
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:23019454 */
@@ -35,7 +34,6 @@ Json listUserMemberships(DbConnection& connection, DbDeadline deadline, std::str
 }
 
 Json listTeamMembers(DbConnection& connection, DbDeadline deadline, std::string_view team) {
-    if (!usableKey(team) || !taskTeamExists(connection, deadline, team)) return Json();
     const auto rows = readAllRows(connection, deadline,
         "SELECT user_id, role FROM team_members WHERE team_id = $1 ORDER BY user_id",
         {team}, shortRows);
@@ -116,7 +114,6 @@ Json patchTeamSettings(DbConnection& connection, DbDeadline deadline, std::strin
 }
 
 Json listTeamProjects(DbConnection& connection, DbDeadline deadline, std::string_view team) {
-    if (!usableKey(team) || !taskTeamExists(connection, deadline, team)) return Json();
     const auto rows = readAllRows(connection, deadline, R"sql(
         SELECT code, name FROM project_refs
         WHERE removed_at IS NULL AND team_ids @> jsonb_build_array($1::text)

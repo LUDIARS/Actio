@@ -33,7 +33,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 | `src/db/dialects/{sqlite,mysql}.ts` | PostgreSQL 以外の DB | 消す。C++ 版は PostgreSQL だけ |
 | `ACTIO_PM_NODE_PORT` と、C++ 版の中の Node への中継 | 移行の途中で、PM の同期・同期の状態・案件の削除を Node 版に任せる設定 | 消す。本番の設定からも切り替えの前に外す。残っていると、Node 版が止まった時点で手動と定期の同期が止まる。中継のコード (`cpp/src/http/pm_operations.cpp`、`cpp/areas/pm/operations.cpp`) は消す PR で除く |
 | Redis (`src/db/redis*.ts`) | 任意のキャッシュ | 消す。C++ 版はプロセス内に持つ (移行設計 N10) |
-| `lib/vestigium` (submodule) | Node のログ | 消す。C++ 版は使っていない |
+| `lib/vestigium` (submodule) | Node のログ | 消す。C++ 版は、同じ場所に同じ形のファイルを自分で書く (`cpp/include/actio/log.hpp`) |
 | `lib/terpsichore` (非公開の submodule) | 判定の部品 | C++ の部品は残す。そのリポジトリの TypeScript も消す対象だが、変更は非公開のリポジトリの PR で行い、ここには書かない |
 
 ### 2.2 画面

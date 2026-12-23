@@ -1,5 +1,4 @@
 #include "task_write.hpp"
-#include "actio/local_owner.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "task_critical_path.hpp"
@@ -45,7 +44,7 @@ Json findBySource(DbConnection& connection, DbDeadline deadline, const Json& cha
     return document(connection.query({sql, {changes.at("source").as_string(), changes.at("sourceRef").as_string()}, 1}, deadline));
 }
 
-Json insertTask(DbConnection& connection, DbDeadline deadline, const Json& changes) {
+Json insertTask(DbConnection& connection, DbDeadline deadline, std::string_view owner, const Json& changes) {
     const auto id = portus::uuidv4();
     auto fields = Json::object();
     std::string columns = "id, owner_id, created_at, updated_at, completed_at";
@@ -65,7 +64,7 @@ Json insertTask(DbConnection& connection, DbDeadline deadline, const Json& chang
           "ON CONFLICT(source, source_ref) WHERE source IS NOT NULL AND source_ref IS NOT NULL "
           "DO NOTHING RETURNING " + taskDocument(TaskProjection::full);
     const auto encoded = fields.dump();
-    return document(connection.query({sql, {encoded, id, local_owner_id}, 1}, deadline));
+    return document(connection.query({sql, {encoded, id, owner}, 1}, deadline));
 }
 
 Json updateTask(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& changes) {
@@ -92,10 +91,6 @@ Json updateTask(DbConnection& connection, DbDeadline deadline, std::string_view 
     return document(connection.query({returning, {encoded, id}, 1}, deadline));
 }
 
-bool ownsOrAssigned(const Json& task) {
-    return task.at("ownerId") == Json(local_owner_id) || task.at("assigneeId") == Json(local_owner_id);
-}
-
 Json lockTask(DbConnection& connection, DbDeadline deadline, std::string_view id) {
     lockTaskWrites(connection, deadline);
     const auto sql = "SELECT " + taskDocument(TaskProjection::full) + " FROM tasks WHERE id = $1 FOR UPDATE";
@@ -115,17 +110,17 @@ void verifySourceChange(DbConnection& connection, DbDeadline deadline, const Jso
 }
 }
 
-TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-33", "a3bad6b1", "src/db/task_write.cpp:114"}, actio::contracts::task_create, [&]() -> TaskCreation { /* augur-inject:contract-wrap:a3bad6b1 */
+TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Caller& caller, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-33", "a3bad6b1", "src/db/task_write.cpp:114"}, actio::contracts::task_create, [&]() -> TaskCreation { /* augur-inject:contract-wrap:a3bad6b1 */
     auto result = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) -> TaskCreation {
         auto changes = taskChanges(input, Json());
-        validateTaskWrite(connection, deadline, changes, Json(), input);
-        auto task = insertTask(connection, deadline, changes);
+        validateTaskWrite(connection, deadline, caller, changes, Json(), input);
+        auto task = insertTask(connection, deadline, caller.userId, changes);
         if (!task.is_null()) return {std::move(task), true};
         // A conflicting concurrent insert has committed by the time ON CONFLICT returns.
         task = findBySource(connection, deadline, changes);
-        if (task.is_null() || (!ownsOrAssigned(task)
-            && (task.at("teamId").as_string().empty()
-                || !taskTeamExists(connection, deadline, task.at("teamId").as_string()))))
+        if (task.is_null() || (!caller.owns(task)
+            && (task.at("teamId").is_null()
+                || !actsInTeam(connection, deadline, caller, task.at("teamId").as_string()))))
             throw WriteError("source/source_ref already exists", 409);
         return {std::move(task), false};
     });
@@ -134,16 +129,16 @@ TaskCreation createTask(DbConnection& connection, DbDeadline deadline, const Jso
         queueTaskNotifications(connection, deadline, Json(), result.task);
     }
     return result;
-}, connection, deadline, input); /* augur-inject:contract-end:a3bad6b1 */ }
+}, connection, deadline, caller, input); /* augur-inject:contract-end:a3bad6b1 */ }
 
-Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-34", "e3b8dc63", "src/db/task_write.cpp:135"}, actio::contracts::task_patch, [&]() -> Json { /* augur-inject:contract-wrap:e3b8dc63 */
+Json patchTask(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-34", "e3b8dc63", "src/db/task_write.cpp:135"}, actio::contracts::task_patch, [&]() -> Json { /* augur-inject:contract-wrap:e3b8dc63 */
     Json before;
     bool refresh = false;
     auto after = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         before = lockTask(connection, deadline, id);
-        if (!ownsOrAssigned(before)) throw WriteError("Forbidden", 403);
+        if (!caller.owns(before) && !(caller.admin && !before.at("teamId").is_null())) throw WriteError("Forbidden", 403);
         auto changes = taskChanges(input, before);
-        validateTaskWrite(connection, deadline, changes, before, input);
+        validateTaskWrite(connection, deadline, caller, changes, before, input);
         verifySourceChange(connection, deadline, changes, before);
         for (const auto* key : {"blockedBy", "durationDays", "estimatedMinutes", "status", "lane", "teamId"})
             refresh = refresh || changes.find(key);
@@ -153,17 +148,17 @@ Json patchTask(DbConnection& connection, DbDeadline deadline, std::string_view i
     if (refresh) refreshTaskCriticalPath(connection, deadline, before.at("teamId"), after);
     observeTaskUpdate(before, after);
     return after;
-}, connection, deadline, id, input); /* augur-inject:contract-end:e3b8dc63 */ }
+}, connection, deadline, caller, id, input); /* augur-inject:contract-end:e3b8dc63 */ }
 
-Json changeTaskLane(DbConnection& connection, DbDeadline deadline, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-43", "646bbc1a", "src/db/task_write.cpp:154"}, actio::contracts::task_lane, [&]() -> Json { /* augur-inject:contract-wrap:646bbc1a */
+Json changeTaskLane(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-43", "646bbc1a", "src/db/task_write.cpp:154"}, actio::contracts::task_lane, [&]() -> Json { /* augur-inject:contract-wrap:646bbc1a */
     if (id.empty() || id.contains('\0')) throw WriteError("Task not found", 404);
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto before = lockTask(connection, deadline, id);
         if (before.at("teamId").as_string().empty())
             throw WriteError("Lane transitions are only available for team tasks");
-        if (!ownsOrAssigned(before)) throw WriteError("Forbidden", 403);
-        const auto changes = validateTaskLaneChange(connection, deadline, input, before);
+        if (!caller.owns(before) && !caller.admin) throw WriteError("Forbidden", 403);
+        const auto changes = validateTaskLaneChange(connection, deadline, caller, input, before);
         return updateTask(connection, deadline, id, changes);
     });
-}, connection, deadline, id, input); /* augur-inject:contract-end:646bbc1a */ }
+}, connection, deadline, caller, id, input); /* augur-inject:contract-end:646bbc1a */ }
 }

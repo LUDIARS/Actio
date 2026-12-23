@@ -1,4 +1,5 @@
 // Signing in through Cernere.
+#include "actio/local_owner.hpp"
 #include "portus/http_cookie.hpp"
 #include "portus/util.hpp"
 #include "routes.hpp"
@@ -48,12 +49,6 @@ std::string issueToken(const Json& user, const std::string& secret) {
     return signServiceToken(claims, secret);
 }
 
-// The row other tables reference. Names, addresses and roles stay in Cernere.
-void provisionUser(HttpCall& call, const std::string& id) {
-    call.db().query({"INSERT INTO users (id, created_at, updated_at) VALUES ($1, statement_timestamp() AT TIME ZONE 'UTC', "
-                     "statement_timestamp() AT TIME ZONE 'UTC') ON CONFLICT (id) DO NOTHING", {id}, 0}, call.deadline);
-}
-
 portus::Reply exchange(HttpCall& call, AccessState& state) {
     requireLogin(state);
     const auto& code = call.body().at("authCode").as_string();
@@ -79,7 +74,7 @@ bool isUserId(const std::string& id) { return !id.empty() && !id.contains('\0');
 
 std::string signIn(HttpCall& call, AccessState& state, const Json& user) {
     const auto& id = user.at("id").as_string();
-    provisionUser(call, id);
+    provisionUser(call.db(), call.deadline, id);
     const auto& role = user.at("role").as_string();
     state.sessions.save({id, user.at("displayName").as_string(), user.at("email").as_string(),
                          role.empty() ? "general" : role});

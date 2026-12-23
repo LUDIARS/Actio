@@ -31,16 +31,14 @@
 - WebSocket のコマンドは、短いもの (期限 8 秒まで) を 4 本、長いものを 2 本のスレッドで並べて動かす。同じ接続の同じコマンドだけは
   受けた順に 1 つずつ動く。Node は全部を並べて動かすが、画面は応答を「同じコマンドの古い順」に対応づけるので、入れ替わらない方を取った。
   期限は動き始めてから数える。画面は、エラーの応答をコマンドの名前に関係なくいちばん古い待ちに対応づける。これは Node でも同じ。
-- グループ予定の追加の活動ログ: HTTP の 2 経路は `Services` を知らないので、`group_activity.cpp` が経路の外側から書く。`Identity` に
-  載せ替えたら経路の中へ移す。利用者名は、HTTP では Node と同じ `Unknown`。WebSocket では Node は Cernere に聞いて仮の名前
+- グループ予定の追加の活動ログの利用者名は、HTTP では Node と同じ `Unknown`。WebSocket では Node は Cernere に聞いて仮の名前
   `user-actio-lo` になるが、C++ は聞かずに、配信の `createdBy` と同じ `Local user` を書く。
-- ローカルモードの境界は、Node と同じく全経路の外側 (order 250) に置く。Access の証明を確かめた要求には `request.state` の
-  `localAccess` に印を付け、`Services` を知らない移行済みの経路は `isLocalOwnerRequest` でそれを見る。
+- ローカルモードの境界は、Node と同じく全経路の外側 (order 250) に置く。
 - 公開モード (`ACTIO_LOCAL_MODE=0`) では `allowed_hosts` を空にした。だれも「この PC だから」で信用しないので、Node と同じく
   どの Host も受ける。
 - トンネル越しの email は、Node と同じくプロセスごとに 1 回だけ標準出力に出す。DB、応答、ほかのログには出さない。
 - `JWT_SECRET`・`CERNERE_URL` の必須の検査は、`Services::openPool` があるとき (`main` からの起動) だけ行う。経路の一覧を作る
-  道具とテストは設定なしで同じ表を組み立てるため。Node が必須とする `FRONTEND_URL` は検査していない (02 の設定)。
+  道具とテストは設定なしで同じ表を組み立てるため。`FRONTEND_URL` は `main.cpp` が確かめる。
 
 ## 同じ窓でのログイン
 
@@ -51,11 +49,16 @@
 - `verifier` と `state` はプロセスの中だけに持つ。Cookie にあるのは、始めたブラウザを見分ける値だけ。再起動をまたいだログインは「受け付けが切れました」になる。
 - `/api/auth/login-url` と `/api/auth/exchange` は、C++ の画面は使わない。前の画面 (popup) のためのもので、ほかに使う相手がいなければ消せる。
 
+## 誰として動くか
+
+- 経路は `Identity` が決めた利用者 (`call.principal`) として動く。タスクを読み書きする関数には `actio/caller.hpp` の `Caller` を渡す。
+  利用者、管理者かどうか、所属チームを持ち、関数の側で持ち主に読み替えることはない。
+- 立場ごとの答え (匿名・一員・リーダー・部外者・管理者) は、Node 版の応答の記録 `cpp/golden/access_users.json` と比べる。
+- コメント・つながり・カスタム項目は、Node が PostgreSQL で 500 になるので比べられない。答えは `spec/feature/task-visibility.md` の 4 章のとおりで、
+  同じファイルに C++ 版の答えを記録した。
+
 ## 残っていること
 
 - **Cernere が `https://` のとき**: `wss://` でつなぎ、証明書と接続先の名前を検証する。検証に通らなければ、名前とプロフィールは代役・502 に、
   `resolveDiscordUser` は `CernereError` になる。テスト用の証明書と代役で確かめた。
-- **Cernere のログインでの利用** (`ACTIO_TUNNEL_AUTH=cernere` と公開モード): `concordia_routes.cpp` の 59 経路と WebSocket の `group.*`
-  (予定の 4 コマンド) は、トークンの利用者を通さない。本番に該当する利用者がいないので、対応は切り替えのあとに回すと決まった
-  (設計書 N2、12/22)。入れるときは、Node の閲覧範囲を SQL に足してから `Identity` に載せ替える。
 - Cernere の実物とは繋いでいない。ログインと `/ws/project` の形は、Node のクライアントの送り方に合わせた代役で確かめた。

@@ -1,5 +1,4 @@
 #include "sprint_write.hpp"
-#include "actio/local_owner.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "planning_lock.hpp"
@@ -37,7 +36,7 @@ Json findSprint(DbConnection& connection, DbDeadline deadline, std::string_view 
     return Json::parse(rows.front().at(0).value());
 }
 
-void recordChange(DbConnection& connection, DbDeadline deadline, std::string_view sprint,
+void recordChange(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view sprint,
                   std::string_view kind, std::string_view reason, const Json& before, const Json& after) {
     const auto id = portus::uuidv4();
     const auto oldDocument = before.dump();
@@ -45,7 +44,7 @@ void recordChange(DbConnection& connection, DbDeadline deadline, std::string_vie
     connection.query({R"sql(
         INSERT INTO sprint_changes(id,sprint_id,kind,actor_id,reason,before_json,after_json,created_at)
         VALUES($1,$2,$3,$4,$5,$6,$7,to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
-        )sql", {id, sprint, kind, local_owner_id, reason, oldDocument, newDocument}, 0}, deadline);
+        )sql", {id, sprint, kind, caller.userId, reason, oldDocument, newDocument}, 0}, deadline);
 }
 
 void changeGoal(DbConnection& connection, DbDeadline deadline, const Json& sprint, const Json& change) {
@@ -91,7 +90,7 @@ void changeDates(DbConnection& connection, DbDeadline deadline, const Json& spri
         )sql", {start, end, change.at("bufferEndsOn").as_string(), cadence, capacityParam, id}, 0}, deadline);
 }
 
-void changeAssignment(DbConnection& connection, DbDeadline deadline, const Json& sprint, const Json& change) {
+void changeAssignment(DbConnection& connection, DbDeadline deadline, const Caller& caller, const Json& sprint, const Json& change) {
     const auto& id = sprint.at("id").as_string();
     const auto& team = sprint.at("teamId").as_string();
     const auto& taskId = change.at("taskId").as_string();
@@ -107,7 +106,7 @@ void changeAssignment(DbConnection& connection, DbDeadline deadline, const Json&
         if (row.at(0)) throw WriteError("割付済みのタスクです。先に現在のスプリントから戻してください", 409);
         if (row.at(1) == "done" || row.at(1) == "cancelled")
             throw WriteError("完了済みタスクは割り付けられません");
-        if (!row.at(2) || !validTaskAssignee(connection, deadline, team, row.at(2).value()))
+        if (!row.at(2) || !validTaskAssignee(connection, deadline, caller, team, row.at(2).value()))
             throw WriteError("有効なチーム担当者を設定してください");
     } else if (row.at(0) != id) {
         throw WriteError("このスプリントに所属していません");
@@ -120,7 +119,7 @@ void changeAssignment(DbConnection& connection, DbDeadline deadline, const Json&
 }
 }
 
-Json createSprint(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-35", "7c4360b8", "src/db/sprint_write.cpp:120"}, actio::contracts::sprint_create, [&]() -> Json { /* augur-inject:contract-wrap:7c4360b8 */
+Json createSprint(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-35", "7c4360b8", "src/db/sprint_write.cpp:120"}, actio::contracts::sprint_create, [&]() -> Json { /* augur-inject:contract-wrap:7c4360b8 */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         const auto values = newSprintInput(input);
@@ -139,15 +138,15 @@ Json createSprint(DbConnection& connection, DbDeadline deadline, std::string_vie
         const auto rows = connection.query({
             sql, {id, team, values.at("name").as_string(), values.at("goal").as_string(),
                 values.at("startsOn").as_string(), values.at("endsOn").as_string(), cadence,
-                values.at("bufferEndsOn").as_string(), capacityParam, local_owner_id}, 1
+                values.at("bufferEndsOn").as_string(), capacityParam, caller.userId}, 1
         }, deadline);
         const auto sprint = Json::parse(rows.at(0).at(0).value());
-        recordChange(connection, deadline, id, "create", "初期計画", Json::object(), sprint);
+        recordChange(connection, deadline, caller, id, "create", "初期計画", Json::object(), sprint);
         return sprint;
     });
-}, connection, deadline, team, input); /* augur-inject:contract-end:7c4360b8 */ }
+}, connection, deadline, caller, team, input); /* augur-inject:contract-end:7c4360b8 */ }
 
-Json changeSprint(DbConnection& connection, DbDeadline deadline, std::string_view team,
+Json changeSprint(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team,
                   std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-36", "3b758c98", "src/db/sprint_write.cpp:147"}, actio::contracts::sprint_change, [&]() -> Json { /* augur-inject:contract-wrap:3b758c98 */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
@@ -162,14 +161,14 @@ Json changeSprint(DbConnection& connection, DbDeadline deadline, std::string_vie
             throw WriteError("フェーズ画面で計画・受入・振り返り・次計画を確認してください。直接の開始・終了はできません", 409);
         if (action == "update_goal") changeGoal(connection, deadline, before, change);
         else if (action == "extend" || action == "reschedule") changeDates(connection, deadline, before, change);
-        else changeAssignment(connection, deadline, before, change);
+        else changeAssignment(connection, deadline, caller, before, change);
         const auto sql = "UPDATE sprints SET revision = revision + 1, updated_at = now() WHERE id = $1 RETURNING "
             + std::string(sprintDocument);
         const auto rows = connection.query({sql, {id}, 1}, deadline);
         auto after = Json::parse(rows.at(0).at(0).value());
-        recordChange(connection, deadline, id, action, change.at("reason").as_string(), before,
+        recordChange(connection, deadline, caller, id, action, change.at("reason").as_string(), before,
                      Json::object({{"sprint", after}, {"input", change}}));
         return after;
     });
-}, connection, deadline, team, id, input); /* augur-inject:contract-end:3b758c98 */ }
+}, connection, deadline, caller, team, id, input); /* augur-inject:contract-end:3b758c98 */ }
 }
