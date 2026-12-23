@@ -14,3 +14,9 @@
 2. いまの画面の inline style は `cpp/web/public/<画面>.css` に移す。
 3. `tests/<画面>.cpp` で、API に何を頼むか、断られたときに入力が残るか、値がエスケープされるかを確かめる。
 4. `praesidium.json` に新しい `.cpp` を登録する。
+
+## ログイン無しの画面
+
+- `plain`: メニュー、名前、JavaScript の無い枠。だれが開いても同じ HTML になる。`Screens` はログインを求めるので、`Area` に直に登録する。
+- `/public/issues` は、`isPublicRead` (契約 C-103) に足して、ローカルモードの境界の外に置く。いまの画面は `actio-web` がファイルとして返すので境界を通らないが、新しい画面は `actio_backend` が返すため。境界の外では持ち主とみなさない。
+- 境界の外に出すのは `/public/issues` ちょうどだけ。末尾に `/` が付くと断る。
