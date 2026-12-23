@@ -10,7 +10,7 @@
 //   data-remember        details: keep closed ones in the actio_closed cookie
 //   data-open="…"        button: open the <dialog> with this id; <form method="dialog"> closes it
 //   data-show            dialog: open as soon as it arrives
-//   data-copy="…"        button: copy the text or the value of this id
+//   data-copy="…"        button: copy the text or the value of this id, or its own value without an id
 //   data-filter="…"      input: show only the children of this id that contain the typed words
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
@@ -80,8 +80,8 @@ document.addEventListener("click", (event) => {
     $(button.dataset.fill).value = button.value;
   } else if (button?.dataset.open) {
     $(button.dataset.open).showModal();
-  } else if (button?.dataset.copy) {
-    const source = $(button.dataset.copy);
+  } else if (button && "copy" in button.dataset) {
+    const source = $(button.dataset.copy) ?? button;
     navigator.clipboard.writeText(source.value ?? source.textContent).then(() => { button.textContent = "コピーしました"; }, () => getSelection().selectAllChildren(source));
   } else if (button?.dataset.theme) {
     if (button.dataset.theme === "system") delete document.documentElement.dataset.theme;
