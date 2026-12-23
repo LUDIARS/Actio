@@ -13,6 +13,33 @@
       "sample": 1
     },
     {
+      "id": "C-89",
+      "criterion": "C-89 resolveStaticPath(dist, path): dist の中のファイルだけを返す",
+      "symbol": "resolveStaticPath",
+      "file": "web/routing.cpp",
+      "module": "web/contracts/static_path_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-90",
+      "criterion": "C-90 isAllowedHost(host, allowed): Host の無い要求を拒否し、loopback と設定した公開 host を受け付ける",
+      "symbol": "isAllowedHost",
+      "file": "web/routing.cpp",
+      "module": "web/contracts/allowed_host_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-91",
+      "criterion": "C-91 isProxiedPath(path): /api・/ws・/.well-known だけを本体へ中継する",
+      "symbol": "isProxiedPath",
+      "file": "web/routing.cpp",
+      "module": "web/contracts/proxied_path_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
       "id": "C-28",
       "criterion": "C-28 liveStatus(version, epochMs): DB 非依存の死活応答にサービス名、稼働版、ok 状態、要求時刻の UTC 表記を含める",
       "symbol": "liveStatus",
