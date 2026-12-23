@@ -3,6 +3,7 @@
 #include <array>
 #include <format>
 #include <vector>
+#include "help.hpp"
 #include "parts.hpp"
 #include "portus/text.hpp"
 #include "portus/util.hpp"
@@ -191,8 +192,8 @@ portus::Reply render(const Screen& screen, View view) {
         tab = history(read("notifications-tab", "/api/m5/notifications/history", "notifications"));
     }
     return screen.show({"通知", "/notifications", addressOf(view.tab), "notifications.css", html(R"(<div>
-<div class="page-header"><h1>通知 &amp; Webhook管理</h1><p>通知履歴、エンドポイント管理、テンプレート設定</p></div>
-{}{}{}<div id="notifications-tab">{}</div></div>)", message("notifications-message", view.error.empty() ? view.notice : view.error, !view.error.empty()), secretBox(view.secret), tabRow(view.tab), tab), view.status});
+<div class="page-header"><div class="page-title"><h1>通知 &amp; Webhook管理</h1>{}</div><p>通知履歴、エンドポイント管理、テンプレート設定</p></div>
+{}{}{}<div id="notifications-tab">{}</div></div>)", helpButton(screen.call.principal, "/notifications"), message("notifications-message", view.error.empty() ? view.notice : view.error, !view.error.empty()), secretBox(view.secret), tabRow(view.tab), tab), view.status});
 }
 
 portus::Reply index(Screen& screen) {

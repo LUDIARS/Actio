@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include "help.hpp"
 #include "portus/text.hpp"
 #include "portus/util.hpp"
 #include "screen.hpp"
@@ -238,12 +239,12 @@ portus::Reply render(const Screen& screen, View view) {
     }
     const auto message = view.error.empty() ? Html() : html(R"(<div class="message error sticky-message" role="alert">{}</div>)", view.error);
     return screen.show({"グループ", "/groups", addressOf(group.is_object() ? view.group : ""), "groups.css", html(R"(<div class="groups-page">
-<div class="page-header"><h1>グループ</h1><p>グループごとの予定を管理できます</p></div>
+<div class="page-header"><div class="page-title"><h1>グループ</h1>{}</div><p>グループごとの予定を管理できます</p></div>
 <div id="groups-message">{}</div>
 <div class="card groups-picker">{}
 <form id="groups-join" method="post" action="/groups/join" data-swap="groups-message groups-choice groups-join groups-none"><input type="hidden" name="return">
 <input type="text" name="id" aria-label="参加するグループの ID" placeholder="IDで参加" value="{}"><button>参加</button></form></div>
-{}</div>)", message, choice(groups, view.group), view.join, body), view.status});
+{}</div>)", helpButton(screen.call.principal, "/groups"), message, choice(groups, view.group), view.join, body), view.status});
 }
 
 Json newSchedule() {
