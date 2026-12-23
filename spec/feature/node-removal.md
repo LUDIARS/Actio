@@ -263,7 +263,7 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 | 1 | この設計書、`actio_web`、画面の土台、`/tasks` | `main` に入った (#182) |
 | 2 | 残りの画面。3.4.6 の 6 組 | `main` に入った (#184〜#187、#189〜#192、#195、#196) |
 | 3 | `actio_admin` (`seal`、`db-apply`、`db-check`) と `schema.sql` | `main` に入った (#183) |
-| 4 | 記録と `actio_golden` | `main` に入った (#193)。時計を合わせる直しは #200 |
+| 4 | 記録と `actio_golden` | `main` に入った (#193)。時計と順番の直しは #200、#201 |
 | 5 | `ui.js` をブラウザの中で動かすテスト | `main` に入った (#194) |
-| 6 | `check.cmake`、`deploy.cmake` | #197 |
+| 6 | `check.cmake`、`deploy.cmake` | `main` に入った (#197) |
 | 7 | 消す PR。2〜6 の上に重ね、Node の無い環境で全部を確かめる | 本番の切り替えのあと |
