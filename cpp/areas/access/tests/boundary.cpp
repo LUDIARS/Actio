@@ -64,7 +64,7 @@ void checkEveryRoute() {
     for (const auto& route : fixture.app.options.routes) {
         const auto name = route.method + ' ' + route.path;
         if (refused(walk(fixture, route, owner))) throw std::runtime_error("the owner behind Access is refused: " + name);
-        const bool open = route.path == "/api/public/issues" && (route.method == "GET" || route.method == "HEAD");
+        const bool open = (route.path == "/api/public/issues" || route.path == "/public/issues") && (route.method == "GET" || route.method == "HEAD");
         if (refused(walk(fixture, route, forged)) == open) throw std::runtime_error("the boundary differs: " + name);
     }
 }
