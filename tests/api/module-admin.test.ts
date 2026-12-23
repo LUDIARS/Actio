@@ -92,6 +92,22 @@ describe("POST /api/admin/modules/:id/disable and enable", () => {
   });
 });
 
+describe("POST /api/admin/modules/install-package", () => {
+  const body = { packageName: "no-such-package", packageVersion: "1.0.0" };
+
+  it("should return 404 without login", async () => {
+    const { status } = await request(app, "POST", "/api/admin/modules/install-package", { body });
+    expect(status).toBe(404);
+  });
+
+  it("should return 404 for admin", async () => {
+    insertTestUser({ id: "admin-1", name: "Admin", email: "admin@test.com", role: "admin" });
+    const token = generateTestToken("admin-1", "admin");
+    const { status } = await request(app, "POST", "/api/admin/modules/install-package", { token, body });
+    expect(status).toBe(404);
+  });
+});
+
 describe("Example module endpoints", () => {
   it("GET /api/example/hello should work when enabled (default)", async () => {
     // 認証不要ルート (/api/* から userContext は通るが、example は認証チェックなし)

@@ -242,8 +242,8 @@ export async function updateCernereProfile(
   payload: ProfileUpdatePayload,
 ): Promise<CernereProfile> {
   return cernereClient.request("profile", "update", {
-    userId,
     ...payload,
+    userId,
   }) as Promise<CernereProfile>;
 }
 

@@ -40,7 +40,6 @@ import { installModule } from "./plugins/loader.js";
 import { issueLinkRoutes } from "./plugins/links-routes.js";
 import { commentRoutes } from "./plugins/comments-routes.js";
 import { customFieldRoutes } from "./plugins/custom-fields-routes.js";
-import { dynamicInstallRoutes } from "./plugins/dynamic-loader.js";
 import exampleModule from "../modules-ext/example/server.js";
 import { notifyTaskWrite } from "./db/task-write-listeners.js";
 import { scrumMasterBoundary } from "../modules/task/scrum-master/boundary.js";
@@ -166,9 +165,6 @@ export function createApp() {
   app.route("/api/links",         issueLinkRoutes);
   app.route("/api/comments",      commentRoutes);
   app.route("/api/custom-fields", customFieldRoutes);
-
-  // Issue #111 D10 — 外部パッケージの動的インストール
-  dynamicInstallRoutes(app);
 
   // ─── Auth Routes (認証) — コア ──────────────────────────────
   app.route("/api/auth", auth);
