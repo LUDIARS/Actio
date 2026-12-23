@@ -1,0 +1,10 @@
+/* /public/issues */
+.public-page { max-width: 960px; min-height: 100vh; margin: 0 auto; padding: 1.5rem 1rem; }
+.public-page h1 { font-size: 1.4rem; margin-bottom: 1.25rem; }
+.public-page section { margin-bottom: 2rem; }
+.public-page h2 { font-size: 1.1rem; margin-bottom: .75rem; }
+.public-page h3 { font-size: .95rem; margin: 1rem 0 .5rem; }
+.public-scroll { overflow-x: auto; }
+.public-page table { width: 100%; border-collapse: collapse; }
+.public-page th, .public-page td { padding: .4rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; font-size: .85rem; }
+.public-page th { color: var(--text-muted); font-weight: 600; }
