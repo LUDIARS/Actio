@@ -651,7 +651,7 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 土台に残っていること。
 
 - Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
-- Revisor の C++ 静的解析 (`praesidium.json`) は、Structor で取り込んだ Portus `57c5a18` のヘッダを使う。このブランチは `19a7c02` のヘッダを使うので、審査に出す前に、新しい版のヘッダを取り込んで参照を変える。`cpp/areas/` のファイルも、まだ登録していない。
+- Revisor の C++ 静的解析 (`praesidium.json`) には、`cpp/` の `.cpp` 278 個をすべて登録した。Portus は、ビルドに使う版と同じ `19a7c02` のヘッダ (`pt-19a7c0296f04`) を参照する。この版は、C++ を変える次の審査の前に、本社PCの Structor へ取り込んでおく。`cpp/areas/*/terpsichore/` の解析には、submodule の `lib/terpsichore` も要る。`.cpp` を足したら、同じ PR で登録も足す。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
 
