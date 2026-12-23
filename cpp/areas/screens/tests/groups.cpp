@@ -77,6 +77,7 @@ void showsAGroup(const Client& screens) {
     const auto none = screens.get("/groups");
     require(has(none, "上のプルダウンから") && has(none, "&lt;b&gt;班&lt;/b&gt; (3人 / リーダー)") && has(none, "(1人 / custom)"), "the choice is wrong");
     require(api.asked == Asked{"GET /api/groups/my"}, "a page without a group asked for one");
+    require(has(none, "popovertarget=\"help-window\"") && has(none, "グループスケジュール"), "the page lost its help");
     api = {};
     const auto page = screens.get("/groups?group=g%2F1");
     require(page.status == 200 && has(page, "&lt;説明&gt;") && has(page, "&lt;i&gt;定例&lt;/i&gt;") && !has(page, "<i>定例"), "text became markup");
@@ -94,13 +95,13 @@ void showsAGroup(const Client& screens) {
 void hidesWhatIsNotTheirs(const Client& screens) {
     api = {.role = "member"};
     const auto plain = screens.get("/groups?group=g%2F1&open=invite");
-    require(!has(plain, "/role\"") && !has(plain, "/invite\"") && !has(plain, "メンバーを招待") && api.asked.size() == 2, "a plain member may manage");
+    require(!has(plain, "/role\"") && !has(plain, "/invite\"") && !has(plain, ">メンバーを招待</a>") && api.asked.size() == 2, "a plain member may manage");
     api = {.role = "leader"};
     const auto leader = screens.get("/groups?group=g%2F1");
-    require(has(leader, "/members/member/role\"") && has(leader, "メンバーを招待"), "a leader may not manage");
+    require(has(leader, "/members/member/role\"") && has(leader, ">メンバーを招待</a>"), "a leader may not manage");
     require(!has(leader, "/members/head/role\"") && !has(leader, "/members/actio-local/role\""), "the owner or the reader has a role to choose");
     api = {.role = "member"};
-    require(has(client("admin").get("/groups?group=g%2F1"), "メンバーを招待"), "an administrator may not manage");
+    require(has(client("admin").get("/groups?group=g%2F1"), ">メンバーを招待</a>"), "an administrator may not manage");
     // A refused group shows nothing of itself.
     api = {.refused = {{"GET /api/groups/other", {403, "Not a member of this group"}}}};
     const auto other = screens.get("/groups?group=other");
