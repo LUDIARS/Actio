@@ -89,6 +89,8 @@ actio-web は vite preview ではなく、事前コンパイルした `node dist
 - `/api`・`/ws` (WebSocket)・`/.well-known` を backend へ中継する。ローカルモードでは Host と Cloudflare ヘッダーを保ったまま転送し、それ以外では Host を backend に書き換える (vite の `changeOrigin` と同じ)。
 - 静的ファイルは 実ファイル → `<path>.html` → `<path>/index.html` → 拡張子の無いパスは `index.html` の順で解決し、dist の外へ出るパスは 404 にする。
 
+C++ 版の `actio_web` (`cpp/web/`) は、同じ規則で動く。`ACTIO_WEB_DIST_DIR` に `index.html` が無いときは、画面を `actio_backend` が作るものとみなし、実ファイルの無いパスをすべて中継する ([撤廃の設計](node-removal.md) 3.1)。
+
 ## 6. 公開の手順 (人間 / 共有インフラ側)
 
 1. Cloudflare Zero Trust で Access アプリケーションを作る (公開 hostname、許可ポリシー)。AUD を控える。
