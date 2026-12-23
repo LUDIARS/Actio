@@ -12,8 +12,8 @@ int main(int argc, char** argv) try {
     auto root = std::filesystem::weakly_canonical(argc > 0 ? argv[0] : "", failed).parent_path().parent_path();
     if (failed || !std::filesystem::exists(root / "frontend" / "dist", failed)) root = std::filesystem::current_path();
     const auto config = actio::web::loadConfig([](const char* name) { return portus::get_env(name); }, root / "frontend" / "dist");
-    if (!std::filesystem::is_regular_file(config.dist / "index.html", failed))
-        throw std::runtime_error("index.html is missing; build the frontend first (cmake -P frontend/build.cmake)");
+    if (!std::filesystem::is_regular_file(config.dist / "ui.css", failed))
+        throw std::runtime_error("ui.css is missing; ACTIO_WEB_DIST_DIR must name cpp/web/public");
 
     portus::EventLoop loop;
     std::optional<actio::web::Server> server;

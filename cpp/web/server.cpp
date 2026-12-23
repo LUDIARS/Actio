@@ -180,7 +180,10 @@ struct Server::Impl : std::enable_shared_from_this<Impl> {
         const auto path = std::string_view(head.target).substr(0, head.target.find('?'));
         const bool upgrade = head.headers.find("upgrade") && portus::header_has_token(head.headers.get("connection"), "upgrade");
         const bool allowed = head.headers.count("host") == 1 && isAllowedHost(head.headers.get("host"), config.allowedHosts);
-        if (allowed && isProxiedPath(path)) {
+        // Screens the server builds itself have no index.html, so an address without a file is the backend's to answer.
+        const bool screens = !resolveStaticPath(config.dist, "/");
+        const auto resolved = screens && path == "/" ? std::nullopt : resolveStaticPath(config.dist, path);
+        if (allowed && (isProxiedPath(path) || (screens && !upgrade && !resolved))) {
             self->in.replace(0, consumed, relayedHead(head, upgrade, config.backendHostHeader));
             self->state = State::Connecting;
             self->upgraded = upgrade;
@@ -207,7 +210,6 @@ struct Server::Impl : std::enable_shared_from_this<Impl> {
         const bool keep = !body && head.minor_version >= 1 && !drained
             && !portus::header_has_token(head.headers.get("connection"), "close");
         self->in.erase(0, consumed);
-        const auto resolved = resolveStaticPath(config.dist, path);
         const auto content = resolved ? readFile(resolved->file) : std::nullopt;
         std::string reply = content
             ? answer(200, {{"content-type", std::string(contentTypeOf(resolved->file))},

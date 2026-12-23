@@ -220,6 +220,19 @@ void checkRelay(const Dist& dist) {
     require(get(rewriting.port, "/api/echo").contains(R"("host":"backend.test")"), "host was not rewritten");
 }
 
+// Without index.html the backend builds the pages: files are served here and every other address is relayed.
+void checkBackendPages(const Dist& dist) {
+    fs::remove(dist.path / "index.html");
+    Running running(dist);
+    require(get(running.port, "/assets/app-abc123.js").starts_with("HTTP/1.1 200 "), "a file was not served");
+    const auto page = [&](std::string_view path, std::string_view host = "localhost") { return get(running.port, std::string(path), std::string(host)); };
+    require(page("/api/echo").starts_with("HTTP/1.1 200 "), "the API was not relayed");
+    running.backend->close();
+    for (const char* path : {"/", "/tasks", "/tasks/a%2F1/detail", "/no-such.js", "/../secret"})
+        require(page(path).starts_with("HTTP/1.1 502 "), "a page was not relayed");
+    require(page("/tasks", "other.test").starts_with("HTTP/1.1 403 "), "another host reached the backend");
+}
+
 void checkUnreachable(const Dist& dist) {
     Running running(dist);
     running.backend->close();
@@ -281,6 +294,7 @@ int main() try {
     checkUnreachable(dist);
     checkWebSocket(dist);
     checkRefusedUpgrade(dist);
+    checkBackendPages(dist);
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());
