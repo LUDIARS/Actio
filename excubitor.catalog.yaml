@@ -10,14 +10,16 @@ services:
     component: backend
     port: 17880
     repo: LUDIARS/Actio
-    runtime: node
+    runtime: native
     cwd: ${ARS_ROOT}/Actio
-    command: node dist/src/bootstrap.js
+    # 画面を配信する actio_web もここで作る。DB の表も最新にする。
+    build_command: cmake -P scripts/deploy.cmake
+    exec: bin/actio_backend.exe
     autostart: false
     restart_policy: "no"
     health:
       type: http
-      # 死活は DB/Redis を引かない liveness で見る。依存の確認は /api/ready。
+      # 死活は DB を引かない liveness で見る。依存の確認は /api/ready。
       # (/api/health は共有 DB の遅延で 1 秒の probe を超え、down 誤報が続いた)
       url: http://127.0.0.1:17880/api/health/live
       interval_sec: 30
@@ -27,7 +29,8 @@ services:
       NODE_ENV: production
       # Excubitor injects Vault secrets; encrypted local config fills settings not already injected.
       SECRETS_PROVIDER: env
-      SSM_PATH_PREFIX: ""
+      # Only one process per database may run the periodic jobs.
+      ACTIO_BACKGROUND_JOBS: "1"
       ACTIO_LOCAL_MODE: "1"
       # Comma-separated Concordia subsidiary IDs. Empty syncs headquarters only.
       # be9848ab-...: GLab subsidiary teams are planned in Actio.
@@ -45,13 +48,10 @@ services:
     component: frontend
     port: 17881
     repo: LUDIARS/Actio
-    runtime: node
+    runtime: native
     cwd: ${ARS_ROOT}/Actio
-    # 常駐は事前コンパイルした JS 1 本 (vite preview は使わない)。frontend/dist を配信し、
-    # /api・/ws・/.well-known を actio へ中継する (src/web-server/)。
-    # build_command で backend の dist (web-server を含む) と frontend/dist を起動前に作る。
-    build_command: npm run build && npm --prefix frontend run build
-    command: node dist/src/web-server/main.js
+    # CSS などのファイル (bin/public) を返し、ほかは actio へ中継する (cpp/web/)。ビルドは actio の build_command が行う。
+    exec: bin/actio_web.exe
     depends_on: [actio]
     autostart: false
     restart_policy: "no"

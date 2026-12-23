@@ -2,7 +2,7 @@
 
 > 自動配置結果。draft (提案中) → confirmed (確定) / rejected (却下) のライフサイクルを持つ。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: スマートスケジューラ
 
 ## カラム

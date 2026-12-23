@@ -29,5 +29,5 @@
 
 ## 照合
 
-- 役の付け外しと境界は `cpp/parity/sprint_roles.mjs`。フェーズ・自律スプリント・定期処理の suite は Terpsichore の `cpp/parity/` にある。
+- 役の付け外しと境界は `cpp/golden/sprint_roles.json`。フェーズ・自律スプリント・定期処理の記録は Terpsichore の `cpp/golden/` にある。
 - Cernere の本人照合が成功する場合は Node と並べて流せない (WebSocket の代役が無い)。`tests/terpsichore/dialogue.cpp` で見る。

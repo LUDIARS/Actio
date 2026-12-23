@@ -1,6 +1,6 @@
 # MACHINA DBスキーマ
 
-スキーマファイル: `src/db/schema.ts`
+スキーマファイル: `cpp/sql/schema.sql`
 
 ## machinaChannelMonitors テーブル
 

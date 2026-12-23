@@ -2,7 +2,7 @@
 
 > PM プロジェクト。GitHub / Notion と接続して同期するプロジェクト。
 
-- **ソース**: `src/db/pm-schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M2 / PM
 
 ## カラム

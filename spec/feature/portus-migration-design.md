@@ -1,5 +1,7 @@
 # Actio バックエンドの C++ 移行 — 設計と現状
 
+> **2026-12-23 の追記:** Node 版と TypeScript は [消した](node-removal.md)。この文書は移行の記録で、`src/`、`modules/`、`tests/`、`frontend/`、`scripts/cpp-parity/`、`cpp/parity/`、`ACTIO_PM_NODE_PORT` と書いた所は、もう無い。いまの構成は [README](../../README.md) と [`cpp/areas/README.md`](../../cpp/areas/README.md) を見る。
+
 要件 ID `AT-PORTUS-BACKEND` の続き。[C++ 移行仕様](portus-backend.md) の段階 5 の残りを、Portus (C++23) の上で 8 つの area に分けて移した。この文書は、いまの構成、決めたこと、残っている作業をまとめる。
 
 書いてある状態は 2026-12-23 17:30 JST のもの。統合ブランチ `feat/cpp-backend` (PR #152〜#177、閉鎖テストの直し、契約の注入まで)、Portus `19a7c02`、Terpsichore `51f8e3c`、Lorica `6a7af5d`。

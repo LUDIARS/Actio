@@ -1,7 +1,6 @@
 // actio_golden [--update] <backend> <sql folder> <records folder>... [-- suite...]
-// Replays what the Node version answered (cpp/golden, written by scripts/cpp-parity/run.mjs --record) against the C++
-// backend. ACTIO_GOLDEN_DATABASE_URL names a throwaway PostgreSQL on this computer; every record gets a database of its
-// own there, which is dropped again. Without the variable nothing is checked and the exit code is 77.
+// Replays what the Node version answered (cpp/golden) against the C++ backend. ACTIO_GOLDEN_DATABASE_URL names a
+// throwaway PostgreSQL on this computer; every record gets a database of its own there, which is dropped again. Without the variable nothing is checked and the exit code is 77.
 // --update writes what came instead into the records. Read the difference before committing it.
 #include <algorithm>
 #include <atomic>

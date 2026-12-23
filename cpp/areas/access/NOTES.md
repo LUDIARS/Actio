@@ -49,6 +49,4 @@
 - **Cernere のログインでの利用** (`ACTIO_TUNNEL_AUTH=cernere` と公開モード): `concordia_routes.cpp` の 59 経路と WebSocket の `group.*`
   (予定の 4 コマンド) は、トークンの利用者を通さない。本番に該当する利用者がいないので、対応は切り替えのあとに回すと決まった
   (設計書 N2、12/22)。入れるときは、Node の閲覧範囲を SQL に足してから `Identity` に載せ替える。
-- `ACTIO_PM_NODE_PORT` で PM の 3 経路 (同期、状態、削除) を Node に中継しているあいだは、中継 (`pm_operations.cpp`) が直接の接続だけを
-  通す。中継しなければ、Cloudflare Access の持ち主も使える。
 - Cernere の実物とは繋いでいない。ログインと `/ws/project` の形は、Node のクライアントの送り方に合わせた代役で確かめた。

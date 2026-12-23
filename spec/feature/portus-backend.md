@@ -1,5 +1,7 @@
 # Actio バックエンドの C++ 移行
 
+> **2026-12-23 の追記:** Node 版と TypeScript は [消した](node-removal.md)。この文書は移行の記録で、`src/`、`modules/`、`tests/`、`frontend/`、`scripts/cpp-parity/`、`cpp/parity/`、`ACTIO_PM_NODE_PORT` と書いた所は、もう無い。いまの構成は [README](../../README.md) と [`cpp/areas/README.md`](../../cpp/areas/README.md) を見る。
+
 要件 ID `AT-PORTUS-BACKEND`。対象タスク `actio:7df004b5-cdcb-43a6-8682-7c4074e63a77`。
 
 ## 移行単位

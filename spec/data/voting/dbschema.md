@@ -1,6 +1,6 @@
 # Voting DBスキーマ
 
-スキーマファイル: `src/db/schema.ts`
+スキーマファイル: `cpp/sql/schema.sql`
 
 ## votingEvents テーブル
 

@@ -2,7 +2,7 @@
 
 > JWT リフレッシュトークン管理。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: 認証 (Auth)
 
 ## カラム

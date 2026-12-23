@@ -2,7 +2,7 @@
 
 > 回答 (投票)。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M6 / Voting
 
 ## カラム

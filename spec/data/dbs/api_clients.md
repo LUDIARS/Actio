@@ -2,7 +2,7 @@
 
 > 外部 API 連携用のクライアント認証情報。各ユーザーが API クライアントを発行可能。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: 認証 (Auth)
 
 ## カラム
@@ -30,8 +30,8 @@
 
 ## スコープ一覧
 
-外部 API (`/api/external/*`) のアクセス制御スコープ (`modules/external-api/middleware.ts` の
-許可リストが正本)。
+外部 API (`/api/external/*`) のアクセス制御スコープ (経路ごとに
+`cpp/src/http/external_routes.cpp` と `cpp/areas/collab/` で決めている)。
 
 | スコープ | 対象 | 備考 |
 |---------|------|------|
