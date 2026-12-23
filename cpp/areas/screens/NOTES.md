@@ -8,6 +8,7 @@
 - `parts`: 選択肢、名前付きの欄、結果の知らせ。同じ見た目のものはここから使う。
 - `menu`: メニュー、配色、利用者の表示。
 - CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。
+- `planning`: `/tasks/planning`。1 つの画面を、id を持つ部分に分けてある。共有するものは `planning.hpp`、部分の順番は `planning.cpp`、部分ごとの中身は `planning_*.cpp`。`planning_guidance.cpp` は「計画の編集」が入る場所。
 
 画面を足すとき:
 
@@ -23,3 +24,5 @@
 - 部分の差し替えの対象には `id` を付け、値が空でも同じ `id` の要素を返す。
 - 断られた POST は、フォームと知らせだけを返す。一覧を作り直すと、読み込んだ続きの行が消える。
 - 確かめる窓は `<dialog>` を使う。`prompt()` は使わず、`<dialog>` の中のフォームで聞く。
+- フォームの項目に `action`、`method`、`elements` という名前を付けない。`ui.js` が読む `form.action` などが、その項目に置き換わる。
+- 答えが来なかったときに同じ内容を同じ番号で送り直すフォームは、`data-resend` に保存の鍵、送信のボタンに `data-keep` を付ける。サーバーは、結果が分からない応答だけに `data-held` を付けて返す。例は `planning_phase.cpp`。
