@@ -1,4 +1,6 @@
+@import "/help.css";
 /* Was written as inline styles in GroupsPage.tsx */
+.page-title { display: flex; align-items: center; gap: .5rem; }
 .groups-page > .card { margin-bottom: 1rem; }
 .groups-picker { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .groups-picker form { display: flex; gap: .5rem; align-items: center; }

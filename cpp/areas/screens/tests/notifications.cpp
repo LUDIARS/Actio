@@ -72,6 +72,7 @@ void showsTheHistory(const Client& screens) {
     require(has(page, "2027/1/5 9:03:07") && has(page, "2027/1/1 0:00:00"), "a time is not in Japan time");
     require(has(page, "/notifications/n%2F1/read\"") && !has(page, "/notifications/n2/read\"") && has(page, "/notifications/n2/delete\""), "a read notice can be read again");
     require(has(page, "role=\"status\">通知を削除しました") && !has(screens.get("/notifications?notice=%3Cb%3E"), "role=\"status\">&lt;"), "an address put its own words on the page");
+    require(has(page, "popovertarget=\"help-window\"") && has(page, "通知の設定方法"), "the page lost its help");
     require(api.asked.front() == "GET /api/m5/notifications/history", "the history asked for something else");
     api = {};
     submit(screens, "/notifications/n%2F1/read");
