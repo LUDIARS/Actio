@@ -54,7 +54,7 @@ struct Server {
     std::string database(const std::string& name) const { return url.substr(0, url.rfind('/') + 1) + name; }
 };
 
-Server readServer(const char* value) {
+Server readServer(const std::string& value) {
     const std::string text = value;
     const auto scheme = text.find("://");
     portus::Url url;
