@@ -15,14 +15,15 @@ function(actio_first out)
 endfunction()
 
 # Runs a command and leaves "" or the reason in `failure`. Nothing runs once it holds one.
-macro(actio_run)
+function(actio_run)
     if(NOT failure)
         execute_process(COMMAND ${ARGN} WORKING_DIRECTORY "${root}" RESULT_VARIABLE result)
         if(NOT result EQUAL 0)
             string(JOIN " " failure "${result}:" ${ARGN})
         endif()
     endif()
-endmacro()
+    set(failure "${failure}" PARENT_SCOPE)
+endfunction()
 
 # Configures and builds cpp/ in `folder`. `testing` is ON or OFF.
 function(actio_build folder testing)
@@ -57,7 +58,8 @@ function(actio_build folder testing)
     # CMake's FindPostgreSQL does not search every installed version on Windows; point it at the newest one.
     set(postgres "")
     if(WIN32 AND "$ENV{PostgreSQL_ROOT}" STREQUAL "")
-        file(GLOB versions "$ENV{ProgramFiles}/PostgreSQL/*/include/libpq-fe.h")
+        actio_first(programs "$ENV{ProgramFiles}")
+        file(GLOB versions "${programs}/PostgreSQL/*/include/libpq-fe.h")
         if(versions)
             list(SORT versions COMPARE NATURAL ORDER DESCENDING)
             list(GET versions 0 newest)
