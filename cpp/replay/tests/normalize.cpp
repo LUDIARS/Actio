@@ -50,6 +50,14 @@ void checkDigest() {
         == R"({"digest":"bd233775ce22a8c74b1ea939e4664538e8021fe8a12a45ecfb648823b3920ea4","bytes":34})", "digest differs");
 }
 
+void checkOrder() {
+    using Texts = std::vector<std::string>;
+    using Places = std::vector<std::size_t>;
+    require(inOrderOf(Texts{"a", "b", "b", "c"}, Texts{"b", "c", "a", "b"}) == Places{2, 0, 3, 1}, "the order counts");
+    require(inOrderOf(Texts{"a", "b"}, Texts{"b", "b", "a"}) == Places{2, 0, 1} && inOrderOf(Texts{"a", "b", "b"}, Texts{"b", "a"}) == Places{1, 0}, "a repeated request is lost");
+    require(inOrderOf(Texts{"a", "b", "c"}, Texts{"c", "x", "a"}) == Places{2, 1, 0}, "a changed request does not stand in its place");
+}
+
 void checkDifferences() {
     require(differences(Json::parse(R"({"a":[1,2],"b":1})"), Json::parse(R"({"b":1,"a":[1,2]})")).empty(), "the order of keys counts");
     const auto found = differences(Json::parse(R"({"a":[1,2],"b":1})"), Json::parse(R"({"a":[1,3,4],"c":null})"));
@@ -63,6 +71,7 @@ int main() try {
     checkMasks();
     checkTimes();
     checkDigest();
+    checkOrder();
     checkDifferences();
     return 0;
 } catch (const std::exception& error) {

@@ -86,9 +86,15 @@ public:
         for (std::size_t i = 0; i < tables.size(); ++i) rows(tables[i], std::to_string(i));
         compare("WebSocket の通知", record_.at("pushes"), pushes, {"pushes"});
         for (const auto& service : standIns_) {
+            const auto& expected = record_.at("calls").at(service->name());
+            const auto came = service->compared();
+            std::vector<std::string> wanted, found;
+            for (const auto& call : expected.items()) wanted.push_back(withoutNumbers(canonical(call)));
+            for (const auto& call : came) found.push_back(withoutNumbers(canonical(Normalizer(begun_, known_)(call))));
             auto calls = Json::array();
-            for (auto& call : service->compared()) calls.push_back(std::move(call));
-            compare("外部への要求 " + service->name(), record_.at("calls").at(service->name()), (*normalize_)(calls), {"calls", service->name()});
+            // The numbers of the marks follow this order as well.
+            for (const auto at : inOrderOf(wanted, found)) calls.push_back(came[at]);
+            compare("外部への要求 " + service->name(), expected, (*normalize_)(calls), {"calls", service->name()});
         }
         return std::move(outcome_);
     }
