@@ -1,9 +1,9 @@
 #include "process.hpp"
 #include <chrono>
 #include <csignal>
-#include <cstdlib>
 #include <stdexcept>
 #include <thread>
+#include "portus/env.hpp"
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -84,7 +84,7 @@ struct Process::Handle {
 
 Process::Process(const fs::path& program, const std::vector<std::string>& arguments, const fs::path& folder,
                  const std::string& log, std::map<std::string, std::string> env) {
-    for (const char* name : {"PATH", "SystemRoot"}) if (const char* value = std::getenv(name)) env.try_emplace(name, value);
+    for (const char* name : {"PATH", "SystemRoot"}) if (auto value = portus::get_env(name); !value.empty()) env.try_emplace(name, std::move(value));
     handle_ = std::make_unique<Handle>(program, arguments, folder / log, env);
 }
 
