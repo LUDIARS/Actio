@@ -8,6 +8,10 @@
 //   data-fill="…"        button: put its value into the field with this id
 //   data-src="…"         details: load its [data-body] when opened
 //   data-remember        details: keep closed ones in the actio_closed cookie
+//   data-open="…"        button: open the <dialog> with this id; <form method="dialog"> closes it
+//   data-show            dialog: open as soon as it arrives
+//   data-copy="…"        button: copy the text or the value of this id
+//   data-filter="…"      input: show only the children of this id that contain the typed words
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
 "use strict";
@@ -25,7 +29,9 @@ function replace(page, id) {
   const focused = old.contains(document.activeElement) && document.activeElement.id;
   old.replaceWith(document.adoptNode(fresh));
   if (focused) $(focused)?.focus();
+  show($(id));
 }
+const show = (part) => { for (const dialog of part.querySelectorAll("dialog[data-show]")) if (!dialog.open) dialog.showModal(); };
 
 // Ask for a page and take over only the named parts. A newer request for the same parts wins over a late answer.
 async function load(url, options, { swap = [], append = "", keepUrl = false, busy = null }) {
@@ -71,6 +77,11 @@ document.addEventListener("click", (event) => {
     load(link.href, {}, { swap: ids(link.dataset.swap), append: link.dataset.append, keepUrl: "keepUrl" in link.dataset });
   } else if (button?.dataset.fill) {
     $(button.dataset.fill).value = button.value;
+  } else if (button?.dataset.open) {
+    $(button.dataset.open).showModal();
+  } else if (button?.dataset.copy) {
+    const source = $(button.dataset.copy);
+    navigator.clipboard.writeText(source.value ?? source.textContent).then(() => { button.textContent = "コピーしました"; }, () => getSelection().selectAllChildren(source));
   } else if (button?.dataset.theme) {
     if (button.dataset.theme === "system") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = button.dataset.theme;
@@ -91,6 +102,12 @@ document.addEventListener("toggle", async (event) => {
   const body = row.querySelector("[data-body]");
   try { body.innerHTML = await (await fetch(row.dataset.src)).text(); } catch (error) { body.textContent = `Error: ${error.message}`; }
 }, true);
+
+document.addEventListener("input", (event) => {
+  if (!event.target.dataset.filter) return;
+  const words = event.target.value.toLowerCase().split(/\s+/);
+  for (const row of $(event.target.dataset.filter).children) row.hidden = !words.every((word) => row.textContent.toLowerCase().includes(word));
+});
 
 // ---- Coming back to the page, and news from the server ----
 const unsaved = () => [...drafts].some((form) => form.isConnected);
@@ -124,3 +141,4 @@ function listen() {
   };
 }
 listen();
+show(document);
