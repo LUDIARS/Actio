@@ -1,6 +1,7 @@
 // The screens. The server builds finished HTML from its own API, so a browser needs no script to show or change anything.
 #include "actio/area.hpp"
 #include "actio/local_owner.hpp"
+#include "plain.hpp"
 #include "screen.hpp"
 
 namespace actio {
@@ -44,6 +45,16 @@ void register_screens(Area& area) {
     screens::Screens screens(area);
     screens::addMenuScreen(screens);
     screens::addTaskScreens(screens);
+    screens::addPublicIssueScreen(area);
+    screens::addAdminScreens(screens);
+    screens::addDashboardScreen(area, screens);
+    screens::addHelpScreen(screens);
+    screens::addProfileScreen(screens);
+    screens::addApiKeyScreen(screens);
+    screens::addPmScreens(screens);
+    screens::addGroupScreens(screens);
+    screens::addNotificationScreens(screens);
+    screens::addChatScreens(screens);
     screens::addPlanningScreens(screens);
     screens::addGuidanceForms(screens);
 }

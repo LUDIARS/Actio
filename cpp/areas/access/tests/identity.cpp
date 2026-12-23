@@ -240,7 +240,7 @@ void checkContracts() {
                 "isTunnelRequest contract broken");
         }
     for (const char* method : {"GET", "HEAD", "POST", "DELETE"})
-        for (const char* path : {"/api/public/issues", "/api/public/issues/", "/api/tasks"})
+        for (const char* path : {"/api/public/issues", "/public/issues", "/public/issues/", "/api/public/issues/", "/api/tasks"})
             require(actio::contracts::public_read.post(access::isPublicRead(method, path), method, path), "isPublicRead contract broken");
 }
 }
