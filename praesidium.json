@@ -7944,6 +7944,20 @@
       ]
     },
     {
+      "file": "cpp/web/tests/ui.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/web/tests/web.cpp",
       "standard": "c++23",
       "includes": [

@@ -132,7 +132,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 
 #### 3.4.3 残る JavaScript
 
-`cpp/web/public/ui.js` の 1 ファイル、126 行、7 KB。ビルドしない。いまの画面の JavaScript は 560 KB。
+`cpp/web/public/ui.js` の 1 ファイル、約 190 行、11 KB。ビルドしない。いまの画面の JavaScript は 560 KB。
 
 中身は、部分の差し替え、削除の確認、選んだら送る、日付の入力補助、詳細を開いたときの読み込み、配色とメニューの記憶、WebSocket の通知、長く離れたあとの読み直しと書きかけの保護。画面ごとの JavaScript は作らない。足りない動きは、`data-` の印を 1 つ足して `ui.js` に入れる。ログインの別窓を残す場合だけ、約 50 行を足す見込み。
 
@@ -246,7 +246,7 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 | `tests/auth`、ローカルモード、Cloudflare Access | `cpp/areas/access/tests` と照合の `access*` |
 | 設定・secret・暗号化 config | `cpp/areas/platform/tests` と、`actio_admin` のテスト |
 | `web-server.test.ts` | `actio_web` のテスト |
-| `frontend/src/**/*.test.ts`、`browser-resume` | 画面ごとの C++ のテストと、画面を移すときの見比べ。`ui.js` だけのテストは無い (6 章の 5 で、ブラウザで動かすテストを足す) |
+| `frontend/src/**/*.test.ts`、`browser-resume` | 画面ごとの C++ のテストと、画面を移すときの見比べ。`ui.js` は `actio_ui` (CTest) が Chromium、Chrome、Edge のどれかで動かして確かめる。`ACTIO_BROWSER` でブラウザを選べる。無ければ skip になる |
 | `*-lock-resolution`、`vitest-config`、`dialect-schema-parity`、`redis-policy`、`initial-setup`、SDK・プラグインの読み込み | なし。対象そのものが消える |
 
 ## 5. K.M. が決めること
