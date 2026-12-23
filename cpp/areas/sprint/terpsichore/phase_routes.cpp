@@ -106,7 +106,7 @@ portus::Reply decide(HttpCall& call) {
     const auto& [team, sprint] = at;
     const auto finish = [&](const Outcome& outcome) {
         if (outcome.rejected()) throw HttpReject(409, outcome.reason);
-        return viewPhase(call, team, sprint);
+        return viewPhase(call, at.team, at.sprint);
     };
     if (declared(call)) {
         const auto delegate = authenticateDelegate(call);

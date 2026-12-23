@@ -3,6 +3,8 @@
 #include "text.hpp"
 #include "write_input.hpp"
 
+#include <stdexcept>
+
 namespace actio::chat {
 namespace {
 using portus::Json;

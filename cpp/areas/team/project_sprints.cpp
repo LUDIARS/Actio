@@ -1,5 +1,6 @@
 #include "project_sprints.hpp"
 #include <algorithm>
+#include <optional>
 #include "backlog_rows.hpp"
 #include "json_query.hpp"
 #include "portus/postgres_transaction.hpp"

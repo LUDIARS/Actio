@@ -20,7 +20,6 @@ const mounts = [
   ["src/plugins/admin-routes.ts", "admin", "/api/admin"], ["src/plugins/links-routes.ts", "issueLinkRoutes", "/api/links"],
   ["src/plugins/comments-routes.ts", "commentRoutes", "/api/comments"],
   ["src/plugins/custom-fields-routes.ts", "customFieldRoutes", "/api/custom-fields"],
-  ["src/plugins/dynamic-loader.ts", "sub", "/api/admin/modules/install-package"],
   ["modules/profile/routes.ts", "profile", "/api/profile"], ["modules/group/routes.ts", "groupRoutes", "/api/groups"],
   ["modules/task/routes.ts", "taskRoutes", "/api/tasks"], ["modules/task/team-routes.ts", "teamTaskRoutes", "/api/tasks"],
   ["modules/task/notifications/admin-routes.ts", "notificationAdminRoutes", "/api/tasks"],

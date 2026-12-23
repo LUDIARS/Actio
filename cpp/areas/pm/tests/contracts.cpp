@@ -13,6 +13,8 @@
 #include "support.hpp"
 #include "sync.hpp"
 
+#include <optional>
+
 namespace {
 using namespace actio::pm;
 namespace contracts = actio::contracts;

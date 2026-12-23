@@ -1,5 +1,6 @@
 #include "actio/access/identity.hpp"
 #include <cstdio>
+#include <stdexcept>
 #include "actio/local_access.hpp"
 #include "actio/local_owner.hpp"
 #include "portus/http_cookie.hpp"

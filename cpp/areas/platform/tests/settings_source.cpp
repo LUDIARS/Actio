@@ -44,9 +44,9 @@ void checkEncryptedConfig() {
         "Node's encrypted config reads differently");
     auto damaged = sealed;
     damaged[damaged.find("Brfs")] = 'C';
-    for (const auto& [document, key] : std::vector<std::pair<std::string, std::string>>{
+    for (const auto& sample : std::vector<std::pair<std::string, std::string>>{
             {damaged, config_key}, {sealed, config_key + "x"}, {sealed, "short"}, {"{}", config_key}, {"", config_key}})
-        require(failure([&] { actio::platform::openLocalConfig(document, key); })
+        require(failure([&] { actio::platform::openLocalConfig(sample.first, sample.second); })
             == "Cannot read Actio encrypted config; check its format and ACTIO_CONFIG_KEY", "damaged config accepted or described");
 }
 

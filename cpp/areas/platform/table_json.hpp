@@ -3,6 +3,8 @@
 #include "portus/db.hpp"
 #include "portus/json.hpp"
 
+#include <optional>
+
 namespace actio::platform {
 // Integers up to 32 bits and floats become numbers, booleans booleans, json and jsonb their value. Everything
 // else stays PostgreSQL's text: bigint and numeric keep their digits and timestamps their database form.

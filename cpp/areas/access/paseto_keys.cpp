@@ -1,5 +1,6 @@
 #include "paseto_keys.hpp"
 #include <cstdio>
+#include <stdexcept>
 #include "portus/crypto.hpp"
 #include "tokens.hpp"
 

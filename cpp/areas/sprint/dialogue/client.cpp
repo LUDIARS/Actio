@@ -1,6 +1,7 @@
 #include "client.hpp"
 #include <algorithm>
 #include <chrono>
+#include <stdexcept>
 #include "../store/contracts.hpp"
 #include "planning_unicode.hpp"
 #include "portus/url.hpp"

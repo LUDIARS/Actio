@@ -5,6 +5,9 @@
 #include "support.hpp"
 #include "text.hpp"
 
+#include <array>
+#include <optional>
+
 namespace {
 using namespace actio::pm;
 using portus::Json;

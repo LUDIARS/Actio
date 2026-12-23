@@ -3,7 +3,10 @@
 #include <cmath>
 #include <deque>
 #include <format>
+#include <functional>
 #include <map>
+#include <optional>
+#include <stdexcept>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:d7a109b0 */
 #include "../../contracts/pm_critical_path_contract.hpp" /* augur-inject:contract-predicate:aa0ff038 */
 
@@ -102,7 +105,7 @@ std::pair<double, std::optional<std::size_t>> longestPath(const std::vector<PmTa
 }
 }
 
-Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-40", "d2a8ede9", "src/db/pm_critical_path.cpp:103"}, actio::contracts::pm_critical_path, [&]() -> Json { /* augur-inject:contract-wrap:d2a8ede9 */
+Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-40", "d2a8ede9", "src/db/pm_critical_path.cpp:106"}, actio::contracts::pm_critical_path, [&]() -> Json { /* augur-inject:contract-wrap:d2a8ede9 */
     std::vector<PmTask> tasks;
     tasks.reserve(rows.size());
     for (const auto& row : rows) tasks.push_back(readTask(row));

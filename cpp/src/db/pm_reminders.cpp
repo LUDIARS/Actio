@@ -1,7 +1,9 @@
 #include "pm_reminders.hpp"
 #include "all_rows.hpp"
+#include <chrono>
 #include <ctime>
 #include <format>
+#include <stdexcept>
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:fa250b65 */
 #include "../../contracts/pm_reminder_settings.hpp" /* augur-inject:contract-predicate:456670d6 */
@@ -48,7 +50,7 @@ std::string dateText(std::chrono::sys_days day) {
 }
 }
 
-Json pmReminderSettings(const Json& stored) { return ::augur::invoke_observed(::augur::ContractSpec{"C-71", "d5e0833f", "src/db/pm_reminders.cpp:49"}, actio::contracts::pm_reminder_settings, [&]() -> Json { /* augur-inject:contract-wrap:d5e0833f */
+Json pmReminderSettings(const Json& stored) { return ::augur::invoke_observed(::augur::ContractSpec{"C-71", "d5e0833f", "src/db/pm_reminders.cpp:51"}, actio::contracts::pm_reminder_settings, [&]() -> Json { /* augur-inject:contract-wrap:d5e0833f */
     auto settings = defaultSettings();
     for (const auto& [field, value] : stored.members()) settings.set(field, value);
     return validSettings(settings) ? settings : defaultSettings();

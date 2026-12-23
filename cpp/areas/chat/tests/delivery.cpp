@@ -7,6 +7,8 @@
 #include "outbox.hpp"
 #include "sprint_publication.hpp"
 
+#include <algorithm>
+
 namespace {
 using namespace actio::chat;
 using test::require;

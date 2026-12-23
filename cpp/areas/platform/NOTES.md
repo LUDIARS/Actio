@@ -51,7 +51,6 @@ Node の動作のうち、写したもの。
 | `/api/settings/export` | 全行を一度に読む | カーソルで 16 行ずつ | 1 クエリ 1,024 行の上限。期限は 60 秒。大きな DB での時間は確かめていない |
 | DB 閲覧と export の `detail` | drizzle の文 | Portus の文 | `limit`・`offset` の誤りだけは同じ文にした |
 | モジュールの切り替えに `null`・文字列でない `scopeId` | `null` は 500、数値は文字列として保存 | 400 | 設計書 7.3 の Z2 |
-| `install-package` の失敗の文 | Node の読み込みエラー | 読み込めないことを示す文 | 設計書 N3。status は同じ 500 |
 | 有効・無効の判定 | プロセス内に覚える | 毎回 DB を読む | もう一方の backend が変えた値も効く |
 
 値の表現 (設計書 N4) は、使い捨ての DB で整数・bigint・実数・numeric・真偽・json・jsonb・日時・uuid を Node と比べて一致した。

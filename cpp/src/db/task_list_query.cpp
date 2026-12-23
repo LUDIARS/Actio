@@ -3,6 +3,7 @@
 #include <chrono>
 #include <regex>
 #include <span>
+#include <stdexcept>
 #include "actio/local_owner.hpp"
 #include "lorica/byte_view.hpp"
 #include "lorica/checked_size.hpp"

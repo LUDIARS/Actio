@@ -184,10 +184,9 @@ void checkModuleAdministrator() {
     expect(fixture.send("GET", "/api/example/hello"), 503, R"({"error":"Module example is not installed"})", "uninstalled module answered");
     require(fixture.send("POST", "/api/admin/modules/example/uninstall").status == 404, "uninstalled twice");
 
-    expect(fixture.send("POST", "/api/admin/modules/install-package", "{"), 400,
-        R"({"error":"body must contain packageName and packageVersion"})", "install input differs");
-    const auto installed = fixture.send("POST", "/api/admin/modules/install-package", R"({"packageName":"p","packageVersion":"1"})");
-    require(installed.status == 500 && installed.body.starts_with(R"({"error":"failed to dynamic-import \"p\": )"), "install answer differs");
+    // Node dropped this address, so it is unknown here too.
+    require(fixture.send("POST", "/api/admin/modules/install-package", R"({"packageName":"p","packageVersion":"1"})").status == 404,
+        "install address still answers");
 }
 
 void checkSettings() {

@@ -5,6 +5,10 @@
 #include "support.hpp"
 #include "task_input.hpp"
 
+#include <algorithm>
+#include <functional>
+#include <map>
+
 namespace {
 using namespace actio::pm;
 using portus::Json;

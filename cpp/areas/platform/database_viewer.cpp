@@ -1,6 +1,7 @@
 // /api/admin/db: read-only look at any table, for administrators.
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <optional>
 #include <stdexcept>
 #include "input.hpp"

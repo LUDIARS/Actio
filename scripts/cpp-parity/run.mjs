@@ -151,10 +151,12 @@ async function openSocket(origin, path) {
 
 // ── 比較 ────────────────────────────────────────────────────
 const parse = text => { try { return JSON.parse(text); } catch { return text; } };
+const runStarted = Date.now();
 // 生成された UUID は出た順の番号に、実行中の時刻 (文字列・秒・ミリ秒) は印に置き換える。それ以外の違いはすべて差として出す。
 function normalizer(replacements) {
   const seen = new Map();
-  const started = Date.now() - 60_000;
+  // 最初に 1 度だけ作る DB の行の時刻も、実行中の時刻に数える。
+  const started = runStarted - 60_000;
   const text = value => {
     for (const [from, to] of replacements) value = value.replaceAll(from, to);
     return value
@@ -370,7 +372,7 @@ try {
   }
   // suite ごとに DB も backend も別なので、2 つずつ並べて進める。
   await Promise.all([0, 1].map(async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) failed += await compare(next);
+    for (let next = queue.shift(); next; next = queue.shift()) { const bad = await compare(next); failed += bad; }
   }));
   // C++ 版が比較のあいだに記録した契約に、違反があってはならない。
   const observed = join(scratch, "logs/contracts.jsonl");

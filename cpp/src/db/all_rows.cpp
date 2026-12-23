@@ -1,4 +1,5 @@
 #include "all_rows.hpp"
+#include <algorithm>
 #include <iterator>
 #include <ranges>
 #include <stdexcept>
