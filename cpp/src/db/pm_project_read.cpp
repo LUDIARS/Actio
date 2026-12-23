@@ -20,7 +20,7 @@ constexpr std::string_view projectSelect = R"sql(
     )sql";
 }
 
-portus::Json listPmProjects(portus::DbConnection& connection, portus::DbDeadline deadline) { return ::augur::invoke_observed(::augur::ContractSpec{"C-39", "187ae1da", "src/db/pm_project_read.cpp:20"}, actio::contracts::pm_projects, [&]() -> portus::Json { /* augur-inject:contract-wrap:187ae1da */
+portus::Json listPmProjects(portus::DbConnection& connection, portus::DbDeadline deadline) { return ::augur::invoke_observed(::augur::ContractSpec{"C-39", "187ae1da", "src/db/pm_project_read.cpp:21"}, actio::contracts::pm_projects, [&]() -> portus::Json { /* augur-inject:contract-wrap:187ae1da */
     const auto rows = readAllRows(connection, deadline, projectSelect, {});
     auto projects = portus::Json::array();
     for (const auto& row : rows) projects.push_back(portus::Json::parse(row.at(0).value()));

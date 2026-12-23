@@ -199,7 +199,7 @@ std::string hashBcrypt(std::string_view secret) {
     return hashWith("$2b$10$", 10, salt, secret);
 }
 
-bool verifyBcrypt(std::string_view secret, std::string_view hash) { return ::augur::invoke_observed(::augur::ContractSpec{"C-54", "9659891e", "src/http/bcrypt_verify.cpp:153"}, actio::contracts::bcrypt_verify, [&]() -> bool { /* augur-inject:contract-wrap:9659891e */
+bool verifyBcrypt(std::string_view secret, std::string_view hash) { return ::augur::invoke_observed(::augur::ContractSpec{"C-54", "9659891e", "src/http/bcrypt_verify.cpp:200"}, actio::contracts::bcrypt_verify, [&]() -> bool { /* augur-inject:contract-wrap:9659891e */
     const auto cost = parseCost(hash);
     if (!cost) return false;
     auto salt = decodeSalt(hash.substr(7, 22));

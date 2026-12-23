@@ -1,6 +1,6 @@
 #pragma once
 #include "augur/contract_runtime.hpp"
-#include "sync.hpp"
+#include "../sync.hpp"
 
 namespace actio::contracts {
 // Every requested scope has its own result, in order.

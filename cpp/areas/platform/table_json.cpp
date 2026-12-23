@@ -1,5 +1,7 @@
 #include "table_json.hpp"
 #include <cstdlib>
+#include "augur/contract_runtime.hpp" /* augur-inject:import:3a8e351e */
+#include "contracts/is_table_name_contract.hpp" /* augur-inject:contract-predicate:2bc39199 */
 
 namespace actio::platform {
 using portus::Json;
@@ -34,10 +36,10 @@ Json tableRows(const portus::DbCommandResult& result) {
     return rows;
 }
 
-bool isTableName(std::string_view name) {
+bool isTableName(std::string_view name) { return ::augur::invoke_observed(::augur::ContractSpec{"C-124", "c7f11dea", "areas/platform/table_json.cpp:37"}, actio::contracts::is_table_name_contract, [&]() -> bool { /* augur-inject:contract-wrap:c7f11dea */
     return !name.empty() && !(name.front() >= '0' && name.front() <= '9')
         && name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") == std::string_view::npos;
-}
+}, name); /* augur-inject:contract-end:c7f11dea */ }
 
 namespace {
 void writePretty(const Json& value, std::size_t depth, std::string& out) {

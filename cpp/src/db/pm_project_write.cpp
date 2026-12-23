@@ -6,8 +6,8 @@
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:7fb01162 */
-#include "../../contracts/pm_project_created.hpp" /* augur-inject:contract-predicate:ba67a9c4 */
-#include "../../contracts/pm_project_updated.hpp" /* augur-inject:contract-predicate:3a8c0c1b */
+#include "../../contracts/pm_project_created.hpp" /* augur-inject:contract-predicate:d9c2e9b1 */
+#include "../../contracts/pm_project_updated.hpp" /* augur-inject:contract-predicate:0c44e295 */
 
 namespace actio {
 namespace {
@@ -25,7 +25,7 @@ void validateProjectInput(const portus::Json& input, bool creating) {
 
 portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
                              const portus::Json& input, std::string_view owner,
-                             std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "6f1fe79e", "src/db/pm_project_write.cpp:24"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:6f1fe79e */
+                             std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "868eb21e", "src/db/pm_project_write.cpp:23"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:868eb21e */
     validateProjectInput(input, true);
     const auto& source = input.at("source").as_string();
     const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {},
@@ -41,10 +41,10 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
             deadline);
         return readPmProject(connection, deadline, id);
     });
-}, connection, deadline, input); /* augur-inject:contract-end:6f1fe79e */ }
+}, connection, deadline, input, owner, configKey); /* augur-inject:contract-end:868eb21e */ }
 
 portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
-                             std::string_view id, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "28d00eed", "src/db/pm_project_write.cpp:43"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:28d00eed */
+                             std::string_view id, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "9ad65b69", "src/db/pm_project_write.cpp:43"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:9ad65b69 */
     if (id.empty() || id.contains('\0')) throw WriteError("Project not found", 404);
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto* proposed = input.find("sourceConfig");
@@ -74,5 +74,5 @@ portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadlin
             deadline);
         return readPmProject(connection, deadline, id);
     });
-}, connection, deadline, id, input); /* augur-inject:contract-end:28d00eed */ }
+}, connection, deadline, id, input); /* augur-inject:contract-end:9ad65b69 */ }
 }

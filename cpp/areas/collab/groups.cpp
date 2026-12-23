@@ -6,6 +6,10 @@
 #include "portus/id.hpp"
 #include "support.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:4960b4f4 */
+#include "contracts/can_manage_group_contract.hpp" /* augur-inject:contract-predicate:d6d9662d */
+#include "contracts/change_member_role_contract.hpp" /* augur-inject:contract-predicate:a9d3e892 */
+#include "contracts/require_modules_contract.hpp" /* augur-inject:contract-predicate:d90ee2bb */
 
 namespace actio::collab {
 namespace {
@@ -95,9 +99,9 @@ std::optional<std::string> memberRole(Session db, std::string_view group, std::s
     return std::move(rows.front().at(0));
 }
 
-bool canManageGroup(std::string_view systemRole, const std::optional<std::string>& memberRole) {
+bool canManageGroup(std::string_view systemRole, const std::optional<std::string>& memberRole) { return ::augur::invoke_observed(::augur::ContractSpec{"C-140", "2a646c41", "areas/collab/groups.cpp:98"}, actio::contracts::can_manage_group, [&]() -> bool { /* augur-inject:contract-wrap:2a646c41 */
     return systemRole == "admin" || memberRole == "owner" || memberRole == "leader";
-}
+}, systemRole, memberRole); /* augur-inject:contract-end:2a646c41 */ }
 
 std::string requireManagedGroup(Session db, std::string_view group, std::string_view user, std::string_view systemRole,
                                 const char* refusal) {
@@ -136,7 +140,7 @@ void inviteMember(Session db, std::string_view group, std::string_view target) {
     if (!addMember(db, group, target, "member")) throw WriteError("既にグループのメンバーです", 409);
 }
 
-std::string changeMemberRole(Session db, std::string_view group, std::string_view target, const Json& role) {
+std::string changeMemberRole(Session db, std::string_view group, std::string_view target, const Json& role) { return ::augur::invoke_observed(::augur::ContractSpec{"C-141", "cd8900af", "areas/collab/groups.cpp:139"}, actio::contracts::change_member_role, [&]() -> std::string { /* augur-inject:contract-wrap:cd8900af */
     if (role != Json("leader") && role != Json("member"))
         throw WriteError("role は leader/member のいずれかを指定してください");
     const auto rows = db.query(
@@ -146,9 +150,9 @@ std::string changeMemberRole(Session db, std::string_view group, std::string_vie
     db.query("UPDATE group_members SET role = $3 WHERE group_id = $1 AND user_id = $2",
              {group, target, role.as_string()}, 0);
     return role.as_string();
-}
+}, db, group, target, role); /* augur-inject:contract-end:cd8900af */ }
 
-const Json& requireModules(const Json& input) {
+const Json& requireModules(const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-142", "f4f83ff2", "areas/collab/groups.cpp:151"}, actio::contracts::require_modules, [&]() -> const Json& { /* augur-inject:contract-wrap:f4f83ff2 */
     const auto& modules = input.at("enabledModules");
     if (!modules.is_array()) throw WriteError("enabledModules must be an array");
     auto invalid = Json::array();
@@ -158,7 +162,7 @@ const Json& requireModules(const Json& input) {
     }
     if (!invalid.items().empty()) throw WriteError("Invalid module IDs: " + jsJoin(invalid));
     return modules;
-}
+}, input); /* augur-inject:contract-end:f4f83ff2 */ }
 
 std::vector<std::string> otherMembers(Session db, std::string_view group, std::string_view actor) {
     std::vector<std::string> ids;

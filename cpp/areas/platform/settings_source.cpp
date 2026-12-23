@@ -11,6 +11,8 @@
 #include "portus/env.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:0acbd837 */
+#include "contracts/parse_secret_keys_contract.hpp" /* augur-inject:contract-predicate:15e4dbd5 */
 
 namespace actio::platform {
 namespace {
@@ -92,7 +94,7 @@ std::string decrypt(std::string_view key, std::string_view salt, std::string_vie
 
 bool isLocalSetting(std::string_view key) { return localSettings().contains(key); }
 
-std::vector<std::string> parseSecretKeys(std::string_view list) {
+std::vector<std::string> parseSecretKeys(std::string_view list) { return ::augur::invoke_observed(::augur::ContractSpec{"C-123", "ac6177ba", "areas/platform/settings_source.cpp:95"}, actio::contracts::parse_secret_keys_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:ac6177ba */
     std::vector<std::string> keys;
     std::string current;
     const auto finish = [&] {
@@ -113,7 +115,7 @@ std::vector<std::string> parseSecretKeys(std::string_view list) {
             throw std::invalid_argument("Invalid secret source: " + key + " is a local setting and cannot come from Vault");
     }
     return keys;
-}
+}, list); /* augur-inject:contract-end:ac6177ba */ }
 
 std::map<std::string, std::string> openLocalConfig(std::string_view document, std::string_view key) {
     try {

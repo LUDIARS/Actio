@@ -1,7 +1,7 @@
 #pragma once
 #include <string_view>
 #include "augur/contract_runtime.hpp"
-#include "session.hpp"
+#include "../session.hpp"
 
 namespace actio::contracts {
 // A new endpoint answers its 32-byte secret in hex, once.

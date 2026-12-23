@@ -9,7 +9,7 @@
 <name>/**/*.cpp                実装。tests/ 以外は自動で拾う
 <name>/include/actio/<name>/   ほかの area に見せるヘッダ
 <name>/tests/*.cpp             1 ファイル = 1 CTest (actio_area_<name>_<file>)
-<name>/contracts/, contracts.json   契約の述語と登録の断片
+<name>/contracts/*.hpp         契約の述語 (1 ファイルに 1 つ)。登録は cpp/augur.contracts.json
 <name>/NOTES.md                Node と違う所、未決事項
 <name>/terpsichore/**/*.cpp    判定の部品 (lib/terpsichore) を使う実装。部品が無い環境ではビルドから外れる
 <name>/tests/terpsichore/*.cpp 同じく、そのテスト

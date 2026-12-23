@@ -1,5 +1,7 @@
 // The Concordia caches: which answers are trusted, how a scope fails alone, and what a project change does to tasks.
-#include "contracts/cc_project_contracts.hpp"
+#include "contracts/cc_project_bindings_contract.hpp"
+#include "contracts/cc_project_parse_contract.hpp"
+#include "contracts/cc_project_renames_contract.hpp"
 #include "contracts/team_sync_scopes_contract.hpp"
 #include "support.hpp"
 #include "sync.hpp"

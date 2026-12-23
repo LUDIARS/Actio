@@ -7,6 +7,8 @@
 #include "portus/util.hpp"
 #include "../store/executor.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:3af719b3 */
+#include "../contracts/implementation_state_contract.hpp" /* augur-inject:contract-predicate:c0f7920d */
 
 namespace actio::plansupport {
 namespace {
@@ -80,7 +82,7 @@ const shape::Type& implementationActionShape() {
     return type;
 }
 
-std::string implementationState(const Json& subject, const Json& tasks, bool confirmed) {
+std::string implementationState(const Json& subject, const Json& tasks, bool confirmed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-215", "6c637961", "areas/plansupport/praeforma/implementation.cpp:83"}, actio::contracts::implementation_state, [&]() -> std::string { /* augur-inject:contract-wrap:6c637961 */
     const auto& items = tasks.items();
     if (items.empty()) return "unregistered";
     if (std::ranges::none_of(items, [&](const Json& task) { return task.at("specificationRevision") == subject.at("revision"); }))
@@ -92,7 +94,7 @@ std::string implementationState(const Json& subject, const Json& tasks, bool con
         unfinished = true;
     }
     return unfinished ? "in_progress" : confirmed ? "completed" : "awaiting_confirmation";
-}
+}, subject, tasks, confirmed); /* augur-inject:contract-end:6c637961 */ }
 
 std::string implementationFingerprint(const Json& subject, const Json& tasks) {
     auto sorted = tasks.items();

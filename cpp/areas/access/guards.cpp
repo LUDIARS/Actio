@@ -4,6 +4,9 @@
 #include "all_rows.hpp"
 #include "api_client_auth.hpp"
 #include "team_role.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:f57b1f19 */
+#include "contracts/human_team_role_contract.hpp" /* augur-inject:contract-predicate:be3c300a */
+#include "contracts/can_view_task_contract.hpp" /* augur-inject:contract-predicate:529460d4 */
 
 namespace actio::access {
 ApiClient requireApiClient(HttpCall& call, std::string_view scope) {
@@ -17,9 +20,9 @@ ApiClient requireApiClient(HttpCall& call, std::string_view scope) {
     }
 }
 
-std::string humanTeamRole(std::string_view user, std::string_view role) {
+std::string humanTeamRole(std::string_view user, std::string_view role) { return ::augur::invoke_observed(::augur::ContractSpec{"C-100", "45774a69", "areas/access/guards.cpp:20"}, actio::contracts::human_team_role, [&]() -> std::string { /* augur-inject:contract-wrap:45774a69 */
     return isAiMember(user) || role == "ai" ? std::string() : std::string(role);
-}
+}, user, role); /* augur-inject:contract-end:45774a69 */ }
 
 std::string requireDecidedBy(HttpCall& call, std::string_view team, bool leader) {
     auto decider = call.request.headers.get("x-decided-by");
@@ -57,8 +60,8 @@ TaskViewer resolveTaskViewer(Call& call) {
 }
 
 bool canViewTask(const TaskViewer& viewer, std::string_view owner, const std::optional<std::string>& assignee,
-                 const std::optional<std::string>& team) {
+                 const std::optional<std::string>& team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-101", "6b33c5ca", "areas/access/guards.cpp:59"}, actio::contracts::can_view_task, [&]() -> bool { /* augur-inject:contract-wrap:6b33c5ca */
     return viewer.unrestricted || owner == viewer.userId || assignee == viewer.userId
         || (team && std::ranges::find(viewer.teamIds, *team) != viewer.teamIds.end());
-}
+}, viewer, owner, assignee, team); /* augur-inject:contract-end:6b33c5ca */ }
 }

@@ -2,6 +2,8 @@
 #include <cstdio>
 #include "service_post.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:692555a2 */
+#include "contracts/ledger_event_contract.hpp" /* augur-inject:contract-predicate:e45f7d88 */
 
 namespace actio::team {
 namespace {
@@ -41,7 +43,7 @@ void recordLedgerEvent(Services& services, Json event) {
     if (!queued) warn(label, "too many events are waiting");
 }
 
-Json taskStatusLedgerEvent(const Json& before, const Json& after, std::string_view origin) {
+Json taskStatusLedgerEvent(const Json& before, const Json& after, std::string_view origin) { return ::augur::invoke_observed(::augur::ContractSpec{"C-190", "32bb2b73", "areas/team/ledger.cpp:44"}, actio::contracts::ledger_event, [&]() -> Json { /* augur-inject:contract-wrap:32bb2b73 */
     const auto& previous = before.at("status").as_string();
     const auto& status = after.at("status").as_string();
     const auto& project = after.at("projectId").as_string();
@@ -62,5 +64,5 @@ Json taskStatusLedgerEvent(const Json& before, const Json& after, std::string_vi
         {"summary", "Actio のタスクの状態 " + previous + " → " + status + ": "
             + clipTitle(after.at("title").as_string()) + provenance},
     });
-}
+}, before, after, origin); /* augur-inject:contract-end:32bb2b73 */ }
 }

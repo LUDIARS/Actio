@@ -2,7 +2,7 @@
 #include <functional>
 #include <string_view>
 #include "augur/contract_runtime.hpp"
-#include "external_tasks.hpp"
+#include "../external_tasks.hpp"
 
 namespace actio::contracts {
 // Only a task with a project changes, and exactly a finished one has a completion time after a status change.

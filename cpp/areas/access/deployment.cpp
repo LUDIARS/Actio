@@ -4,6 +4,9 @@
 #include "local_request.hpp"
 #include "portus/url.hpp"
 #include "portus/util.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:9dcfcf27 */
+#include "contracts/tunnel_request_contract.hpp" /* augur-inject:contract-predicate:42d27cbd */
+#include "contracts/public_read_contract.hpp" /* augur-inject:contract-predicate:91a84eeb */
 
 namespace actio::access {
 namespace {
@@ -94,14 +97,14 @@ void requireStartupSettings(const Deployment& deployment) {
         throw std::invalid_argument("CERNERE_URL is required when ACTIO_TUNNEL_AUTH is cernere");
 }
 
-bool isTunnelRequest(std::string_view peer, const portus::Headers& headers, const CfAccess& access) {
+bool isTunnelRequest(std::string_view peer, const portus::Headers& headers, const CfAccess& access) { return ::augur::invoke_observed(::augur::ContractSpec{"C-102", "09b12fb5", "areas/access/deployment.cpp:97", 0.01}, actio::contracts::tunnel_request, [&]() -> bool { /* augur-inject:contract-wrap:09b12fb5 */
     if (!isLoopbackAddress(peer) || headers.count("host") != 1 || headers.count("origin") > 1
         || portus::to_lower(headers.get("host")) != access.publicHost) return false;
     const auto* origin = headers.find("origin");
     return (!origin || *origin == access.publicOrigin) && isSameOriginFetch(headers);
-}
+}, peer, headers, access); /* augur-inject:contract-end:09b12fb5 */ }
 
-bool isPublicRead(std::string_view method, std::string_view path) {
+bool isPublicRead(std::string_view method, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-103", "d088d5c6", "areas/access/deployment.cpp:104", 0.01}, actio::contracts::public_read, [&]() -> bool { /* augur-inject:contract-wrap:d088d5c6 */
     return (method == "GET" || method == "HEAD") && path == "/api/public/issues";
-}
+}, method, path); /* augur-inject:contract-end:d088d5c6 */ }
 }

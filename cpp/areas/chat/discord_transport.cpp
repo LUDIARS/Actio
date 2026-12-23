@@ -5,6 +5,8 @@
 #include "discord_intake.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:d7228d12 */
+#include "contracts/split_contract.hpp" /* augur-inject:contract-predicate:7f96fbcc */
 
 namespace actio::chat {
 namespace {
@@ -65,7 +67,7 @@ Json DiscordRest::call(const std::string& path, const std::string& method, const
     return response.status == 204 ? Json() : parseJson(response.body);
 }
 
-std::vector<std::string> splitChatText(std::string_view text, std::size_t limit) {
+std::vector<std::string> splitChatText(std::string_view text, std::size_t limit) { return ::augur::invoke_observed(::augur::ContractSpec{"C-265", "7e6b9fd8", "areas/chat/discord_transport.cpp:68"}, actio::chat::contracts::chat_pieces, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:7e6b9fd8 */
     std::vector<std::string> parts;
     const auto units = toUtf16(text);
     std::u16string_view remaining = units;
@@ -78,7 +80,7 @@ std::vector<std::string> splitChatText(std::string_view text, std::size_t limit)
     }
     if (!remaining.empty() || parts.empty()) parts.push_back(toUtf8(remaining));
     return parts;
-}
+}, text, limit); /* augur-inject:contract-end:7e6b9fd8 */ }
 
 Json DiscordTransport::channel(const Json& connection, const std::string& id) {
     auto channel = rest_.call("/channels/" + portus::percent_encode_component(id));

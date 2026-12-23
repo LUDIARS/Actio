@@ -8,7 +8,7 @@
 #include "portus/postgres_transaction.hpp"
 #include "task_write_lock.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:51faad51 */
-#include "../../contracts/backlog_group_create_contract.hpp" /* augur-inject:contract-predicate:ed740f90 */
+#include "../../contracts/backlog_group_create_contract.hpp" /* augur-inject:contract-predicate:58f8a7e4 */
 
 namespace actio {
 namespace {
@@ -57,7 +57,7 @@ void verifySnapshots(const Json& current, const Snapshots& snapshots) {
 }
 
 std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadline deadline,
-                               std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "bc5da87f", "src/db/backlog_group_create.cpp:56"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:bc5da87f */
+                               std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "517ee458", "src/db/backlog_group_create.cpp:57"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:517ee458 */
     const auto snapshots = readSnapshots(input);
     const auto name = readLabel(input, "name", 200);
     const auto reason = readLabel(input, "reason", 2000);
@@ -80,5 +80,5 @@ std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadl
             )sql", {selected, id}, 0}, deadline);
         return id;
     });
-}, connection, deadline, team, input); /* augur-inject:contract-end:bc5da87f */ }
+}, connection, deadline, team, input); /* augur-inject:contract-end:517ee458 */ }
 }

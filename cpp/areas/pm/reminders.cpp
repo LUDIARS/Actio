@@ -3,10 +3,12 @@
 #include <format>
 #include "pm_reminders.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:ec1b794f */
+#include "contracts/pm_project_reminders_contract.hpp" /* augur-inject:contract-predicate:d3d0a215 */
 
 namespace actio::pm {
 std::vector<Notification> projectReminders(const Project& project, std::int64_t now,
-                                           const std::function<std::vector<portus::Json>()>& loadTasks) {
+                                           const std::function<std::vector<portus::Json>()>& loadTasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-176", "e4280b75", "areas/pm/reminders.cpp:8"}, actio::contracts::pm_project_reminders, [&]() -> std::vector<Notification> { /* augur-inject:contract-wrap:e4280b75 */
     const auto settings = pmReminderSettings(project.reminderSettings);
     const auto& check = settings.at("dailyCheckTime").as_string();
     const auto local = localTime(now);
@@ -39,5 +41,5 @@ std::vector<Notification> projectReminders(const Project& project, std::int64_t 
             std::format("完了 {}/{} ({:.0f}%)・納期間近 {} 件・納期超過 {} 件", closed, tasks.size(), rate, warned, overdue.size())));
     }
     return news;
-}
+}, project, now, loadTasks); /* augur-inject:contract-end:e4280b75 */ }
 }

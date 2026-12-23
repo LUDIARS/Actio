@@ -4,8 +4,8 @@
   "importFrom": "augur/contract_runtime.hpp",
   "contracts": [
     {
-      "id": "C-55",
-      "criterion": "C-55 matchesTaskPageOrder(sql, sort): タスク一覧の SQL に要求ごとの順位と同順位の並びが含まれ、sort 省略時は updated_at と id の降順になる",
+      "id": "C-88",
+      "criterion": "C-88 matchesTaskPageOrder(sql, sort): タスク一覧の SQL に要求ごとの順位と同順位の並びが含まれ、sort 省略時は updated_at と id の降順になる",
       "symbol": "matchesTaskPageOrder",
       "file": "tests/task_read.cpp",
       "module": "contracts/task_page_order_contract.hpp",
@@ -37,7 +37,7 @@
       "file": "src/http/local_access.cpp",
       "module": "contracts/local_access.hpp",
       "mode": "observe",
-      "sample": 1
+      "sample": 0.01
     },
     {
       "id": "C-31",
@@ -46,7 +46,7 @@
       "file": "src/http/local_owner.cpp",
       "module": "contracts/local_owner.hpp",
       "mode": "observe",
-      "sample": 1
+      "sample": 0.01
     },
     {
       "id": "C-32",
@@ -469,7 +469,7 @@
       "file": "src/db/backlog_fingerprint.cpp",
       "module": "contracts/backlog_fingerprint_contract.hpp",
       "mode": "observe",
-      "sample": 1
+      "sample": 0.01
     },
     {
       "id": "C-79",
@@ -549,6 +549,474 @@
       "symbol": "publicBountyRows",
       "file": "src/http/public_issue_view.cpp",
       "module": "contracts/public_issue_bounties.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-100",
+      "criterion": "C-100 humanTeamRole(user, role): AI メンバーには行の役割が何であっても人間の判断に使える役割を与えず、人間の役割はそのまま返す",
+      "symbol": "humanTeamRole",
+      "file": "areas/access/guards.cpp",
+      "module": "areas/access/contracts/human_team_role_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-101",
+      "criterion": "C-101 canViewTask(viewer, owner, assignee, team): 全件を見られない利用者には、自分が作った・担当した・所属チームのタスクだけを見せる",
+      "symbol": "canViewTask",
+      "file": "areas/access/guards.cpp",
+      "module": "areas/access/contracts/can_view_task_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-102",
+      "criterion": "C-102 isTunnelRequest(peer, headers, access): この PC の cloudflared から公開 host に来た同一 origin の要求だけをトンネルと認める",
+      "symbol": "isTunnelRequest",
+      "file": "areas/access/deployment.cpp",
+      "module": "areas/access/contracts/tunnel_request_contract.hpp",
+      "mode": "observe",
+      "sample": 0.01
+    },
+    {
+      "id": "C-103",
+      "criterion": "C-103 isPublicRead(method, path): ローカルモードの境界の外に置くのは公開イシューの読み取りだけで、書き込みは常に境界の内に残す",
+      "symbol": "isPublicRead",
+      "file": "areas/access/deployment.cpp",
+      "module": "areas/access/contracts/public_read_contract.hpp",
+      "mode": "observe",
+      "sample": 0.01
+    },
+    {
+      "id": "C-104",
+      "criterion": "C-104 isLocalOwnerRequest(request): 持ち主と認めるのは、この PC からの直接の要求か、Access の証明を持って境界を通った要求だけ",
+      "symbol": "isLocalOwnerRequest",
+      "file": "src/http/local_access.cpp",
+      "module": "areas/access/contracts/local_owner_request_contract.hpp",
+      "mode": "observe",
+      "sample": 0.01
+    },
+    {
+      "id": "C-120",
+      "criterion": "C-120 failureReply(failure, production): 捕まえなかった失敗は 400〜599 の JSON になり、production の 500 は失敗の中身を含まない",
+      "symbol": "failureReply",
+      "file": "areas/platform/envelope.cpp",
+      "module": "areas/platform/contracts/failure_reply_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-121",
+      "criterion": "C-121 preflightReply(policy, request): preflight は本文の無い 204 で、許可する origin は要求が名乗った値か * だけを返す",
+      "symbol": "preflightReply",
+      "file": "areas/platform/envelope.cpp",
+      "module": "areas/platform/contracts/preflight_reply_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-122",
+      "criterion": "C-122 parseActingFor(value): 操作ログに入る申告は discord: か slack: と英数字・_・- の 1〜64 文字だけ",
+      "symbol": "parseActingFor",
+      "file": "areas/platform/envelope.cpp",
+      "module": "areas/platform/contracts/parse_acting_for_contract.hpp",
+      "mode": "observe",
+      "sample": 0.01
+    },
+    {
+      "id": "C-123",
+      "criterion": "C-123 parseSecretKeys(list): Vault に求めるキーは重複の無い 1〜64 個で、この PC の配備設定を含まない",
+      "symbol": "parseSecretKeys",
+      "file": "areas/platform/settings_source.cpp",
+      "module": "areas/platform/contracts/parse_secret_keys_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-124",
+      "criterion": "C-124 isTableName(name): DB 閲覧と export が SQL に入れる表名は、引用符・空白・区切り文字を含まない",
+      "symbol": "isTableName",
+      "file": "areas/platform/table_json.cpp",
+      "module": "areas/platform/contracts/is_table_name_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-140",
+      "criterion": "C-140 canManageGroup(systemRole, memberRole): システムの admin か、グループの owner・leader だけに管理を許す",
+      "symbol": "canManageGroup",
+      "file": "areas/collab/groups.cpp",
+      "module": "areas/collab/contracts/can_manage_group_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-141",
+      "criterion": "C-141 changeMemberRole(db, group, target, role): 役割は leader か member だけを保存し、保存した役割を返す",
+      "symbol": "changeMemberRole",
+      "file": "areas/collab/groups.cpp",
+      "module": "areas/collab/contracts/change_member_role_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-142",
+      "criterion": "C-142 requireModules(input): ACTIO_MODULES にある ID だけの配列を通す",
+      "symbol": "requireModules",
+      "file": "areas/collab/groups.cpp",
+      "module": "areas/collab/contracts/require_modules_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-143",
+      "criterion": "C-143 createApiClient(db, user, input): 頼まれた scope だけを持つ API キーを作り、省略時は calendar・reminders・schedules に限る",
+      "symbol": "createApiClient",
+      "file": "areas/collab/api_clients.cpp",
+      "module": "areas/collab/contracts/create_api_client_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-144",
+      "criterion": "C-144 updateProjectTask(db, id, body): project_id のあるタスクだけを変え、done への変更で完了時刻を入れ、done からの変更で消す",
+      "symbol": "updateProjectTask",
+      "file": "areas/collab/external_tasks.cpp",
+      "module": "areas/collab/contracts/update_project_task_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-145",
+      "criterion": "C-145 applyCodeBlock(body, language, platform): 本文を変えずに、LINE は ---、ほかは ``` で囲む",
+      "symbol": "applyCodeBlock",
+      "file": "areas/collab/templates.cpp",
+      "module": "areas/collab/contracts/apply_code_block_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-146",
+      "criterion": "C-146 createWebhook(db, user, input): webhook を作り、32 バイトの乱数の secret を hex で 1 度だけ返す",
+      "symbol": "createWebhook",
+      "file": "areas/collab/webhooks.cpp",
+      "module": "areas/collab/contracts/create_webhook_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-170",
+      "criterion": "C-170 syncProject(project, deps): 外部の変更の取り込みと未送信編集の書き戻しを 1 回行い、件数とエラーを返す。外部の失敗はエラーの一覧に入る",
+      "symbol": "syncProject",
+      "file": "areas/pm/sync.cpp",
+      "module": "areas/pm/contracts/pm_sync_project_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-171",
+      "criterion": "C-171 planConflict(base, local, external): 両側の変更を外部優先・フィールド単位・解決待ちのどれかに分け、解決待ちのときだけ重なったフィールドを返す",
+      "symbol": "planConflict",
+      "file": "areas/pm/sync.cpp",
+      "module": "areas/pm/contracts/pm_conflict_plan_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-172",
+      "criterion": "C-172 autoMerge(database, conflict): 未解決のコンフリクトの重なったフィールドだけをモデルの応答で決め、解決結果と書き戻し要否を返す",
+      "symbol": "autoMerge",
+      "file": "areas/pm/merge.cpp",
+      "module": "areas/pm/contracts/pm_auto_merge_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-173",
+      "criterion": "C-173 matchTests(affected, repository): 変更ファイルに対応するテストを返し、ファイル一覧が無いときは missing と言わない",
+      "symbol": "matchTests",
+      "file": "areas/pm/evidence.cpp",
+      "module": "areas/pm/contracts/pm_match_tests_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-174",
+      "criterion": "C-174 forecastProgress(tasks, closures, now, critical): 観測された完了速度だけから完了予測日を返し、速度が無い担当者が残れば null にする",
+      "symbol": "forecastProgress",
+      "file": "areas/pm/analytics.cpp",
+      "module": "areas/pm/contracts/pm_forecast_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-175",
+      "criterion": "C-175 gompertzReport(project, series, now): 累積バグ数の系列から収束の予測を返し、点の数を変えない",
+      "symbol": "gompertzReport",
+      "file": "areas/pm/analytics.cpp",
+      "module": "areas/pm/contracts/pm_gompertz_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-176",
+      "criterion": "C-176 projectReminders(project, now, loadTasks): チェック時刻を過ぎたプロジェクトの納期と日次の通知を、1 日 1 回に絞れるキー付きで返す",
+      "symbol": "projectReminders",
+      "file": "areas/pm/reminders.cpp",
+      "module": "areas/pm/contracts/pm_project_reminders_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-177",
+      "criterion": "C-177 deleteAnswer(operations, services, project, user): 同期中でないプロジェクトを配下ごと削除し、削除した ID を返す",
+      "symbol": "deleteAnswer",
+      "file": "areas/pm/operations.cpp",
+      "module": "areas/pm/contracts/pm_project_deleted_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-190",
+      "criterion": "C-190 taskStatusLedgerEvent(before, after, origin): 状態が変わった Cc プロジェクトのタスクだけに、タスク・プロジェクト・新しい状態を指す変更列の記録を作る",
+      "symbol": "taskStatusLedgerEvent",
+      "file": "areas/team/ledger.cpp",
+      "module": "areas/team/contracts/ledger_event_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-191",
+      "criterion": "C-191 alignTaskExecutor(changes, current, input): AI メンバーが責任者のチームタスクは、作業者がその AI メンバーになるか、食い違う指定として拒否される",
+      "symbol": "alignTaskExecutor",
+      "file": "src/db/task_write_rules.cpp",
+      "module": "areas/team/contracts/task_executor_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-192",
+      "criterion": "C-192 aiOnlyReason(recipientIds): 宛先が AI メンバーだけの通知にだけ、送らない理由を付ける",
+      "symbol": "aiOnlyReason",
+      "file": "areas/team/notifications.cpp",
+      "module": "areas/team/contracts/ai_only_reason_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-193",
+      "criterion": "C-193 syncTeamScopes(call, base, scopes): 本社と子会社の範囲ごとに 1 件ずつ、順番どおりに成否を返す",
+      "symbol": "syncTeamScopes",
+      "file": "areas/team/sync.cpp",
+      "module": "areas/team/contracts/team_sync_scopes_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-194",
+      "criterion": "C-194 parseCcProjects(payload): 形の正しい応答は全件を残し、改名元に自分の code を含めない",
+      "symbol": "parseCcProjects",
+      "file": "areas/team/project_plan.cpp",
+      "module": "areas/team/contracts/cc_project_parse_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-195",
+      "criterion": "C-195 planProjectRenames(projects): Cc に残っている code は付け替えず、消えた code は最初に名乗ったプロジェクトへ 1 回だけ付け替える",
+      "symbol": "planProjectRenames",
+      "file": "areas/team/project_plan.cpp",
+      "module": "areas/team/contracts/cc_project_renames_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-196",
+      "criterion": "C-196 planTeamBindings(projects, previous): チームが変わって 1 つになったプロジェクトだけが、タスクにチームを付ける",
+      "symbol": "planTeamBindings",
+      "file": "areas/team/project_plan.cpp",
+      "module": "areas/team/contracts/cc_project_bindings_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-197",
+      "criterion": "C-197 transferTeamSprints(connection, deadline, input, actor): 指定した 2 チームと下見かどうかを返し、実際に移したときだけ記録の id を付ける",
+      "symbol": "transferTeamSprints",
+      "file": "areas/team/sprint_transfer.cpp",
+      "module": "areas/team/contracts/sprint_transfer_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-198",
+      "criterion": "C-198 taskDeadline(value): 期限を秒までの UTC の文字列にし、期限を消す null だけを null のまま返す",
+      "symbol": "taskDeadline",
+      "file": "src/db/task_write_input.cpp",
+      "module": "areas/team/contracts/task_deadline_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-210",
+      "criterion": "C-210 praeformaRequestHeaders(baseUrl, token, method): Pf への書き込みにだけ PRAEFORMA_URL の Origin を付ける",
+      "symbol": "praeformaRequestHeaders",
+      "file": "areas/plansupport/praeforma/client.cpp",
+      "module": "areas/plansupport/contracts/praeforma_request_headers_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-211",
+      "criterion": "C-211 admitRevisionRegistration(task): Pf で対応済み・却下の仕様修正タスクだけを拒否する",
+      "symbol": "admitRevisionRegistration",
+      "file": "areas/plansupport/praeforma/revision_task.cpp",
+      "module": "areas/plansupport/contracts/admit_revision_registration_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-212",
+      "criterion": "C-212 planRevisionWriteback(task, actioTask): open は着手中と参照、着手中は参照だけ、終わったものには何も書き戻さない",
+      "symbol": "planRevisionWriteback",
+      "file": "areas/plansupport/praeforma/revision_task.cpp",
+      "module": "areas/plansupport/contracts/plan_revision_writeback_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-213",
+      "criterion": "C-213 revisionAnnotationLine(annotation, index): 注釈 1 つを番号付きの 1 行にする",
+      "symbol": "revisionAnnotationLine",
+      "file": "areas/plansupport/praeforma/revision_task.cpp",
+      "module": "areas/plansupport/contracts/revision_annotation_line_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-214",
+      "criterion": "C-214 parseRevisionTaskDetail(raw, project, task): 要求したプロジェクトとタスクの応答だけを通す",
+      "symbol": "parseRevisionTaskDetail",
+      "file": "areas/plansupport/praeforma/revision_task.cpp",
+      "module": "areas/plansupport/contracts/parse_revision_task_detail_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-215",
+      "criterion": "C-215 implementationState(subject, tasks, confirmed): 全タスクの完了と人間の確認がそろったときだけ completed にする",
+      "symbol": "implementationState",
+      "file": "areas/plansupport/praeforma/implementation.cpp",
+      "module": "areas/plansupport/contracts/implementation_state_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-216",
+      "criterion": "C-216 alignExecutor(assignee, previousAssignee, current): AI メンバーが責任者のタスクは、その AI を作業者にする",
+      "symbol": "alignExecutor",
+      "file": "areas/plansupport/store/executor.cpp",
+      "module": "areas/plansupport/contracts/align_executor_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-230",
+      "criterion": "C-230 isPhaseWrite(method, path): スクラムマスターを名乗る書き込みは、フェーズの確認内容の PUT と判断の POST だけを通す",
+      "symbol": "isPhaseWrite",
+      "file": "areas/sprint/scrum_master/boundary.cpp",
+      "module": "areas/sprint/contracts/phase_write_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-231",
+      "criterion": "C-231 interpretBreakerStatus(status): 200 だけを許可し、409 を遮断、未設定・接続不能・その他の応答を保留とする (Node 版 C-22 と同じ)",
+      "symbol": "interpretBreakerStatus",
+      "file": "areas/sprint/autonomous/breaker.cpp",
+      "module": "areas/sprint/contracts/breaker_status_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-232",
+      "criterion": "C-232 canAdvanceLoop(status, effect, breaker): 保留中のループは進めず、観測以外は遮断照会の許可があるときだけ進める (Node 版 C-23 と同じ)",
+      "symbol": "canAdvanceLoop",
+      "file": "areas/sprint/terpsichore/autonomous/step.cpp",
+      "module": "areas/sprint/contracts/advance_loop_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-233",
+      "criterion": "C-233 ownsLoop(client, bound): 自律スプリントを操作できるのは、登録した API クライアントだけ (Node 版 C-24 と同じ)",
+      "symbol": "ownsLoop",
+      "file": "areas/sprint/autonomous/loop.cpp",
+      "module": "areas/sprint/contracts/loop_owner_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-234",
+      "criterion": "C-234 parseCcAdmins(setting): 1 つでも不正か重複があれば管理者を 1 人も認めない",
+      "symbol": "parseCcAdmins",
+      "file": "areas/sprint/dialogue/admins.cpp",
+      "module": "areas/sprint/contracts/cc_admins_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-260",
+      "criterion": "C-260 validDiscordSignature(body, timestamp, signature, key, now): Ed25519 の署名が時刻と本文に一致し、時刻が前後 5 分以内の要求だけを受け付ける",
+      "symbol": "validDiscordSignature",
+      "file": "areas/chat/signature.cpp",
+      "module": "areas/chat/contracts/signature_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-261",
+      "criterion": "C-261 leaseAvailable(current, owner, now): ほかの持ち主の期限が残っている間はリースを取らせない",
+      "symbol": "leaseAvailable",
+      "file": "areas/chat/records.cpp",
+      "module": "areas/chat/contracts/lease_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-262",
+      "criterion": "C-262 stateAfterFailure(failure): 相手が拒否した送信だけを failed、ほかの失敗は unknown にし、自動で再送の列へ戻さない",
+      "symbol": "stateAfterFailure",
+      "file": "areas/chat/outbox.cpp",
+      "module": "areas/chat/contracts/delivery_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-263",
+      "criterion": "C-263 backlogCommand(content): 先頭にある明示のコマンドだけを受付とし、その後ろの本文を返す",
+      "symbol": "backlogCommand",
+      "file": "areas/chat/triggers.cpp",
+      "module": "areas/chat/contracts/command_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-264",
+      "criterion": "C-264 requireIntakeInformation(review): 目的・変更・完了条件の不足を、審査の結果によらず質問として残す",
+      "symbol": "requireIntakeInformation",
+      "file": "areas/chat/intake_store.cpp",
+      "module": "areas/chat/contracts/intake_contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-265",
+      "criterion": "C-265 splitChatText(text, limit): 本文を欠かさず順に、上限以下の長さへ分ける",
+      "symbol": "splitChatText",
+      "file": "areas/chat/discord_transport.cpp",
+      "module": "areas/chat/contracts/split_contract.hpp",
       "mode": "observe",
       "sample": 1
     }

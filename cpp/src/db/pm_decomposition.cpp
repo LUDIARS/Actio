@@ -4,7 +4,7 @@
 #include <map>
 #include <set>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:99070655 */
-#include "../../contracts/pm_decomposition.hpp" /* augur-inject:contract-predicate:0eec6c8f */
+#include "../../contracts/pm_decomposition.hpp" /* augur-inject:contract-predicate:94bef7fb */
 
 namespace actio {
 namespace {
@@ -43,7 +43,7 @@ void appendReason(std::string& reason, std::string_view extra) {
 }
 
 Json calculatePmDecomposition(const std::vector<portus::DbRow>& rows,
-                              std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-70", "f41d776e", "src/db/pm_decomposition.cpp:43"}, actio::contracts::pm_decomposition, [&]() -> Json { /* augur-inject:contract-wrap:f41d776e */
+                              std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-70", "ff83cb55", "src/db/pm_decomposition.cpp:43"}, actio::contracts::pm_decomposition, [&]() -> Json { /* augur-inject:contract-wrap:ff83cb55 */
     const DecompositionInputs inputs(rows);
     const auto path = calculatePmCriticalPath(rows, now);
     std::set<std::string_view> criticalIds;
@@ -75,7 +75,7 @@ Json calculatePmDecomposition(const std::vector<portus::DbRow>& rows,
         return left.at("dependencyCount").as_number() > right.at("dependencyCount").as_number();
     });
     return Json::object({{"recommendations", Json(std::move(recommendations))}});
-}, rows, now); /* augur-inject:contract-end:f41d776e */ }
+}, rows, now); /* augur-inject:contract-end:ff83cb55 */ }
 
 Json readPmDecomposition(portus::DbConnection& connection, portus::DbDeadline deadline,
                          std::string_view project) {

@@ -3,6 +3,8 @@
 #include "portus/crypto.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:426231d7 */
+#include "contracts/delivery_contract.hpp" /* augur-inject:contract-predicate:70208a15 */
 
 namespace actio::chat {
 using portus::Json;
@@ -20,7 +22,7 @@ void enqueue(Tx& tx, std::string_view team, std::string_view key, const Json& pa
         {"resultId", nullptr}, {"lastError", nullptr}, {"createdAt", portus::iso_time(now)}}), now, "queued");
 }
 
-std::string stateAfterFailure(const DeliveryFailure& failure) { return failure.refused ? "failed" : "unknown"; }
+std::string stateAfterFailure(const DeliveryFailure& failure) { return ::augur::invoke_observed(::augur::ContractSpec{"C-262", "9276af98", "areas/chat/outbox.cpp:23"}, actio::chat::contracts::delivery_failure, [&]() -> std::string { /* augur-inject:contract-wrap:9276af98 */ return failure.refused ? "failed" : "unknown"; }, failure); /* augur-inject:contract-end:9276af98 */ }
 
 void Outbox::enqueue(std::string_view team, std::string_view key, const Json& payload, std::int64_t now) {
     records_.transaction(team, [&](Tx& tx) { chat::enqueue(tx, team, key, payload, now); });

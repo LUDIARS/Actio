@@ -3,6 +3,8 @@
 #include "js_date.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:6a242c0d */
+#include "../../areas/team/contracts/task_deadline_contract.hpp" /* augur-inject:contract-predicate:487c56f7 */
 
 namespace actio {
 namespace {
@@ -102,7 +104,7 @@ void applySizing(Json& changes, const Json& input) {
 }
 }
 
-portus::Json taskDeadline(const Json& value) {
+portus::Json taskDeadline(const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-198", "ea8f3b50", "src/db/task_write_input.cpp:105"}, actio::contracts::task_deadline, [&]() -> portus::Json { /* augur-inject:contract-wrap:ea8f3b50 */
     if (value.is_null()) return {};
     constexpr double earliest = -62'135'596'800, latest = 253'402'300'799;  // Years 1 to 9999.
     auto seconds = value.as_number();
@@ -118,7 +120,7 @@ portus::Json taskDeadline(const Json& value) {
     }
     if (!(seconds >= earliest && seconds <= latest) || std::trunc(seconds) != seconds) throw WriteError("Invalid deadline");
     return jsIsoString(static_cast<std::int64_t>(seconds) * 1000);
-}
+}, value); /* augur-inject:contract-end:ea8f3b50 */ }
 
 portus::Json taskChanges(const Json& input, const Json& current) {
     const bool creating = current.is_null();

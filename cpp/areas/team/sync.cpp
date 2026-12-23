@@ -8,6 +8,8 @@
 #include "team_settings.hpp"
 #include "text.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:7e91e8a9 */
+#include "contracts/team_sync_scopes_contract.hpp" /* augur-inject:contract-predicate:bb21a640 */
 
 namespace actio::team {
 namespace {
@@ -184,7 +186,7 @@ std::vector<Scope> configuredScopes(const Services& services) {
     return scopes;
 }
 
-std::vector<ScopeResult> syncTeamScopes(Call& call, const std::string& base, const std::vector<Scope>& scopes) {
+std::vector<ScopeResult> syncTeamScopes(Call& call, const std::string& base, const std::vector<Scope>& scopes) { return ::augur::invoke_observed(::augur::ContractSpec{"C-193", "33b533f1", "areas/team/sync.cpp:187"}, actio::contracts::team_sync_scopes, [&]() -> std::vector<ScopeResult> { /* augur-inject:contract-wrap:33b533f1 */
     std::vector<ScopeResult> results;
     for (const auto& scope : scopes) {
         results.push_back(syncTeamScope(call, base, scope));
@@ -192,7 +194,7 @@ std::vector<ScopeResult> syncTeamScopes(Call& call, const std::string& base, con
             warn("[team-sync] " + scope.value_or("本社") + " の同期に失敗しました (" + failure + ")");
     }
     return results;
-}
+}, call, base, scopes); /* augur-inject:contract-end:33b533f1 */ }
 
 ProjectSync syncProjects(Call& call, const std::string& base) {
     ProjectSync result;

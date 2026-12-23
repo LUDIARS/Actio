@@ -4,6 +4,8 @@
 #include "../store/engine.hpp"
 #include "planning_unicode.hpp"
 #include "tasks.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:80115168 */
+#include "../../contracts/advance_loop_contract.hpp" /* augur-inject:contract-predicate:435540c0 */
 
 namespace actio::sprint {
 using portus::Json;
@@ -76,9 +78,9 @@ void watchClaim(Gate& gate, const Json& run, const Moment& now) {
 }
 }
 
-bool canAdvanceLoop(std::string_view status, std::string_view effect, std::optional<Breaker> breaker) {
+bool canAdvanceLoop(std::string_view status, std::string_view effect, std::optional<Breaker> breaker) { return ::augur::invoke_observed(::augur::ContractSpec{"C-232", "aca771f1", "areas/sprint/terpsichore/autonomous/step.cpp:79"}, actio::contracts::advance_loop, [&]() -> bool { /* augur-inject:contract-wrap:aca771f1 */
     return status == "running" && (effect == "observe" || breaker == Breaker::Allowed);
-}
+}, status, effect, breaker); /* augur-inject:contract-end:aca771f1 */ }
 
 std::string breakerWarning(Breaker verdict) { return verdict == Breaker::Open ? "breaker_open" : "breaker_unavailable"; }
 

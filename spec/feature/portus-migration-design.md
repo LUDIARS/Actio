@@ -30,7 +30,9 @@
 | HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
 | 定期処理 | 7 本すべて移行済み (3.3) |
-| Windows (MSVC) | 未確認 |
+| 並行処理の検査 (ThreadSanitizer) | 43 組をすべて流して、指摘 0 |
+| Augur の契約 (7.1) | 113 件を注入した。43 組の照合で違反 0 |
+| Windows (MSVC) | 未確認。Portus だけは CI で通っている |
 
 ### 2.2 Node 版の動作のうち、そのまま写したもの
 
@@ -50,9 +52,8 @@
 ### 2.3 残っている作業
 
 1. 判定の部品 (lib/terpsichore) の C++ を、標準のビルドに入れる。C++ は Terpsichore の PR に出してある。その `main` に入ったあと、Actio の submodule の参照先を進める。それまで、部品を使う 23 行と定期処理 2 本 (`sprint-gates`、`autonomous-sprint`) はビルドから外れ、チャットの定期処理はスプリントの投稿を止める。
-2. Augur の契約の取り込みと注入 (7.1)。
-3. 切り替え前の条件 (8.2)。
-4. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
+2. 切り替え前の条件 (8.2)。
+3. 切り替えのあと: トークンの利用者 (Cernere のログイン) を、早い時期に移した経路に通す (N2)。
 
 ## 3. 経路と処理の一覧
 
@@ -479,11 +480,11 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 
 ### 7.1 契約 ID
 
-番号はファイルごとに見る。`cpp/augur.contracts.json` は C-28〜C-87 を使う (C-55 は 2 回ある)。Node 用の `augur.contracts.json` (リポジトリ直下) は別の並びで、C-46〜C-61 は 2 つのファイルで別の意味を持つ。area は次の範囲を使う。
+番号はファイルごとに見る。`cpp/augur.contracts.json` は C-28〜C-88 と、下の表の番号を使う。Node 用の `augur.contracts.json` (リポジトリ直下) は別の並びで、C-46〜C-61 は 2 つのファイルで別の意味を持つ。area は次の範囲を使う。
 
 | 担当 | 範囲 | 使用中 |
 |---|---|---|
-| まとめ役・土台 | C-88〜C-99 | なし |
+| まとめ役・土台 | C-88〜C-99 | C-88 (2 回あった C-55 の片方を付け直した) |
 | 01 access | C-100〜C-119 | C-100〜C-104 |
 | 02 platform | C-120〜C-139 | C-120〜C-124 |
 | 03 collab | C-140〜C-169 | C-140〜C-146 |
@@ -493,7 +494,18 @@ area は `cpp/areas/<name>/`。名前空間は `actio::<name>`。PR はすべて
 | 07 sprint | C-230〜C-259 | C-230〜C-234 |
 | 08 chat | C-260〜C-279 | C-260〜C-265 |
 
-area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) と登録の断片 (`cpp/areas/<name>/contracts.json`) だけ。述語は area のテストが直接呼んで確かめている。`cpp/augur.contracts.json` への取り込みと、`::augur::invoke_observed(...)` の注入はまだしていない。クラウドに `augur` が無いので、`augur` のある環境でまとめて 1 回で行う (N8)。`cpp/augur.inject.json` の対象に `areas/**` を足すのも、そのとき。
+述語は area の `cpp/areas/<name>/contracts/<symbol>_contract.hpp` に 1 つずつ置き、登録はすべて `cpp/augur.contracts.json` に書く。契約は `augur` が関数の本体に注入してある (`/* augur-inject:… */` の付いた所)。注入した行は手で直さない。契約か、契約の付いた関数の位置・引数・戻り値を変えたら、Augur のリポジトリで次を流す。
+
+```sh
+node --experimental-strip-types scripts/inject-logs.ts remove --project <Actio>/cpp
+node --experimental-strip-types scripts/inject-logs.ts apply --include-existing --project <Actio>/cpp
+node --experimental-strip-types scripts/inject-logs.ts check --strict --project <Actio>/cpp
+```
+
+- 記録するのは契約の番号・場所・結果だけで、引数と戻り値は記録しない。書き先は `VESTIGIUM_LOGS_DIR` (未設定なら `logs/`) の `contracts.jsonl`。
+- 要求ごと・行ごとに呼ばれる関数は、正常の記録を 100 回に 1 回にする (`sample: 0.01`。C-30・C-31・C-78・C-102・C-103・C-104・C-122)。違反は毎回記録する。
+- 述語は本体のあとに引数を読む。本体の中で引数を書き換えたり `std::move` したりしない。
+- 照合の道具は、C++ 版が違反を 1 件でも記録すると失敗する (7.2)。単体テストは決め打ちの行を返す偽の DB を使うので、テストの記録には違反が残る。
 
 ### 7.2 照合の方法
 
@@ -504,6 +516,7 @@ area にあるのは述語 (`cpp/areas/<name>/contracts/<symbol>_contract.hpp`) 
 - 量: `volume` の suite は、使い続けると増える表を 1,100 行以上にして、一覧・計画・書き込み・WebSocket を比べる。
 - 経路の網羅: `node scripts/cpp-parity/routes.mjs --missing`。
 - suite は `cpp/parity/<area>*.mjs`。判定の部品を使う経路の suite は submodule 側の `cpp/parity` に置き、道具は両方を読む。書き方は `cpp/parity/README.md`。
+- 照合のあいだに C++ 版が Augur の契約の違反を記録したら、失敗にする。
 - UUID は出た順の番号に、実行中の時刻は `<now>` に置き換わる。毎回変わる値は `volatile` で有無だけの比較にする。
 - 両方が 500 番台を返した要求は、応答が同じでも失敗に数える。Node がそう答えるのが正しいと確かめた step だけ `fails: "理由"` を付ける。
 - 時刻を扱う経路は `ACTIO_PARITY_TZ=Asia/Tokyo` でも流す。
@@ -573,7 +586,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 - 決めた違い (7.3) と写した動作 (2.2) を K.M. が見ている。
 - Windows (VS 2026、MSVC) でビルドと CTest が通る。Revisor の審査を通す。未確認。
 - 本物の Cernere・GitHub・Notion・Concordia・Discord・Slack・LLM との通信。どれも代役だけで確かめた。未確認。
-- Augur の契約の注入と観測 (C-100 以降)。
+- Augur の契約を、本物の利用で観測する。照合の代役と使い捨ての DB では違反 0。
 
 定期処理。
 
@@ -615,7 +628,7 @@ DB。
 1. `platform::installSettings` で設定の全層を組み立てる (4.5)。
 2. area を名前順に登録する。CMake が `cpp/areas/*/register.cpp` を見つけて組み込む。
 3. 登録のあとに `DATABASE_URL` を読んで DB のプールを開く。
-4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 64 本。ほかのサービスを待つ要求は、合わせて 48 件、1 つのサービスに 32 件まで (`limitOutbound`)。超えた分は送らずに 503 で混雑を知らせ (`OutboundBusy`)、そのサービスの失敗としては記録しない。残りのスレッドが空くので、遅いサービスが 1 つあっても、ほかの要求はすぐ返る。読み取りを待つ画面が閉じられたら、0.2 秒以内に待ちをやめて枠を空ける。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
+4. HTTP は 127.0.0.1 で待ち受ける。ハンドラのスレッドは 64 本。ほかのサービスを待つ要求は、合わせて 48 件、1 つのサービスに 32 件まで (`limitOutbound`。共通の `fetch` を差し替えるので、スレッドを作る前に掛ける)。超えた分は送らずに 503 で混雑を知らせ (`OutboundBusy`)、そのサービスの失敗としては記録しない。残りのスレッドが空くので、遅いサービスが 1 つあっても、ほかの要求はすぐ返る。読み取りを待つ画面が閉じられたら、0.2 秒以内に待ちをやめて枠を空ける。WebSocket のコマンドは短いもの 4 本、長いもの 2 本。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ、処理ごとに 1 本。
 5. 停止の合図で `Services::stop` を呼ぶ。外部への要求を打ち切り、定期処理を新しく始めない。HTTP は新しい接続を受けず、処理中の要求に応答を返し終えてから閉じる (上限 5 秒)。サーバーと定期処理が止まったあと、`Services::finish` が応答後の仕事を待つ。
 
 判定の部品 (lib/terpsichore)。
@@ -641,14 +654,13 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 土台に残っていること。
 
-1. `cpp/augur.inject.json` の対象に `areas/**` が無い (7.1)。
-2. Portus の変更待ちのもの。変更とテストは用意してある。Portus に出すかは K.M. が決める。
+1. Portus の変更待ちのもの。[Portus の PR 9 番](https://github.com/LUDIARS/Portus/pull/9) に出してある。`main` へのマージは K.M. が行う。入ったら `scripts/cpp-cloud.sh` の `portus_rev` を進め、用意してある Actio 側の変更を入れて、全部を流し直す。
    - `wss://` に繋ぐ (8.2)。証明書と接続先の名前を検証する。
    - 来た `X-Request-Id` を応答とログに使う (Z5)。
    - DB を再起動したあと、切れた待機中の接続を貸し出さない。いまは、残っていた接続の数だけ 503 を返す。
    - 状態コードだけを使う要求で、応答の本文が途中で切れても成否を正しく扱う。いまは、200 を受け取ったあとに切れた通知を次の回にもう一度送る。
    - 想定外の Host への HEAD に、本文を付けずに 421 を返す。
-3. Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
+2. Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
 
@@ -657,6 +669,8 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 - **判定ロジックの置き場所 (B1)。** C++ も Terpsichore リポジトリに置く。Actio は submodule から取り込む。公開範囲は今と変わらない。C++ は Terpsichore の PR に出し、その `main` へのマージは K.M. が行う。
 - **トークンの利用者 (N2)。** 本番に Cernere でログインする利用者はいない。早い時期に移した経路をトークンの利用者に開くのは、切り替えのあとに回す。Cloudflare Access の持ち主は全経路を使える (#173)。
 - **PR とマージ。** GitHub の PR を使う。確認の通った PR はまとめ役が `feat/cpp-backend` に入れる。`main` へのマージは K.M.。
+- **Augur の契約の注入 (N8)。** クラウドで行った。使う npm のパッケージは `web-tree-sitter` と `tree-sitter-wasms` (7.1)。
+- **Portus の変更。** Portus の PR に出す。その `main` へのマージは K.M. が行う。
 - **切り替え。** 本番の切り替えは K.M. が声をかけるまでしない。
 
 ### 決めてもらう点
@@ -675,12 +689,10 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 **N7. PM の同期を C++ に切り替える時期。** 仮: C++ の実装を入れ、`ACTIO_PM_NODE_PORT` があるうちは Node へ中継する。外すと C++ が同期する。
 
-**N8. Augur の契約の注入。** 仮: area は述語と断片だけを持つ。`augur` のある環境で、まとめ役が 1 回で注入する。どの環境で行うかは未定。
-
 **N9. `actio-web` (Node の静的配信と中継)。** 仮: 範囲に入れていない。
 
 **N10. セッションと利用者情報のキャッシュ。** 仮: C++ はプロセス内に持ち、Redis を使わない。TTL は Node と同じ 1 時間。併走中は Node とキャッシュを共有しない。
 
 **N11. AWS SSM からの secret の読み取り。** 移していない。catalog の指定は `env`。本番で使っていなければ、このままにする。
 
-**N12. 来た `X-Request-Id` を応答に返すか。** Portus の変更を用意した (9 章)。入るまでは返さない (Z5)。
+**N12. 来た `X-Request-Id` を応答に返すか。** Portus の PR に出した (9 章)。入るまでは返さない (Z5)。

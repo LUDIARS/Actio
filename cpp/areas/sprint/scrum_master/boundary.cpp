@@ -1,24 +1,27 @@
 #include "boundary.hpp"
 #include "actio/area.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:d8105104 */
+#include "../contracts/phase_write_contract.hpp" /* augur-inject:contract-predicate:a4d3850d */
 
 namespace actio::sprint {
-bool isPhaseWrite(std::string_view method, std::string_view path) {
+bool isPhaseWrite(std::string_view method, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-230", "64568b2e", "areas/sprint/scrum_master/boundary.cpp:5"}, actio::contracts::phase_write, [&]() -> bool { /* augur-inject:contract-wrap:64568b2e */
+    auto rest = path;  // the contract reads the path after this
     const auto literal = [&](std::string_view text) {
-        if (!path.starts_with(text)) return false;
-        path.remove_prefix(text.size());
+        if (!rest.starts_with(text)) return false;
+        rest.remove_prefix(text.size());
         return true;
     };
     // One non-empty segment, up to but not including the next slash.
     const auto segment = [&] {
-        const auto end = path.find('/');
+        const auto end = rest.find('/');
         if (end == 0 || end == std::string_view::npos) return false;
-        path.remove_prefix(end);
+        rest.remove_prefix(end);
         return true;
     };
     if (!literal("/api/teams/") || !segment() || !literal("/planning/sprints/") || !segment() || !literal("/phase/"))
         return false;
-    return (method == "PUT" && path == "context") || (method == "POST" && path == "decisions");
-}
+    return (method == "PUT" && rest == "context") || (method == "POST" && rest == "decisions");
+}, method, path); /* augur-inject:contract-end:64568b2e */ }
 
 portus::Reply scrumMasterBoundary(portus::RequestContext& request, const portus::Next& next) {
     const auto& method = request.method;

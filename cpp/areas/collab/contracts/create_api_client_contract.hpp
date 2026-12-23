@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <string_view>
 #include "augur/contract_runtime.hpp"
-#include "session.hpp"
+#include "../session.hpp"
 
 namespace actio::contracts {
 // A new key has only the scopes that were asked for, or the three defaults, which leave out "tasks".

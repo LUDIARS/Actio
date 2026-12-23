@@ -7,6 +7,8 @@
 #include "portus/util.hpp"
 #include "support.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:9b42f2bd */
+#include "contracts/apply_code_block_contract.hpp" /* augur-inject:contract-predicate:d3f04d53 */
 
 namespace actio::collab {
 namespace {
@@ -116,10 +118,10 @@ std::string substituteVars(std::string text, const Json& vars) {
     return text;
 }
 
-std::string applyCodeBlock(const std::string& body, std::string_view language, std::string_view platform) {
+std::string applyCodeBlock(const std::string& body, std::string_view language, std::string_view platform) { return ::augur::invoke_observed(::augur::ContractSpec{"C-145", "e9c9a4f2", "areas/collab/templates.cpp:119"}, actio::contracts::apply_code_block, [&]() -> std::string { /* augur-inject:contract-wrap:e9c9a4f2 */
     if (platform == "line") return "---\n" + body + "\n---";
     return "```" + std::string(platform == "slack" ? "" : language) + '\n' + body + "\n```";
-}
+}, body, language, platform); /* augur-inject:contract-end:e9c9a4f2 */ }
 
 Json listTemplates(Session db) {
     return readList(db, {templateDocument(), "notification_templates WHERE TRUE", "created_at", "id", {}});

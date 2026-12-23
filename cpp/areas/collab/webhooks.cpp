@@ -4,6 +4,8 @@
 #include "preferences.hpp"
 #include "support.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:a441db1e */
+#include "contracts/create_webhook_contract.hpp" /* augur-inject:contract-predicate:e5ca0bae */
 
 namespace actio::collab {
 namespace {
@@ -13,7 +15,7 @@ using portus::Json;
 std::string newSecret() { return portus::hex(portus::random_bytes(32)); }
 }
 
-Json createWebhook(Session db, std::string_view user, const Json& input) {
+Json createWebhook(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-146", "1639218e", "areas/collab/webhooks.cpp:16"}, actio::contracts::create_webhook, [&]() -> Json { /* augur-inject:contract-wrap:1639218e */
     // A missing list takes the column's default; null is refused by the column.
     const auto* events = input.find("events");
     if (events && events->is_null()) refuseAsNode();
@@ -26,7 +28,7 @@ Json createWebhook(Session db, std::string_view user, const Json& input) {
     auto webhook = oneDocument(db.query(sql, bindAll(values)));
     webhook.set("secret", secret);
     return webhook;
-}
+}, db, user, input); /* augur-inject:contract-end:1639218e */ }
 
 void requireWebhook(Session db, std::string_view user, std::string_view role, std::string_view id) {
     const auto rows = db.query("SELECT created_by FROM webhook_endpoints WHERE id = $1", {id});

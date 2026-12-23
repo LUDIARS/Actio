@@ -4,8 +4,8 @@
 #include "portus/id.hpp"
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:7c532562 */
-#include "../../contracts/issue_comments_contract.hpp" /* augur-inject:contract-predicate:17c693a9 */
-#include "../../contracts/issue_comment_created.hpp" /* augur-inject:contract-predicate:7e7ddc35 */
+#include "../../contracts/issue_comments_contract.hpp" /* augur-inject:contract-predicate:208e0a10 */
+#include "../../contracts/issue_comment_created.hpp" /* augur-inject:contract-predicate:e8038471 */
 
 namespace actio {
 namespace {
@@ -30,7 +30,7 @@ Json commentMutation(const std::vector<portus::DbRow>& rows) {
 }
 }
 
-Json readIssueComments(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "9100ab06", "src/db/issue_comments.cpp:29"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:9100ab06 */
+Json readIssueComments(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "134b744f", "src/db/issue_comments.cpp:30"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:134b744f */
     requireIssueTarget(connection, deadline, target);
     return Json::object({{"comments", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
@@ -40,12 +40,12 @@ Json readIssueComments(DbConnection& connection, DbDeadline deadline, const Issu
             'updatedAt', to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         FROM comments WHERE target_type = $1 AND target_id = $2 ORDER BY created_at
         )sql", {target.type, target.id})}});
-}, connection, deadline, target); /* augur-inject:contract-end:9100ab06 */ }
+}, connection, deadline, target); /* augur-inject:contract-end:134b744f */ }
 
-Json issueCommentCreated(std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "82de6ff1", "src/db/issue_comments.cpp:44"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:82de6ff1 */
+Json issueCommentCreated(std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "544ac547", "src/db/issue_comments.cpp:42"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:544ac547 */
     return Json::object({{"id", id}, {"targetType", input.at("targetType")},
         {"targetId", input.at("targetId")}, {"authorId", local_owner_id}, {"body", input.at("body")}});
-}, id, input); /* augur-inject:contract-end:82de6ff1 */ }
+}, id, input); /* augur-inject:contract-end:544ac547 */ }
 
 Json createIssueComment(DbConnection& connection, DbDeadline deadline, const Json& input) {
     const auto& type = input.at("targetType").as_string();

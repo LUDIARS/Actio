@@ -49,7 +49,7 @@ void requireCalendarEvent(DbConnection& connection, DbDeadline deadline, std::st
         throw WriteError("Event not found", 404);
 }
 
-Json listCalendarEvents(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-56", "575170e0", "src/db/external_calendar.cpp:46"}, actio::contracts::external_calendar_list, [&]() -> Json { /* augur-inject:contract-wrap:575170e0 */
+Json listCalendarEvents(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-56", "575170e0", "src/db/external_calendar.cpp:47"}, actio::contracts::external_calendar_list, [&]() -> Json { /* augur-inject:contract-wrap:575170e0 */
     // Node leaves the order to the database; created_at then id keeps pages stable.
     const auto sql = "SELECT " + std::string(listedJson)
         + " FROM personal_events WHERE user_id = $1 ORDER BY created_at, id";
@@ -62,7 +62,7 @@ Json readCalendarEvent(DbConnection& connection, DbDeadline deadline, std::strin
     return single(connection.query({sql, {event, user}, 1}, deadline), 404, "Event not found");
 }
 
-Json createCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-57", "eca7e93a", "src/db/external_calendar.cpp:59"}, actio::contracts::external_calendar_create, [&]() -> Json { /* augur-inject:contract-wrap:eca7e93a */
+Json createCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-57", "eca7e93a", "src/db/external_calendar.cpp:60"}, actio::contracts::external_calendar_create, [&]() -> Json { /* augur-inject:contract-wrap:eca7e93a */
     const auto columns = calendarEventCreate(input);
     std::vector<std::optional<std::string>> values{portus::uuidv4(), std::string(user)};
     values.insert(values.end(), columns.values.begin(), columns.values.end());
@@ -79,7 +79,7 @@ Json createCalendarEvent(DbConnection& connection, DbDeadline deadline, std::str
 }, connection, deadline, user, input); /* augur-inject:contract-end:eca7e93a */ }
 
 Json updateCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view event,
-                         const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-58", "fc7823aa", "src/db/external_calendar.cpp:75"}, actio::contracts::external_calendar_update, [&]() -> Json { /* augur-inject:contract-wrap:fc7823aa */
+                         const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-58", "fc7823aa", "src/db/external_calendar.cpp:76"}, actio::contracts::external_calendar_update, [&]() -> Json { /* augur-inject:contract-wrap:fc7823aa */
     const auto columns = calendarEventUpdate(input);
     std::vector<std::optional<std::string>> values{std::string(event), std::string(user)};
     for (std::size_t column = 0; column < calendar_event_keys.size(); ++column) {
@@ -104,7 +104,7 @@ Json updateCalendarEvent(DbConnection& connection, DbDeadline deadline, std::str
     return single(connection.query({sql, bindText(values), 1}, deadline), 404, "Event not found");
 }, connection, deadline, user, event, input); /* augur-inject:contract-end:fc7823aa */ }
 
-Json deleteCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view event) { return ::augur::invoke_observed(::augur::ContractSpec{"C-59", "9ee525bb", "src/db/external_calendar.cpp:101"}, actio::contracts::external_calendar_delete, [&]() -> Json { /* augur-inject:contract-wrap:9ee525bb */
+Json deleteCalendarEvent(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view event) { return ::augur::invoke_observed(::augur::ContractSpec{"C-59", "9ee525bb", "src/db/external_calendar.cpp:102"}, actio::contracts::external_calendar_delete, [&]() -> Json { /* augur-inject:contract-wrap:9ee525bb */
     if (unusableId(event)
         || connection.query({"DELETE FROM personal_events WHERE id = $1 AND user_id = $2 RETURNING id",
                              {event, user}, 1}, deadline).empty())

@@ -8,6 +8,8 @@
 #include "text.hpp"
 #include "triggers.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:a90f652e */
+#include "contracts/intake_contract.hpp" /* augur-inject:contract-predicate:119e45e6 */
 
 namespace actio::chat {
 namespace {
@@ -47,7 +49,7 @@ std::string reviewText(const Json& review) {
 }
 }
 
-Json requireIntakeInformation(const Json& review) {
+Json requireIntakeInformation(const Json& review) { return ::augur::invoke_observed(::augur::ContractSpec{"C-264", "cca3059b", "areas/chat/intake_store.cpp:50"}, actio::chat::contracts::intake_information, [&]() -> Json { /* augur-inject:contract-wrap:cca3059b */
     auto questions = Json::array();
     const auto ask = [&](const Json& question) {
         const auto& asked = questions.items();
@@ -58,7 +60,7 @@ Json requireIntakeInformation(const Json& review) {
     if (review.at("acceptance").items().empty()) ask("完了と判断できる条件を教えてください。");
     for (const auto& question : review.at("questions").items()) ask(question);
     return with(review, {{"questions", questions}});
-}
+}, review); /* augur-inject:contract-end:cca3059b */ }
 
 void IntakeStore::receive(const Json& message, const Received& options, std::int64_t now) {
     const auto& team = textAt(message, "teamId");

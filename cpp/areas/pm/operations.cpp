@@ -9,6 +9,8 @@
 #include "sync.hpp"
 #include "sync_store.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:5b2a4021 */
+#include "contracts/pm_project_deleted_contract.hpp" /* augur-inject:contract-predicate:789ec80d */
 
 namespace actio::pm {
 namespace {
@@ -67,11 +69,11 @@ Json syncAnswer(Operations& operations, Services& services, const Project& proje
     return Json::object({{"result", std::move(result)}, {"lastSyncedAt", syncedAt}});
 }
 
-Json deleteAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) {
+Json deleteAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-177", "37500a27", "areas/pm/operations.cpp:70"}, actio::contracts::pm_project_deleted, [&]() -> Json { /* augur-inject:contract-wrap:37500a27 */
     operations.remove(services, project.id);
     services.activity->write(user, "", "PMプロジェクト削除", "「" + project.name + "」");
     return Json::object({{"deleted", project.id}});
-}
+}, operations, services, project, user); /* augur-inject:contract-end:37500a27 */ }
 
 Json statusAnswer(const Operations& operations, const Project& project) {
     const auto* status = operations.running(project.id) ? "syncing"

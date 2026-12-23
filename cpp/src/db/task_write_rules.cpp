@@ -7,6 +7,8 @@
 #include "portus/util.hpp"
 #include "task_write_input.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:046d3ea0 */
+#include "../../areas/team/contracts/task_executor_contract.hpp" /* augur-inject:contract-predicate:44483a0f */
 
 namespace actio {
 namespace {
@@ -161,7 +163,7 @@ bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, std::strin
     return assignee == local_owner_id || isTeamMember(connection, deadline, team, assignee);
 }
 
-void alignTaskExecutor(Json& changes, const Json& current, const Json& input) {
+void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-191", "bd52048a", "src/db/task_write_rules.cpp:164"}, actio::contracts::task_executor, [&]() -> void { /* augur-inject:contract-wrap:bd52048a */
     if (next(changes, current, "teamId").as_string().empty()) return;
     const auto requested = [&](std::string_view key, std::string_view alias) {
         const auto* value = input.find(key);
@@ -185,7 +187,7 @@ void alignTaskExecutor(Json& changes, const Json& current, const Json& input) {
         changes.set("executorType", "human");
         changes.set("aiExecutor", Json());
     }
-}
+}, changes, current, input); /* augur-inject:contract-end:bd52048a */ }
 
 void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current,
                        const Json& input) {

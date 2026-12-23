@@ -3,6 +3,8 @@
 #include "actio/team/ai_member.hpp"
 #include "portus/id.hpp"
 #include "task_notifications.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:c60d24f0 */
+#include "contracts/ai_only_reason_contract.hpp" /* augur-inject:contract-predicate:f1535b19 */
 
 namespace actio::team {
 namespace {
@@ -29,7 +31,7 @@ bool insert(portus::DbConnection& connection, portus::DbDeadline deadline, const
 }
 }
 
-std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipientIds) {
+std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipientIds) { return ::augur::invoke_observed(::augur::ContractSpec{"C-192", "afe0d7a7", "areas/team/notifications.cpp:32"}, actio::contracts::ai_only_reason, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:afe0d7a7 */
     std::string skipped;
     for (const auto& id : recipientIds) {
         if (!isAiMember(id)) return std::nullopt;
@@ -38,7 +40,7 @@ std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipien
     }
     if (recipientIds.empty()) return std::nullopt;
     return "recipient is an AI member (" + skipped + "); human notification was not sent";
-}
+}, recipientIds); /* augur-inject:contract-end:afe0d7a7 */ }
 
 Json deliveryPayload(const Notification& notification, std::string frontendUrl) {
     while (frontendUrl.ends_with('/')) frontendUrl.pop_back();

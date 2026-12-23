@@ -8,6 +8,8 @@
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:8d22448b */
+#include "contracts/pm_match_tests_contract.hpp" /* augur-inject:contract-predicate:d0da5217 */
 
 namespace actio::pm {
 namespace {
@@ -37,7 +39,7 @@ struct Utf16Order { bool operator()(const std::string& a, const std::string& b) 
 using SortedTexts = std::set<std::string, Utf16Order>;
 }
 
-TestMatch matchTests(const std::vector<std::string>& affected, const std::optional<std::vector<std::string>>& repository) {
+TestMatch matchTests(const std::vector<std::string>& affected, const std::optional<std::vector<std::string>>& repository) { return ::augur::invoke_observed(::augur::ContractSpec{"C-173", "4166c540", "areas/pm/evidence.cpp:40"}, actio::contracts::pm_match_tests, [&]() -> TestMatch { /* augur-inject:contract-wrap:4166c540 */
     SortedTexts matched;
     std::set<std::string> sources;
     for (const auto& path : affected) {
@@ -51,7 +53,7 @@ TestMatch matchTests(const std::vector<std::string>& affected, const std::option
     // Without a file list, no changed test does not mean that there is none.
     if (!affected.empty()) result.coverage = !result.files.empty() ? "found" : repository ? "missing" : "unknown";
     return result;
-}
+}, affected, repository); /* augur-inject:contract-end:4166c540 */ }
 
 Evidence collectEvidence(const Project& project, const std::string& externalId, const Services& services) {
     Evidence evidence;

@@ -372,6 +372,12 @@ try {
   await Promise.all([0, 1].map(async () => {
     for (let next = queue.shift(); next; next = queue.shift()) failed += await compare(next);
   }));
+  // C++ 版が比較のあいだに記録した契約に、違反があってはならない。
+  const observed = join(scratch, "logs/contracts.jsonl");
+  const broken = !existsSync(observed) ? [] : readFileSync(observed, "utf8").split("\n").filter(Boolean)
+    .map(line => JSON.parse(line)).filter(entry => entry.msg !== "contract observed");
+  for (const entry of new Set(broken.map(entry => `${entry.ctx.contract} ${entry.msg} (${entry.ctx.where})`))) console.log(`✗ 契約: ${entry}`);
+  if (broken.length) ++failed;
 } finally {
   for (const cleanup of cleanups.reverse()) { try { cleanup(); } catch { /* 片付けの失敗は結果を変えない */ } }
   if (process.env.ACTIO_PARITY_KEEP) console.log(`記録: ${scratch}`);

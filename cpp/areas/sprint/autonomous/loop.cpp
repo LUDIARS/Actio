@@ -1,4 +1,6 @@
 #include "loop.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:2e8f93e0 */
+#include "../contracts/loop_owner_contract.hpp" /* augur-inject:contract-predicate:7e68b40e */
 
 namespace actio::sprint {
 using portus::Json;
@@ -16,9 +18,9 @@ std::vector<Json> runningLoops(Gate& gate) {
     return gate.all(selectLoop + " WHERE status = 'running' ORDER BY team_id", {});
 }
 
-bool ownsLoop(const std::optional<std::string>& client, std::string_view bound) {
+bool ownsLoop(const std::optional<std::string>& client, std::string_view bound) { return ::augur::invoke_observed(::augur::ContractSpec{"C-233", "f7ef53e8", "areas/sprint/autonomous/loop.cpp:19"}, actio::contracts::loop_owner, [&]() -> bool { /* augur-inject:contract-wrap:f7ef53e8 */
     return client && !client->empty() && *client == bound;
-}
+}, client, bound); /* augur-inject:contract-end:f7ef53e8 */ }
 
 Json getLoop(Gate& gate, std::string_view team, const std::optional<std::string>& client) {
     auto run = findLoop(gate, team);

@@ -5,6 +5,8 @@
 #include "task_projection.hpp"
 #include "task_write_lock.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:c5b3d178 */
+#include "contracts/update_project_task_contract.hpp" /* augur-inject:contract-predicate:d81bfbed */
 
 namespace actio::collab {
 namespace {
@@ -72,7 +74,7 @@ Json createProjectTask(Session db, const Json& input) {
     return oneDocument(db.query(sql, bindAll(values)));
 }
 
-ProjectTaskChange updateProjectTask(Session db, std::string_view id, const std::function<const Json&()>& body) {
+ProjectTaskChange updateProjectTask(Session db, std::string_view id, const std::function<const Json&()>& body) { return ::augur::invoke_observed(::augur::ContractSpec{"C-144", "3af00e2d", "areas/collab/external_tasks.cpp:75"}, actio::contracts::update_project_task, [&]() -> ProjectTaskChange { /* augur-inject:contract-wrap:3af00e2d */
     lockTaskWrites(db.connection, db.deadline);
     auto before = oneDocument(db.query("SELECT " + taskDocument(TaskProjection::full)
         + " FROM tasks WHERE id = $1 AND project_id <> '' FOR UPDATE", {id}));
@@ -98,5 +100,5 @@ ProjectTaskChange updateProjectTask(Session db, std::string_view id, const std::
         "completed_at = CASE WHEN $2 IS NULL THEN completed_at WHEN $2 = 'done' THEN COALESCE(completed_at, " + now + ") END, "
         "updated_at = " + now + " WHERE id = $1 RETURNING " + taskDocument(TaskProjection::full);
     return {std::move(before), oneDocument(db.query(sql, bindAll(values)))};
-}
+}, db, id, body); /* augur-inject:contract-end:3af00e2d */ }
 }

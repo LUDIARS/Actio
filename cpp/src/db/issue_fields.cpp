@@ -5,7 +5,7 @@
 #include <regex>
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:07466053 */
-#include "../../contracts/issue_field_validation.hpp" /* augur-inject:contract-predicate:2dbf50e5 */
+#include "../../contracts/issue_field_validation.hpp" /* augur-inject:contract-predicate:58917e9a */
 
 namespace actio {
 namespace {
@@ -75,7 +75,7 @@ Json IssueFields::find(std::string_view module, std::string_view id) const {
     return {};
 }
 
-std::string validateIssueField(const Json& definition, std::string_view target, const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-82", "82b7540d", "src/db/issue_fields.cpp:76"}, actio::contracts::issue_field_validation, [&]() -> std::string { /* augur-inject:contract-wrap:82b7540d */
+std::string validateIssueField(const Json& definition, std::string_view target, const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-82", "5dafd29a", "src/db/issue_fields.cpp:76"}, actio::contracts::issue_field_validation, [&]() -> std::string { /* augur-inject:contract-wrap:5dafd29a */
     const auto& key = definition.at("key").as_string();
     if (!definition.is_object()) return "unknown custom field";
     const auto& scope = definition.at("target").as_string();
@@ -95,5 +95,5 @@ std::string validateIssueField(const Json& definition, std::string_view target, 
         || (type == "select" && allowed(value))
         || (type == "multi_select" && value.is_array() && std::ranges::all_of(value.items(), allowed))) return {};
     return "custom field " + key + ": invalid " + type + " value";
-}, definition, target, value); /* augur-inject:contract-end:82b7540d */ }
+}, definition, target, value); /* augur-inject:contract-end:5dafd29a */ }
 }

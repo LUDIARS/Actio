@@ -78,7 +78,7 @@ Json changeRegistration(DbConnection& connection, DbDeadline deadline, std::stri
 }
 }
 
-Json readTaskCategories(DbConnection& connection, DbDeadline deadline) { return ::augur::invoke_observed(::augur::ContractSpec{"C-42", "6686ed77", "src/db/task_categories.cpp:83"}, actio::contracts::task_categories, [&]() -> Json { /* augur-inject:contract-wrap:6686ed77 */
+Json readTaskCategories(DbConnection& connection, DbDeadline deadline) { return ::augur::invoke_observed(::augur::ContractSpec{"C-42", "6686ed77", "src/db/task_categories.cpp:79"}, actio::contracts::task_categories, [&]() -> Json { /* augur-inject:contract-wrap:6686ed77 */
     const auto registered = readRegistered(connection, deadline).dump();
     const auto rows = connection.query({R"sql(
         SELECT coalesce(json_agg(label ORDER BY label), '[]'::json)

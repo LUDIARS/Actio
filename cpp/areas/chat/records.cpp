@@ -3,6 +3,8 @@
 #include "all_rows.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:0d8a1121 */
+#include "contracts/lease_contract.hpp" /* augur-inject:contract-predicate:5403b744 */
 
 namespace actio::chat {
 namespace {
@@ -96,9 +98,9 @@ std::vector<Json> Records::catalog(std::string_view team, std::string_view kind)
     return transaction("chat-catalog", [&](Tx& tx) { return tx.all(team, kind); });
 }
 
-bool leaseAvailable(const Lease& current, std::string_view owner, std::string_view now) {
+bool leaseAvailable(const Lease& current, std::string_view owner, std::string_view now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-261", "b73330d7", "areas/chat/records.cpp:99"}, actio::chat::contracts::chat_lease, [&]() -> bool { /* augur-inject:contract-wrap:b73330d7 */
     return current.owner == owner || current.expiresAt <= now;
-}
+}, current, owner, now); /* augur-inject:contract-end:b73330d7 */ }
 
 bool Records::lease(std::string_view owner, std::int64_t now, std::int64_t duration) {
     return transaction("chat-runtime", [&](Tx& tx) {

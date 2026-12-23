@@ -6,6 +6,8 @@
 #include "portus/id.hpp"
 #include "support.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:013851a8 */
+#include "contracts/create_api_client_contract.hpp" /* augur-inject:contract-predicate:cda93253 */
 
 namespace actio::collab {
 namespace {
@@ -53,7 +55,7 @@ Json listApiClients(Session db, std::string_view user) {
     return readList(db, {listedClient(), "api_clients WHERE user_id = $1", "created_at", "id", {std::string(user)}});
 }
 
-Json createApiClient(Session db, std::string_view user, const Json& input) {
+Json createApiClient(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-143", "4e7395ab", "areas/collab/api_clients.cpp:56"}, actio::contracts::create_api_client, [&]() -> Json { /* augur-inject:contract-wrap:4e7395ab */
     if (!truthy(input.at("name"))) throw WriteError("name is required");
     const auto name = textField(input, "name");
     const auto scopes = truthy(input.at("scopes")) ? input.at("scopes") : Json::array({"calendar", "reminders", "schedules"});
@@ -67,7 +69,7 @@ Json createApiClient(Session db, std::string_view user, const Json& input) {
         "RETURNING json_build_object('id', id, 'name', name, 'scopes', scopes, 'isActive', is_active, 'createdAt', "
         + isoColumn("created_at") + ")";
     return issued(oneDocument(db.query(sql, {id, user, credentials.id, credentials.hash, *name, encoded})), credentials);
-}
+}, db, user, input); /* augur-inject:contract-end:4e7395ab */ }
 
 void requireApiClientOwner(Session db, std::string_view user, std::string_view id) {
     if (db.query("SELECT 1 FROM api_clients WHERE id = $1 AND user_id = $2", {id, user}).empty()) missingClient();

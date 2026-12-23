@@ -1,12 +1,14 @@
 #include "breaker.hpp"
 #include "portus/url.hpp"
 #include "portus/util.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:e752653c */
+#include "../contracts/breaker_status_contract.hpp" /* augur-inject:contract-predicate:f5c25f18 */
 
 namespace actio::sprint {
-Breaker interpretBreakerStatus(std::optional<int> status) {
+Breaker interpretBreakerStatus(std::optional<int> status) { return ::augur::invoke_observed(::augur::ContractSpec{"C-231", "469f7dac", "areas/sprint/autonomous/breaker.cpp:6"}, actio::contracts::breaker_status, [&]() -> Breaker { /* augur-inject:contract-wrap:469f7dac */
     if (status == 200) return Breaker::Allowed;
     return status == 409 ? Breaker::Open : Breaker::Unavailable;
-}
+}, status); /* augur-inject:contract-end:469f7dac */ }
 
 std::string_view breakerName(Breaker verdict) {
     switch (verdict) {

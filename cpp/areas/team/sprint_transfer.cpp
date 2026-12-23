@@ -10,6 +10,8 @@
 #include "portus/util.hpp"
 #include "rows.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:4cad0ffc */
+#include "contracts/sprint_transfer_contract.hpp" /* augur-inject:contract-predicate:7f86080a */
 
 namespace actio::team {
 namespace {
@@ -197,7 +199,7 @@ TransferInput parseSprintTransfer(const Json& body) {
     return {std::move(transfer), {}};
 }
 
-Json transferTeamSprints(DbConnection& connection, DbDeadline deadline, const SprintTransfer& input, std::string_view actor) {
+Json transferTeamSprints(DbConnection& connection, DbDeadline deadline, const SprintTransfer& input, std::string_view actor) { return ::augur::invoke_observed(::augur::ContractSpec{"C-197", "afdefc7e", "areas/team/sprint_transfer.cpp:200"}, actio::contracts::sprint_transfer, [&]() -> Json { /* augur-inject:contract-wrap:afdefc7e */
     if (input.fromTeamId == input.toTeamId) throw HttpReject(400, "移管元と移管先は別のチームを指定してください");
     const auto report = [&](const Json& transferId, const Moved& moved) {
         return Json::object({{"fromTeamId", input.fromTeamId}, {"toTeamId", input.toTeamId}, {"dryRun", !input.apply},
@@ -235,5 +237,5 @@ Json transferTeamSprints(DbConnection& connection, DbDeadline deadline, const Sp
                           {id, input.fromTeamId, input.toTeamId, actor, document, at, reverses}, 0}, deadline);
         return report(id, moved);
     });
-}
+}, connection, deadline, input, actor); /* augur-inject:contract-end:afdefc7e */ }
 }

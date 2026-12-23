@@ -3,6 +3,9 @@
 #include <set>
 #include "pm_tracked_task.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:abc94b8b */
+#include "contracts/pm_sync_project_contract.hpp" /* augur-inject:contract-predicate:c341ce92 */
+#include "contracts/pm_conflict_plan_contract.hpp" /* augur-inject:contract-predicate:c2f636da */
 
 namespace actio::pm {
 namespace {
@@ -225,7 +228,7 @@ SyncStep planTask(const Json& base, const Json& external, bool dirty, bool pendi
     return dirty ? SyncStep::Conflict : SyncStep::ApplyExternal;
 }
 
-ConflictPlan planConflict(const Json& base, const Json& local, const Json& external) {
+ConflictPlan planConflict(const Json& base, const Json& local, const Json& external) { return ::augur::invoke_observed(::augur::ContractSpec{"C-171", "49e1823e", "areas/pm/sync.cpp:228"}, actio::contracts::pm_conflict_plan, [&]() -> ConflictPlan { /* augur-inject:contract-wrap:49e1823e */
     auto changed = pmChangedFields(base, external);
     if (static_cast<double>(changed.size()) / static_cast<double>(base.members().size()) > forceExternalRatio)
         return {MergeStage::ForceExternal, external, "外部の変更が大きいため", {}};
@@ -237,7 +240,7 @@ ConflictPlan planConflict(const Json& base, const Json& local, const Json& exter
     std::erase_if(changed, [&](const std::string& field) { return std::ranges::find(edited, field) == edited.end(); });
     if (!changed.empty()) return {MergeStage::Model, {}, {}, std::move(changed)};
     return {MergeStage::FieldMerge, mergePmTrackedTask(base, local, external, Json::object()), {}, {}};
-}
+}, base, local, external); /* augur-inject:contract-end:49e1823e */ }
 
 std::string_view externalChangeType(const Json& base, const Json& external) {
     const bool was = base.at("status") == Json("closed"), is = external.at("status") == Json("closed");
@@ -252,5 +255,5 @@ bool syncDue(const Project& project, std::int64_t now) {
     return !last || static_cast<double>(now - *last) >= project.syncIntervalMinutes * 60'000;
 }
 
-Json syncProject(const Project& project, const SyncDeps& deps) { return ProjectSync(project, deps).run(); }
+Json syncProject(const Project& project, const SyncDeps& deps) { return ::augur::invoke_observed(::augur::ContractSpec{"C-170", "9fd1ed66", "areas/pm/sync.cpp:255"}, actio::contracts::pm_sync_project, [&]() -> Json { /* augur-inject:contract-wrap:9fd1ed66 */ return ProjectSync(project, deps).run(); }, project, deps); /* augur-inject:contract-end:9fd1ed66 */ }
 }

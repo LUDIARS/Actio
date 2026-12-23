@@ -5,7 +5,7 @@
 #include "planning_icu.hpp"
 #include "planning_unicode.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:3a099af4 */
-#include "../../contracts/backlog_suggestions_contract.hpp" /* augur-inject:contract-predicate:7a9e8840 */
+#include "../../contracts/backlog_suggestions_contract.hpp" /* augur-inject:contract-predicate:c84d99e9 */
 
 namespace actio {
 namespace {
@@ -65,7 +65,7 @@ bool openTask(const portus::Json& task) {
 }
 }
 
-std::vector<BacklogSuggestion> suggestBacklogGroups(const portus::Json& tasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-79", "1f1cefbe", "src/db/backlog_suggestions.cpp:64"}, actio::contracts::backlog_suggestions, [&]() -> std::vector<BacklogSuggestion> { /* augur-inject:contract-wrap:1f1cefbe */
+std::vector<BacklogSuggestion> suggestBacklogGroups(const portus::Json& tasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-79", "7f56f60a", "src/db/backlog_suggestions.cpp:66"}, actio::contracts::backlog_suggestions, [&]() -> std::vector<BacklogSuggestion> { /* augur-inject:contract-wrap:7f56f60a */
     const auto& rows = tasks.items();
     const auto pattern = titlePattern();
     std::vector<Terms> tokens;
@@ -97,7 +97,7 @@ std::vector<BacklogSuggestion> suggestBacklogGroups(const portus::Json& tasks) {
         }
     }
     return result;
-}, tasks); /* augur-inject:contract-end:1f1cefbe */ }
+}, tasks); /* augur-inject:contract-end:7f56f60a */ }
 
 std::string backlogSuggestionsJson(const portus::Json& tasks, const std::vector<BacklogSuggestion>& suggestions) {
     const auto& rows = tasks.items();

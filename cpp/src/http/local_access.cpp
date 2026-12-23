@@ -11,6 +11,7 @@
 #include "portus/util.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:89a61dfa */
 #include "../../contracts/local_access.hpp" /* augur-inject:contract-predicate:dd98ef7f */
+#include "../../areas/access/contracts/local_owner_request_contract.hpp" /* augur-inject:contract-predicate:6cf41e97 */
 
 namespace actio {
 bool isLoopbackAddress(std::string_view address) {
@@ -82,15 +83,15 @@ bool localBrowserRequest(const portus::Headers& headers) {
 }
 }
 
-bool allowsLocalOwner(const portus::RequestContext& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-30", "19b0bf2d", "src/http/local_access.cpp:51"}, actio::contracts::local_access, [&]() -> bool { /* augur-inject:contract-wrap:19b0bf2d */
+bool allowsLocalOwner(const portus::RequestContext& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-30", "19b0bf2d", "src/http/local_access.cpp:83", 0.01}, actio::contracts::local_access, [&]() -> bool { /* augur-inject:contract-wrap:19b0bf2d */
     return isLoopbackAddress(request.remote_addr) && request.path.starts_with('/')
         && boundedDirectHeaders(request.headers) && localHost(request.headers)
         && localBrowserRequest(request.headers);
 }, request); /* augur-inject:contract-end:19b0bf2d */ }
 
-bool isLocalOwnerRequest(const portus::RequestContext& request) {
+bool isLocalOwnerRequest(const portus::RequestContext& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-104", "e0688a18", "src/http/local_access.cpp:89", 0.01}, actio::contracts::local_owner_request, [&]() -> bool { /* augur-inject:contract-wrap:e0688a18 */
     return request.state.at(localAccessKey) == portus::Json(throughAccess) || allowsLocalOwner(request);
-}
+}, request); /* augur-inject:contract-end:e0688a18 */ }
 
 void requireLoopbackSettings(const std::function<std::string(const std::string&)>& setting) {
     if (!setting("TUNNEL_TOKEN").empty() || !setting("CLOUDFLARE_TUNNEL_TOKEN").empty())

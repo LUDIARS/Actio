@@ -1,7 +1,7 @@
 #pragma once
 #include <set>
 #include "augur/contract_runtime.hpp"
-#include "sprint_transfer.hpp"
+#include "../sprint_transfer.hpp"
 
 namespace actio::contracts {
 // The report names the requested teams and mode, each id once, and a receipt only for a committed non-empty move.

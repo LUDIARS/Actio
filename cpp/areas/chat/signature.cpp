@@ -4,6 +4,8 @@
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:b30f6948 */
+#include "contracts/signature_contract.hpp" /* augur-inject:contract-predicate:dc9b1682 */
 
 namespace actio::chat {
 namespace {
@@ -18,7 +20,7 @@ const unsigned char* bytes(const std::string& text) { return reinterpret_cast<co
 }
 
 bool validDiscordSignature(std::string_view body, std::string_view timestamp, std::string_view signature,
-                           std::string_view key, std::int64_t now) {
+                           std::string_view key, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-260", "9995218d", "areas/chat/signature.cpp:20"}, actio::chat::contracts::discord_signature, [&]() -> bool { /* augur-inject:contract-wrap:9995218d */
     if (!allDigits(timestamp) || !allHex(signature, 128) || !allHex(key, 64)) return false;
     const auto seconds = toNumber(timestamp);
     if (!seconds || std::abs(static_cast<double>(now) - *seconds * 1000) > 300'000) return false;
@@ -30,7 +32,7 @@ bool validDiscordSignature(std::string_view body, std::string_view timestamp, st
     return publicKey && context
         && EVP_DigestVerifyInit(context.get(), nullptr, nullptr, nullptr, publicKey.get()) == 1
         && EVP_DigestVerify(context.get(), bytes(rawSignature), rawSignature.size(), bytes(message), message.size()) == 1;
-}
+}, body, timestamp, signature, key, now); /* augur-inject:contract-end:9995218d */ }
 
 bool sameSecret(std::string_view actual, std::string_view expected) {
     return actual.size() == expected.size() && CRYPTO_memcmp(actual.data(), expected.data(), actual.size()) == 0;

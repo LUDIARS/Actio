@@ -9,6 +9,9 @@
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:271f4908 */
+#include "contracts/pm_forecast_contract.hpp" /* augur-inject:contract-predicate:adfacb17 */
+#include "contracts/pm_gompertz_contract.hpp" /* augur-inject:contract-predicate:394d191d */
 
 namespace actio::pm {
 namespace {
@@ -124,7 +127,7 @@ std::optional<Curve> fit(const std::vector<BugPoint>& series) {
 }
 
 Json forecastProgress(const std::vector<AnalysisTask>& tasks, const std::vector<Closure>& closures, std::int64_t now,
-                      const std::set<std::string, std::less<>>& critical) {
+                      const std::set<std::string, std::less<>>& critical) { return ::augur::invoke_observed(::augur::ContractSpec{"C-174", "ca6dd87b", "areas/pm/analytics.cpp:126"}, actio::contracts::pm_forecast, [&]() -> Json { /* augur-inject:contract-wrap:ca6dd87b */
     std::map<std::string_view, std::string> owners;
     for (const auto& task : tasks) owners.emplace(task.id, task.assignees.empty() ? unassigned : task.assignees.front());
     std::map<std::string, int> closed;
@@ -156,7 +159,7 @@ Json forecastProgress(const std::vector<AnalysisTask>& tasks, const std::vector<
     }
     const auto date = !known ? Json() : Json(utcDay(now + static_cast<std::int64_t>(std::ceil(longest)) * dayMs));
     return Json::object({{"windowDays", windowDays}, {"projectedCompletionDate", date}, {"assignees", std::move(assignees)}});
-}
+}, tasks, closures, now, critical); /* augur-inject:contract-end:ca6dd87b */ }
 
 std::vector<BugPoint> bugSeries(const std::vector<AnalysisTask>& tasks, const std::vector<Closure>& closures) {
     std::map<std::string_view, std::int64_t> fixedAt;
@@ -178,7 +181,7 @@ std::vector<BugPoint> bugSeries(const std::vector<AnalysisTask>& tasks, const st
     return series;
 }
 
-Json gompertzReport(std::string_view project, const std::vector<BugPoint>& series, std::int64_t now) {
+Json gompertzReport(std::string_view project, const std::vector<BugPoint>& series, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-175", "10f5a3fe", "areas/pm/analytics.cpp:181"}, actio::contracts::pm_gompertz, [&]() -> Json { /* augur-inject:contract-wrap:10f5a3fe */
     const auto curve = series.size() < 3 ? std::nullopt : fit(series);
     const int found = series.empty() ? 0 : series.back().found;
     auto points = Json::array();
@@ -196,7 +199,7 @@ Json gompertzReport(std::string_view project, const std::vector<BugPoint>& serie
         {"estimatedTotalBugs", curve ? std::ceil(curve->a) : series.size() < 3 ? 0.0 : found},
         {"convergenceDate", convergence}, {"confidenceLevel", curve ? hundredths(curve->r2) : 0.0},
         {"dataPoints", std::move(points)}});
-}
+}, project, series, now); /* augur-inject:contract-end:10f5a3fe */ }
 
 Json readProgress(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) {
     const auto input = load(connection, deadline, project);

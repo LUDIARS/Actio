@@ -1,5 +1,7 @@
 #include "triggers.hpp"
 #include "text.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:8f95f428 */
+#include "contracts/command_contract.hpp" /* augur-inject:contract-predicate:4d91d98b */
 
 namespace actio::chat {
 namespace {
@@ -36,14 +38,14 @@ std::optional<std::string> commandRest(std::string_view text, std::string_view w
     return trimmed(text);
 }
 
-std::optional<std::string> backlogCommand(std::string_view content) {
+std::optional<std::string> backlogCommand(std::string_view content) { return ::augur::invoke_observed(::augur::ContractSpec{"C-263", "78f7f294", "areas/chat/triggers.cpp:39"}, actio::chat::contracts::backlog_command, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:78f7f294 */
     const auto text = withoutLeadingSpace(content);
     if (auto rest = commandRest(text, "++バックログ追加")) return rest;
     if (auto rest = commandRest(text, "++バックログ")) return rest;
     if (const auto add = twoWords(text, "/backlog", "add")) return commandRest(*add, "add");
     if (const auto backlog = twoWords(text, "/actio", "backlog")) return commandRest(*backlog, "backlog");
     return std::nullopt;
-}
+}, content); /* augur-inject:contract-end:78f7f294 */ }
 
 bool isBotCommand(std::string_view content) {
     const auto text = withoutLeadingSpace(content);

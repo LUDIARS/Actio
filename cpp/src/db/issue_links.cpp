@@ -5,7 +5,7 @@
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:9517217e */
-#include "../../contracts/issue_links_contract.hpp" /* augur-inject:contract-predicate:c630abef */
+#include "../../contracts/issue_links_contract.hpp" /* augur-inject:contract-predicate:3a907d42 */
 
 namespace actio {
 namespace {
@@ -37,7 +37,7 @@ bool insertLink(DbConnection& connection, DbDeadline deadline, std::string_view 
 }
 }
 
-Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-85", "b461a8d2", "src/db/issue_links.cpp:38"}, actio::contracts::issue_links, [&]() -> Json { /* augur-inject:contract-wrap:b461a8d2 */
+Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-85", "6c3f4fff", "src/db/issue_links.cpp:38"}, actio::contracts::issue_links, [&]() -> Json { /* augur-inject:contract-wrap:6c3f4fff */
     requireIssueTarget(connection, deadline, target);
     const auto outgoing = std::string(linkProjection) + " WHERE from_type = $1 AND from_id = $2";
     const auto incoming = std::string(linkProjection) + " WHERE to_type = $1 AND to_id = $2";
@@ -45,7 +45,7 @@ Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const IssueTa
         {"outgoing", queryJsonRows(connection, deadline, outgoing, {target.type, target.id})},
         {"incoming", queryJsonRows(connection, deadline, incoming, {target.type, target.id})}
     });
-}, connection, deadline, target); /* augur-inject:contract-end:b461a8d2 */ }
+}, connection, deadline, target); /* augur-inject:contract-end:6c3f4fff */ }
 
 Json createIssueLink(DbConnection& connection, DbDeadline deadline, const Json& input) {
     const auto from = inputTarget(input, "fromType", "fromId");

@@ -6,6 +6,8 @@
 #include "pm_tracked_task.hpp"
 #include "portus/url.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:eac1b5f4 */
+#include "contracts/pm_auto_merge_contract.hpp" /* augur-inject:contract-predicate:5df54d1b */
 
 namespace actio::pm {
 namespace {
@@ -91,7 +93,7 @@ ParsedMerge parseMerge(const std::string& content, std::span<const std::string> 
     return {values, reason ? reason->as_string() : std::string()};
 }
 
-Json autoMerge(Database& database, std::string_view id) {
+Json autoMerge(Database& database, std::string_view id) { return ::augur::invoke_observed(::augur::ContractSpec{"C-172", "0ba822f5", "areas/pm/merge.cpp:94"}, actio::contracts::pm_auto_merge, [&]() -> Json { /* augur-inject:contract-wrap:0ba822f5 */
     const auto rows = id.empty() || id.contains('\0') ? std::vector<portus::DbRow>() : database.query(R"sql(
         SELECT task_id, project_id, status, base_version, local_version, external_version FROM pm_conflicts WHERE id = $1
         )sql", {id}, 1);
@@ -132,5 +134,5 @@ Json autoMerge(Database& database, std::string_view id) {
     }
     return Json::object({{"message", "Conflict merged"}, {"conflictId", id}, {"resolution", resolution},
                          {"resolvedData", merged}, {"dirty", pmTrackedTaskDiffers(external, merged)}});
-}
+}, database, id); /* augur-inject:contract-end:0ba822f5 */ }
 }

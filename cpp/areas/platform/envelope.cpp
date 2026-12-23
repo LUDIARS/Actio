@@ -7,6 +7,10 @@
 #include "portus/id.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:887f7087 */
+#include "contracts/failure_reply_contract.hpp" /* augur-inject:contract-predicate:47979171 */
+#include "contracts/preflight_reply_contract.hpp" /* augur-inject:contract-predicate:8ca166f6 */
+#include "contracts/parse_acting_for_contract.hpp" /* augur-inject:contract-predicate:eb6872f6 */
 
 namespace actio::platform {
 namespace {
@@ -88,7 +92,7 @@ EnvelopePolicy readEnvelopePolicy(const Services& services) {
     return policy;
 }
 
-Reply failureReply(const std::exception_ptr& failure, bool production) {
+Reply failureReply(const std::exception_ptr& failure, bool production) { return ::augur::invoke_observed(::augur::ContractSpec{"C-120", "2ec2693e", "areas/platform/envelope.cpp:91"}, actio::contracts::failure_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:2ec2693e */
     auto body = Json::object({{"error", internal_error}});
     try {
         std::rethrow_exception(failure);
@@ -109,7 +113,7 @@ Reply failureReply(const std::exception_ptr& failure, bool production) {
         // Nothing to describe.
     }
     return portus::json(body, 500);
-}
+}, failure, production); /* augur-inject:contract-end:2ec2693e */ }
 
 Reply notFoundReply() { return portus::text("404 Not Found", 404); }
 
@@ -123,7 +127,7 @@ void addCorsHeaders(const EnvelopePolicy& policy, const std::string& origin, Rep
     setHeader(reply, "Access-Control-Allow-Credentials", "true");
 }
 
-Reply preflightReply(const EnvelopePolicy& policy, const portus::Headers& request) {
+Reply preflightReply(const EnvelopePolicy& policy, const portus::Headers& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-121", "e83deb96", "areas/platform/envelope.cpp:126"}, actio::contracts::preflight_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:e83deb96 */
     Reply reply(204);
     addCorsHeaders(policy, request.get("origin"), reply);
     setHeader(reply, "Access-Control-Allow-Methods", "GET,HEAD,PUT,POST,DELETE,PATCH");
@@ -138,7 +142,7 @@ Reply preflightReply(const EnvelopePolicy& policy, const portus::Headers& reques
         appendVary(reply, "Access-Control-Request-Headers");
     }
     return reply;
-}
+}, policy, request); /* augur-inject:contract-end:e83deb96 */ }
 
 void addSecurityHeaders(const EnvelopePolicy& policy, bool publicRead, Reply& reply) {
     static constexpr std::array<std::pair<const char*, const char*>, 6> fixed{{
@@ -168,13 +172,13 @@ std::string accessLine(const std::string& at, const std::string& method, const s
     return tag + entry.dump();
 }
 
-std::optional<std::string> parseActingFor(const std::string& value) {
+std::optional<std::string> parseActingFor(const std::string& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-122", "f0ea374b", "areas/platform/envelope.cpp:171", 0.01}, actio::contracts::parse_acting_for_contract, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:f0ea374b */
     static const std::regex pattern("(discord|slack):[A-Za-z0-9_-]{1,64}");
     const std::string claim(portus::trim(value));
     // The length check keeps std::regex away from oversized input.
     if (claim.size() > 72 || !std::regex_match(claim, pattern)) return std::nullopt;
     return claim;
-}
+}, value); /* augur-inject:contract-end:f0ea374b */ }
 
 bool recordsActingFor(const std::string& method, const std::string& path) {
     static constexpr std::array writes{"POST", "PUT", "PATCH", "DELETE"};

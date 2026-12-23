@@ -61,7 +61,7 @@ ApiClientRow authenticateApiClientRow(portus::DbConnection& connection, portus::
 }
 
 std::string authenticateApiClient(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                  const ApiCredentials& credentials, std::string_view scope) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "f0ba00bf", "src/http/api_client_auth.cpp:38"}, actio::contracts::api_client_auth, [&]() -> std::string { /* augur-inject:contract-wrap:f0ba00bf */
+                                  const ApiCredentials& credentials, std::string_view scope) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "f0ba00bf", "src/http/api_client_auth.cpp:61"}, actio::contracts::api_client_auth, [&]() -> std::string { /* augur-inject:contract-wrap:f0ba00bf */
     return authenticateApiClientRow(connection, deadline, credentials, scope).userId;
 }, connection, deadline, credentials, scope); /* augur-inject:contract-end:f0ba00bf */ }
 }

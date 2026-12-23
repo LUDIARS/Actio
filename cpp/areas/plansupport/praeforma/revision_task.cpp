@@ -3,6 +3,11 @@
 #include "../input/js_text.hpp"
 #include "../input/shape.hpp"
 #include "portus/util.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:ad4a13c5 */
+#include "../contracts/admit_revision_registration_contract.hpp" /* augur-inject:contract-predicate:bca1d244 */
+#include "../contracts/plan_revision_writeback_contract.hpp" /* augur-inject:contract-predicate:0b07f23d */
+#include "../contracts/revision_annotation_line_contract.hpp" /* augur-inject:contract-predicate:b3f58303 */
+#include "../contracts/parse_revision_task_detail_contract.hpp" /* augur-inject:contract-predicate:605a4d4d */
 
 namespace actio::plansupport {
 namespace {
@@ -104,12 +109,12 @@ Json parseRevisionTaskList(const Json& raw, const std::string& project) {
     return list;
 }
 
-Json parseRevisionTaskDetail(const Json& raw, const std::string& project, const std::string& task) {
+Json parseRevisionTaskDetail(const Json& raw, const std::string& project, const std::string& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-214", "922ecec6", "areas/plansupport/praeforma/revision_task.cpp:107"}, actio::contracts::parse_revision_task_detail, [&]() -> Json { /* augur-inject:contract-wrap:922ecec6 */
     auto detail = parse(detailShape(), raw);
     belongs(detail.at("task"), project);
     if (detail.at("task").at("id") != Json(task)) throw std::runtime_error("Pf 仕様修正タスクが一致しません");
     return detail;
-}
+}, raw, project, task); /* augur-inject:contract-end:922ecec6 */ }
 
 void checkRevisionTaskUpdate(const Json& raw, const std::string& project, const std::string& task) {
     static const auto update = object({{"task", taskShape()}});
@@ -118,12 +123,12 @@ void checkRevisionTaskUpdate(const Json& raw, const std::string& project, const 
     if (parsed.at("task").at("id") != Json(task)) throw std::runtime_error("Pf 仕様修正タスクが一致しません");
 }
 
-std::string revisionAnnotationLine(const Json& annotation, std::size_t index) {
+std::string revisionAnnotationLine(const Json& annotation, std::size_t index) { return ::augur::invoke_observed(::augur::ContractSpec{"C-213", "37669b67", "areas/plansupport/praeforma/revision_task.cpp:121"}, actio::contracts::revision_annotation_line, [&]() -> std::string { /* augur-inject:contract-wrap:37669b67 */
     const auto note = clipCodePoints(oneLine(annotation.at("note").as_string()), 300);
     auto body = annotationHead(annotation);
     if (!note.empty()) body += ' ' + note;
     return std::to_string(index + 1) + ". " + body;
-}
+}, annotation, index); /* augur-inject:contract-end:37669b67 */ }
 
 std::string revisionSceneName(const Json& detail) {
     const auto& shots = detail.at("payload").at("shots").items();
@@ -159,13 +164,13 @@ std::string revisionTaskRequirements(const Json& detail, const std::string& note
     return lines;
 }
 
-std::optional<std::string> admitRevisionRegistration(const Json& task) {
+std::optional<std::string> admitRevisionRegistration(const Json& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-211", "a982a641", "areas/plansupport/praeforma/revision_task.cpp:162"}, actio::contracts::admit_revision_registration, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:a982a641 */
     if (task.at("status") == Json("resolved")) return "Pf で対応済みの仕様修正タスクは登録できません";
     if (task.at("status") == Json("rejected")) return "Pf で却下された仕様修正タスクは登録できません";
     return std::nullopt;
-}
+}, task); /* augur-inject:contract-end:a982a641 */ }
 
-std::optional<Json> planRevisionWriteback(const Json& task, const std::string& actioTask) {
+std::optional<Json> planRevisionWriteback(const Json& task, const std::string& actioTask) { return ::augur::invoke_observed(::augur::ContractSpec{"C-212", "c8b9c327", "areas/plansupport/praeforma/revision_task.cpp:168"}, actio::contracts::plan_revision_writeback, [&]() -> std::optional<Json> { /* augur-inject:contract-wrap:c8b9c327 */
     const Json reference = "actio:" + actioTask;
     if (task.at("status") == Json("open"))
         return Json::object({{"expectedRevision", task.at("revision")}, {"status", "in_progress"}, {"externalRef", reference}});
@@ -173,5 +178,5 @@ std::optional<Json> planRevisionWriteback(const Json& task, const std::string& a
     if (task.at("status") == Json("in_progress") && task.at("externalRef") != reference)
         return Json::object({{"expectedRevision", task.at("revision")}, {"externalRef", reference}});
     return std::nullopt;
-}
+}, task, actioTask); /* augur-inject:contract-end:c8b9c327 */ }
 }

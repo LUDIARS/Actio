@@ -8,6 +8,8 @@
 #include "implementation.hpp"
 #include "revision_task.hpp"
 #include "service_url.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:0423def6 */
+#include "../contracts/praeforma_request_headers_contract.hpp" /* augur-inject:contract-predicate:345d5768 */
 
 namespace actio::plansupport {
 namespace {
@@ -55,7 +57,7 @@ Json everyPage(const shape::Type& page, Read read) {
 }
 }
 
-portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std::string& token, const std::string& method) {
+portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std::string& token, const std::string& method) { return ::augur::invoke_observed(::augur::ContractSpec{"C-210", "09cc997c", "areas/plansupport/praeforma/client.cpp:58"}, actio::contracts::praeforma_request_headers, [&]() -> portus::HeaderList { /* augur-inject:contract-wrap:09cc997c */
     portus::HeaderList headers{{"Accept", "*/*"}};
     if (!token.empty()) headers.emplace_back("Authorization", "Bearer " + token);
     if (method != "GET") {
@@ -65,7 +67,7 @@ portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std
         headers.emplace_back("Content-Type", "application/json");
     }
     return headers;
-}
+}, baseUrl, token, method); /* augur-inject:contract-end:09cc997c */ }
 
 PraeformaClient::PraeformaClient(Services& services)
     : services_(services), base_(services.setting("PRAEFORMA_URL")), token_(services.setting("PRAEFORMA_TOKEN")) {

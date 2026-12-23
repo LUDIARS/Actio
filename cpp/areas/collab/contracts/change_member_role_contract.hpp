@@ -2,7 +2,7 @@
 #include <string>
 #include <string_view>
 #include "augur/contract_runtime.hpp"
-#include "groups.hpp"
+#include "../groups.hpp"
 
 namespace actio::contracts {
 // A role change stores the submitted role, which is never the owner's.
