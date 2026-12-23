@@ -29,9 +29,10 @@ function replace(page, id) {
   const focused = old.contains(document.activeElement) && document.activeElement.id;
   old.replaceWith(document.adoptNode(fresh));
   if (focused) $(focused)?.focus();
-  show($(id));
+  show();
 }
-const show = (part) => { for (const dialog of part.querySelectorAll("dialog[data-show]")) if (!dialog.open) dialog.showModal(); };
+// Once per arrival: a dialog that was closed stays closed when another part changes.
+const show = () => { for (const dialog of document.querySelectorAll("dialog[data-show]")) { delete dialog.dataset.show; dialog.showModal(); } };
 
 // Ask for a page and take over only the named parts. A newer request for the same parts wins over a late answer.
 async function load(url, options, { swap = [], append = "", keepUrl = false, busy = null }) {
@@ -141,4 +142,4 @@ function listen() {
   };
 }
 listen();
-show(document);
+show();
