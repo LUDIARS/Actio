@@ -105,6 +105,6 @@ bool isTunnelRequest(std::string_view peer, const portus::Headers& headers, cons
 }, peer, headers, access); /* augur-inject:contract-end:09b12fb5 */ }
 
 bool isPublicRead(std::string_view method, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-103", "d088d5c6", "areas/access/deployment.cpp:104", 0.01}, actio::contracts::public_read, [&]() -> bool { /* augur-inject:contract-wrap:d088d5c6 */
-    return (method == "GET" || method == "HEAD") && path == "/api/public/issues";
+    return (method == "GET" || method == "HEAD") && (path == "/api/public/issues" || path == "/public/issues");
 }, method, path); /* augur-inject:contract-end:d088d5c6 */ }
 }

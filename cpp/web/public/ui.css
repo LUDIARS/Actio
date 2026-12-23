@@ -326,27 +326,6 @@ input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--a
 textarea { resize: vertical; }
 h1, h2, h3 { line-height: 1.4; }
 ::selection { background: var(--accent-fill); color: #151a17; }
-@media (max-width: 768px) {
-  .help-page-layout {
-    flex-direction: column;
-  }
-  .help-module-list {
-    flex-direction: row !important;
-    overflow-x: auto;
-    gap: 0.5rem !important;
-    padding-bottom: 0.5rem;
-  }
-  .help-module-card {
-    min-width: 180px;
-    flex-shrink: 0;
-  }
-  .help-overlay-panel {
-    width: 90vw;
-    max-width: 90vw;
-    right: 5vw;
-  }
-
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
@@ -384,6 +363,11 @@ h1, h2, h3 { line-height: 1.4; }
 .sidebar:not(.sidebar--open) ~ .sidebar-overlay { display: none; }
 .sidebar-overlay { padding: 0; border: 0; border-radius: 0; }
 
+.menu-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .5rem; }
+.menu-card { display: flex; flex-direction: column; gap: .2rem; padding: .6rem .75rem; color: inherit; font-size: .8rem; font-weight: 600; transition: transform .1s; }
+.menu-card small { font-size: .65rem; font-weight: 400; color: var(--text-muted); }
+.menu-card:hover { transform: translateY(-2px); text-decoration: none; }
+
 /* ---- Parts shared by the screens ---- */
 a.button { display: inline-block; font-size: .875rem; line-height: normal; border: 1px solid var(--border); background: var(--bg-surface-2); color: var(--text); padding: .5rem 1rem; border-radius: var(--radius-sm); transition: background .15s; }
 a.button:hover { background: var(--border); text-decoration: none; }
@@ -406,3 +390,5 @@ a.button.primary:hover { background: var(--accent-hover); }
 .fields > label { display: flex; flex-direction: column; gap: .2rem; flex: 1; min-width: 120px; margin: 0; }
 .fields > label > span { font-size: .75rem; color: var(--text-muted); }
 [hidden] { display: none !important; }
+dialog { margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 1.25rem; background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+dialog::backdrop { background: rgb(0 0 0 / 55%); }
