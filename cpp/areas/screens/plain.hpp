@@ -10,6 +10,8 @@ struct PlainPage {
     std::string stylesheet;
     Html body;
     int status = 200;
+    // Whether the page loads ui.js.
+    bool script = false;
 };
 portus::Reply showPlain(const HttpCall& call, const PlainPage& page);
 

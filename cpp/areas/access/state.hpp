@@ -2,6 +2,7 @@
 #include <set>
 #include "cf_access.hpp"
 #include "deployment.hpp"
+#include "login.hpp"
 #include "paseto_keys.hpp"
 #include "session_cache.hpp"
 
@@ -24,6 +25,7 @@ struct AccessState {
     Deployment deployment;
     std::unique_ptr<AccessVerifier> verifier;
     SessionCache sessions;
+    PendingLogins logins;
     PasetoKeys pasetoKeys;
 
 private:

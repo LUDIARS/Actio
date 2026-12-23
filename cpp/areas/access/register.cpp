@@ -15,6 +15,7 @@ void register_access(Area& area) {
         return identity->admit(request) ? next() : privateJson(portus::Json::object({{"error", "local_access_required"}}), 403);
     });
     access::addAuthRoutes(area, state);
+    access::addLoginRoutes(area, state);
     access::addUserRoutes(area);
     access::addProfileRoutes(area);
     area.every("paseto-key", std::chrono::hours(6), [state](Call& call) {

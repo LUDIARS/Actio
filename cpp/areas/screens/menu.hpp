@@ -7,4 +7,6 @@ namespace actio::screens {
 Html menuAround(const HttpCall& call, const std::string& current);
 // <html> attribute from the reader's choice: "light", "dark" or empty for the device setting.
 std::string chosenTheme(const HttpCall& call);
+// The buttons that change it.
+Html themeSwitch(const HttpCall& call);
 }

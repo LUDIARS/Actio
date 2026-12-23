@@ -2,6 +2,7 @@
 #include "portus/http_cookie.hpp"
 #include "portus/util.hpp"
 #include "routes.hpp"
+#include "sign_in.hpp"
 
 namespace actio::access {
 namespace {
@@ -31,8 +32,7 @@ Json exchangeCode(const Services& services, const std::string& cernereUrl, const
         throw HttpReject(401, "Cernere exchange failed: " + std::to_string(response.status) + ' ' + response.body);
     try {
         auto user = Json::parse(response.body).at("user");
-        const auto& id = user.at("id").as_string();
-        if (!id.empty() && !id.contains('\0')) return user;
+        if (isUserId(user.at("id").as_string())) return user;
     } catch (const portus::JsonError&) {
         // An answer that names no user signs nobody in.
     }
@@ -59,19 +59,8 @@ portus::Reply exchange(HttpCall& call, AccessState& state) {
     const auto& code = call.body().at("authCode").as_string();
     if (code.empty()) throw HttpReject(400, "authCode is required");
     const auto user = exchangeCode(call.services, state.deployment.cernereUrl, code);
-    const auto& id = user.at("id").as_string();
-    provisionUser(call, id);
-    const auto& role = user.at("role").as_string();
-    state.sessions.save({id, user.at("displayName").as_string(), user.at("email").as_string(),
-                         role.empty() ? "general" : role});
-    portus::SetCookieOptions options;
-    options.max_age = cookieSeconds;
-    options.http_only = true;
-    options.secure = state.deployment.production;
-    options.same_site = portus::CookieSameSite::lax;
     auto reply = privateJson(Json::object({{"user", user}}));
-    reply.headers.emplace_back("Set-Cookie",
-        portus::set_cookie_header(tokenCookie, issueToken(user, state.deployment.jwtSecret), options));
+    reply.headers.emplace_back("Set-Cookie", signIn(call, state, user));
     return reply;
 }
 
@@ -84,6 +73,22 @@ portus::Reply logOut(HttpCall& call, AccessState& state) {
     reply.headers.emplace_back("Set-Cookie", portus::delete_cookie_header(tokenCookie));
     return reply;
 }
+}
+
+bool isUserId(const std::string& id) { return !id.empty() && !id.contains('\0'); }
+
+std::string signIn(HttpCall& call, AccessState& state, const Json& user) {
+    const auto& id = user.at("id").as_string();
+    provisionUser(call, id);
+    const auto& role = user.at("role").as_string();
+    state.sessions.save({id, user.at("displayName").as_string(), user.at("email").as_string(),
+                         role.empty() ? "general" : role});
+    portus::SetCookieOptions options;
+    options.max_age = cookieSeconds;
+    options.http_only = true;
+    options.secure = state.deployment.production;
+    options.same_site = portus::CookieSameSite::lax;
+    return portus::set_cookie_header(tokenCookie, issueToken(user, state.deployment.jwtSecret), options);
 }
 
 void addAuthRoutes(Area& area, const std::shared_ptr<AccessState>& state) {

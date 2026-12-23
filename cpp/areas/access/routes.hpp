@@ -6,6 +6,7 @@
 
 namespace actio::access {
 void addAuthRoutes(Area& area, const std::shared_ptr<AccessState>& state);
+void addLoginRoutes(Area& area, const std::shared_ptr<AccessState>& state);
 void addUserRoutes(Area& area);
 void addProfileRoutes(Area& area);
 
