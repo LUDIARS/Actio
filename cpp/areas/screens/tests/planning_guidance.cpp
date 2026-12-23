@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <exception>
 #include <map>
+#include "portus/event_loop.hpp"
+#include "portus/net.hpp"
 #include "../../platform/tests/harness.hpp"
 #include "../planning_guidance_form.hpp"
 
@@ -210,7 +212,7 @@ Json answer(const portus::RequestContext& request) {
 void addApi(actio::Area& area) {
     // Other areas own these addresses. They only have to exist here; the stand-in answers in front of them.
     for (const char* method : {"GET", "POST", "PUT"})
-        area.route(method, "/api/teams/{rest:*}", actio::Guard::user(), [](actio::HttpCall&) { return portus::text("", 404); });
+        area.route(method, "/api/teams/{rest:*}", actio::Guard::user(), [](actio::HttpCall&) { return portus::text("", 404); }, {.maxBodyBytes = 1024 * 1024});
     area.middleware(900, [](portus::RequestContext& request, const portus::Next& next) {
         if (!request.path.starts_with("/api/")) return next();
         api->asked.push_back(request.method + ' ' + request.target);
@@ -325,6 +327,33 @@ void handsOver(const Client& screens) {
     require(lost.status == 502 && has(lost, "結果が分かるまで再送はしません") && has(lost, "断りの &lt;理由&gt;") && !has(lost, "value=\"start\""), "a lost answer allows a second batch");
 }
 
+// Over a real connection, because the server judges the size of a form before any handler.
+void takesLargePlans() {
+    auto app = client().app();
+    portus::LoopThread loop;
+    portus::HttpServer server(loop.loop(), std::move(app.options));
+    const auto origin = "http://127.0.0.1:" + std::to_string(server.listen(0));
+    const auto assess = [&](std::size_t definitions) {
+        auto large = Json::array();
+        std::string text;
+        for (int i = 0; i < 300; ++i) text += "長い文\n";
+        for (std::size_t i = 0; i < definitions; ++i)
+            large.push_back(Json::object({{"taskId", "t" + std::to_string(i)}, {"outcome", text}, {"acceptance", Json::array()}, {"outOfScope", Json::array()}}));
+        auto fields = opened(input(Json::array(), std::move(large)));
+        fields.insert(fields.begin(), {{"return", address}, {"teamId", "t/1"}});
+        *api = {};
+        return portus::fetch(origin + "/tasks/planning/guidance", {.method = "POST",
+            .headers = {{"Content-Type", "application/x-www-form-urlencoded"}, {"Sec-Fetch-Site", "same-origin"}, {"X-Actio-Parts", every}},
+            .body = body(press(std::move(fields), "assess"))});
+    };
+    const auto accepted = assess(300);
+    require(accepted.status == 200 && api->sent.at("definitions").items().size() == 300 && accepted.body.contains("見本の行動"), "a plan the API takes cannot be edited");
+    const auto refused = assess(360);
+    require(refused.status == 413 && !asked("POST") && refused.body.contains("内容が大きすぎるため") && refused.body.contains("t359"), "a plan over the limit of the API was sent, or lost");
+    require(assess(900).status == 413 && api->asked.empty(), "a form without a limit");
+    server.close();
+}
+
 void refusesStrangers(const Client& screens) {
     *api = {};
     for (const char* target : {"/tasks/planning/guidance", "/tasks/planning/guidance/execution"})
@@ -351,6 +380,7 @@ int main() try {
     assessesAndSaves(screens);
     handsOver(screens);
     refusesStrangers(screens);
+    takesLargePlans();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());
