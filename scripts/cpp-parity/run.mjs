@@ -17,7 +17,7 @@ import { createServer as createTcp } from "node:net";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { checkSql, keepFile, undeclaredSql, usedTables } from "./schema-sql.mjs";
+import { checkSql, keepFile, schemaSql, undeclaredSql, usedTables } from "./schema-sql.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
@@ -353,7 +353,9 @@ try {
   if (none.length || large().join() !== "large") throw new Error(`check_rows.sql の結果が違います: ${none} / ${large()}`);
   sql("postgres", "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'base';");
   // 担当が seed と SQL を書くときに読む、いまの表定義。
-  writeFileSync(join(work, "schema.sql"), execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", url("base")]));
+  const dump = execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", "--no-privileges", url("base")], { encoding: "utf8" });
+  writeFileSync(join(work, "schema.sql"), dump);
+  keepFile(join(root, "cpp/sql/schema.sql"), schemaSql(dump), rewrite);
   const files = new Map(suites.filter(existsSync).flatMap(dir => readdirSync(dir).filter(file => file.endsWith(".mjs"))
     .map(file => [file.slice(0, -4), join(dir, file)])));
   const names = [...files.keys()].sort();

@@ -50,6 +50,14 @@ bool isEnvironmentName(std::string_view key) {
         && key.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") == std::string_view::npos;
 }
 
+// Empty when neither a chosen path nor a home folder is known.
+fs::path localConfigPath(const Setting& get) {
+    if (const auto chosen = get("ACTIO_CONFIG_PATH"); !chosen.empty()) return chosen;
+    const auto base = get("LOCALAPPDATA"), home = get("HOME");
+    if (base.empty() && home.empty()) return {};
+    return (base.empty() ? fs::path(home) / ".config" : fs::path(base)) / "Actio" / "config.enc";
+}
+
 std::optional<std::string> readFile(const fs::path& path) {
     std::error_code failed;
     const auto size = fs::file_size(path, failed);
@@ -73,12 +81,34 @@ struct DerivedKey {
 
 const unsigned char* data(std::string_view text) { return reinterpret_cast<const unsigned char*>(text.data()); }
 
+// Node's scryptSync defaults, then AES-256-GCM without associated data.
+void derive(DerivedKey& derived, std::string_view key, std::string_view salt) {
+    if (EVP_PBE_scrypt(key.data(), key.size(), data(salt), salt.size(), 16384, 8, 1, 64 * 1024 * 1024,
+                       derived.bytes.data(), derived.bytes.size()) != 1) throw std::runtime_error("scrypt");
+}
+
+struct Sealed { std::string tag, ciphertext; };
+
+Sealed encrypt(std::string_view key, std::string_view salt, std::string_view iv, std::string_view plain) {
+    DerivedKey derived;
+    derive(derived, key, salt);
+    const std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
+    Sealed sealed{std::string(16, '\0'), std::string(plain.size() + 16, '\0')};
+    auto* output = reinterpret_cast<unsigned char*>(sealed.ciphertext.data());
+    int written = 0;
+    int tail = 0;
+    if (!cipher || EVP_EncryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(), data(iv)) != 1
+        || EVP_EncryptUpdate(cipher.get(), output, &written, data(plain), static_cast<int>(plain.size())) != 1
+        || EVP_EncryptFinal_ex(cipher.get(), output + written, &tail) != 1
+        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_GET_TAG, 16, sealed.tag.data()) != 1) throw std::runtime_error("cipher");
+    sealed.ciphertext.resize(static_cast<std::size_t>(written + tail));
+    return sealed;
+}
+
 std::string decrypt(std::string_view key, std::string_view salt, std::string_view iv, std::string tag,
                     std::string_view ciphertext) {
     DerivedKey derived;
-    // Node's scryptSync defaults, then AES-256-GCM without associated data.
-    if (EVP_PBE_scrypt(key.data(), key.size(), data(salt), salt.size(), 16384, 8, 1, 64 * 1024 * 1024,
-                       derived.bytes.data(), derived.bytes.size()) != 1) throw std::runtime_error("scrypt");
+    derive(derived, key, salt);
     const std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
     std::string plain(ciphertext.size() + 16, '\0');
     auto* output = reinterpret_cast<unsigned char*>(plain.data());
@@ -137,6 +167,42 @@ std::map<std::string, std::string> openLocalConfig(std::string_view document, st
     } catch (const std::exception&) {
         throw std::runtime_error("Cannot read Actio encrypted config; check its format and ACTIO_CONFIG_KEY");
     }
+}
+
+std::string sealLocalConfig(std::string_view settings, std::string_view key) {
+    if (key.size() < 32) throw std::invalid_argument("ACTIO_CONFIG_KEY must contain at least 32 bytes");
+    if (settings.starts_with("\xEF\xBB\xBF")) settings.remove_prefix(3);
+    const auto values = Json::parse(settings);
+    if (!values.is_object()) throw std::invalid_argument("settings must be an object");
+    for (const auto& [name, value] : values.members())
+        if (!allowedInConfig(name) || !value.is_string()) throw std::invalid_argument("unsupported local setting");
+    const auto salt = portus::random_bytes(16), iv = portus::random_bytes(12);
+    const auto sealed = encrypt(key, salt, iv, values.dump());
+    auto document = Json::object({{"version", 1}, {"salt", portus::base64_encode(salt)}, {"iv", portus::base64_encode(iv)},
+        {"tag", portus::base64_encode(sealed.tag)}, {"data", portus::base64_encode(sealed.ciphertext)}}).dump();
+    // A document the server could not open must never replace one it can.
+    openLocalConfig(document, key);
+    return document;
+}
+
+void saveLocalConfig(std::string_view settings, const Setting& environment) {
+    const auto document = sealLocalConfig(settings, environment("ACTIO_CONFIG_KEY"));
+    const auto path = localConfigPath(environment);
+    if (path.empty() || document.size() > max_file_bytes) throw std::invalid_argument("no destination for the config");
+    if (path.has_parent_path()) fs::create_directories(path.parent_path());
+    // Written beside the old file and moved over it, so a reader sees one or the other.
+    auto temporary = path;
+    temporary += "." + portus::hex(portus::random_bytes(8)) + ".tmp";
+    const std::unique_ptr<const fs::path, decltype([](const fs::path* left) { std::error_code ignored; fs::remove(*left, ignored); })> cleanup(&temporary);
+    {
+        std::ofstream file(temporary, std::ios::binary);
+        // Only the owner may read it. On Windows the folder's own access list decides.
+        fs::permissions(temporary, fs::perms::owner_read | fs::perms::owner_write);
+        file << document;
+        file.close();
+        if (!file) throw std::runtime_error("cannot write the config");
+    }
+    fs::rename(temporary, path);
 }
 
 std::string maskSecret(std::string_view value) {
@@ -223,16 +289,11 @@ void SettingsSource::applyEndpoints() {
 }
 
 void SettingsSource::applyLocalConfig() {
-    const auto chosen = get("ACTIO_CONFIG_PATH");
-    auto path = fs::path(chosen);
-    if (chosen.empty()) {
-        const auto base = get("LOCALAPPDATA"), home = get("HOME");
-        if (base.empty() && home.empty()) return;
-        path = (base.empty() ? fs::path(home) / ".config" : fs::path(base)) / "Actio" / "config.enc";
-    }
+    const auto path = localConfigPath([this](const std::string& key) { return get(key); });
+    if (path.empty()) return;
     std::error_code ignored;
     if (!fs::exists(path, ignored)) {
-        if (!chosen.empty()) throw std::invalid_argument("ACTIO_CONFIG_PATH does not exist");
+        if (!get("ACTIO_CONFIG_PATH").empty()) throw std::invalid_argument("ACTIO_CONFIG_PATH does not exist");
         return;
     }
     for (auto& [key, value] : openLocalConfig(readFile(path).value_or(""), get("ACTIO_CONFIG_KEY"))) {
