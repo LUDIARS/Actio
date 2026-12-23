@@ -144,11 +144,16 @@ bool wantsPage(const portus::RequestContext& request) {
 
 void addDashboardScreen(Area& area, Screens& screens) {
     screens.get("/", showDashboard);
-    // The platform area owns the row GET /, so the screen answers in front of it instead of taking its place.
+    // The platform area owns the row GET /, so the screen answers in front of its handler instead of taking its place.
     auto page = std::move(area.routes.back().handler);
     area.routes.pop_back();
-    area.middleware(700, [page = std::move(page)](portus::RequestContext& request, const portus::Next& next) {
-        return wantsPage(request) ? page(request) : next();
+    area.configure([page = std::move(page)](portus::HttpServerOptions& options) {
+        for (auto& route : options.routes) {
+            if (route.method != "GET" || route.path != "/") continue;
+            route.handler = [page, information = std::move(route.handler)](portus::RequestContext& request) {
+                return wantsPage(request) ? page(request) : information(request);
+            };
+        }
     });
 }
 }

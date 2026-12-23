@@ -37,4 +37,3 @@ middleware の order (小さいほど外側):
 | 500 | スクラムマスターの境界 |
 | 600 | acting-for の記録 |
 | 650 | タスクの変更を WebSocket で知らせる (screens) |
-| 700 | 画面を読むブラウザにだけ、`/` をダッシュボードで返す (screens) |
