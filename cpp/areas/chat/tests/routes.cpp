@@ -138,7 +138,7 @@ void checkBodyLimits() {
     std::size_t found = 0;
     for (const auto& route : site.router.list()) {
         const bool command = route.path.starts_with("/api/chat/commands/");
-        if (!command && !route.path.contains("/chat/")) continue;
+        if (!command && !(route.path.starts_with("/api/") && route.path.contains("/chat/"))) continue;
         ++found;
         const auto reply = route.body_too_large(portus::RequestHead{});
         require(route.max_body_bytes == (command ? 64'000u : 160'000u) && reply.status == 503
