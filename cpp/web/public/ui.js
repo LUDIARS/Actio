@@ -14,6 +14,8 @@
 //   data-show            dialog: open as soon as it arrives
 //   data-copy="…"        button: copy the text or the value of this id, or its own value without an id
 //   data-filter="…"      input: show only the children of this id that contain the typed words
+//   data-typing          field: submit its form while typing
+//   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
 "use strict";
