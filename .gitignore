@@ -5,6 +5,9 @@ dist/
 .env.secrets
 *.log
 /data/
+# scripts/deploy.cmake
+/bin/
+/.native-build/
 logs/
 id-service.config.json
 

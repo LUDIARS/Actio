@@ -16,7 +16,8 @@
 //   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
-//   data-draft           form: ask before losing what was typed; "typed" when the server filled it with unsaved text
+//   data-draft           form: ask before losing what was typed; "typed" when the server filled it with unsaved text.
+//                        data-edited marks it once a field changed
 //   data-resend="key"    form: what its data-keep button sends is kept until an answer comes. With no answer, or an
 //                        answer that is data-held, the form is locked and sends exactly the same content again
 "use strict";
@@ -152,7 +153,7 @@ document.addEventListener("input", (event) => {
 
 // ---- Coming back to the page, and news from the server ----
 const unsaved = () => document.querySelector('[data-once], form[data-draft="typed"]') || [...drafts].some((form) => form.isConnected);
-for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) drafts.add(event.target.form); });
+for (const type of ["input", "change"]) document.addEventListener(type, (event) => { if (event.target.form && "draft" in event.target.form.dataset) { drafts.add(event.target.form); event.target.form.dataset.edited = ""; } });
 document.addEventListener("reset", (event) => drafts.delete(event.target));
 
 let hiddenAt = 0;

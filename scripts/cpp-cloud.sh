@@ -5,7 +5,7 @@
 #   scripts/cpp-cloud.sh test [R]  ビルドしてから CTest (R は ctest -R の正規表現)
 #   scripts/cpp-cloud.sh golden [組...]  Node 版の応答の記録 (cpp/golden) と C++ 版を比べる。--update で記録を直す
 #   scripts/cpp-cloud.sh           deps + build + test
-# Windows の審査は scripts/test-cpp.mjs が担当する。このスクリプトは本社PCでは使わない。
+# Windows の審査は scripts/check.cmake が担当する。このスクリプトは本社PCでは使わない。
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

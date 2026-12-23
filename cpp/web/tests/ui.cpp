@@ -2,7 +2,6 @@
 // ACTIO_BROWSER names the browser (Chromium, Chrome or Edge). Without one the test reports itself as skipped (77).
 #include <chrono>
 #include <cstdio>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -10,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include "portus/env.hpp"
 #include "portus/http.hpp"
 #include "portus/id.hpp"
 #include "portus/json.hpp"
@@ -28,7 +28,7 @@ std::string read(const fs::path& path) {
 }
 
 fs::path browser() {
-    if (const char* named = std::getenv("ACTIO_BROWSER")) return named;
+    if (const auto named = portus::get_env("ACTIO_BROWSER"); !named.empty()) return named;
     for (const char* path : {"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
              "/usr/bin/chromium", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}) {
         std::error_code unreadable;

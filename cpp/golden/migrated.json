@@ -57,6 +57,8 @@
 {"query":"pm_projects","volatile":["source_config.token"],"rows":[{"id":"<uuid 6>","name":"P","source":"github","owner_id":"actio-local","created_at":"<now>","updated_at":"<now>","source_config":{"repo":"r","owner":"o","token":"<string>"},"last_synced_at":null,"last_sync_result":null,"reminder_settings":null,"sync_interval_minutes":15}]},
 {"query":"SELECT title, status, lane, team_id, project_id FROM tasks ORDER BY title","rows":[{"lane":"backlog","title":"A2","status":"open","team_id":"team","project_id":"At"},{"lane":"backlog","title":"B","status":"done","team_id":"team","project_id":"At"}]}
 ],
-"pushes": [],
+"pushes": [
+{"type":"notification","event":"pm.changed","payload":{},"timestamp":"<now>"}
+],
 "calls": {},
 "mocks": {}}

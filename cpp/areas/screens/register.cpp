@@ -56,5 +56,7 @@ void register_screens(Area& area) {
     screens::addNotificationScreens(screens);
     screens::addChatScreens(screens);
     screens::addPlanningScreens(screens);
+    screens::addGuidanceForms(screens);
+
 }
 }
