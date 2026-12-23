@@ -1,6 +1,6 @@
 #include "paseto_keys.hpp"
-#include <cstdio>
 #include <stdexcept>
+#include "actio/log.hpp"
 #include "portus/crypto.hpp"
 #include "tokens.hpp"
 
@@ -28,7 +28,7 @@ void PasetoKeys::refresh(const Fetch& fetch, const std::string& cernereUrl) {
             keys_.insert_or_assign(id, std::move(key));
         }
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "[paseto] public key refresh failed: %s\n", error.what());
+        logWarn(std::string("[paseto] public key refresh failed: ") + error.what());
     }
 }
 

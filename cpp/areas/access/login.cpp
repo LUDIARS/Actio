@@ -1,5 +1,5 @@
 #include "login.hpp"
-#include <cstdio>
+#include "actio/log.hpp"
 #include "cernere_client.hpp"
 #include "portus/crypto.hpp"
 #include "portus/http_cookie.hpp"
@@ -62,7 +62,7 @@ Json redeem(Services& services, const std::string& cernereUrl, const std::string
         request.headers = {{"Accept", "application/json"}, {"Content-Type", "application/json"},
                            {"Authorization", "Bearer " + projectToken(services, cernereUrl)}};
     } catch (const CernereError&) {
-        std::fprintf(stderr, "[login] Cernere did not accept this project's own login\n");
+        logWarn("[login] Cernere did not accept this project's own login");
         throw unreachable;
     }
     request.body = Json::object({{"code", code}, {"code_verifier", verifier}}).dump();
@@ -71,11 +71,11 @@ Json redeem(Services& services, const std::string& cernereUrl, const std::string
     try {
         response = services.fetch(cernereUrl + "/api/auth/exchange", request);
     } catch (const portus::FetchError&) {
-        std::fprintf(stderr, "[login] Cernere did not answer the exchange\n");
+        logWarn("[login] Cernere did not answer the exchange");
         throw unreachable;
     }
     if (!response.ok()) {
-        std::fprintf(stderr, "[login] Cernere refused the exchange: %d\n", response.status);
+        logWarn("[login] Cernere refused the exchange: " + std::to_string(response.status));
         throw response.status >= 500 ? unreachable : refused;
     }
     try {
@@ -84,7 +84,7 @@ Json redeem(Services& services, const std::string& cernereUrl, const std::string
     } catch (const portus::JsonError&) {
         // An answer that names no user signs nobody in.
     }
-    std::fprintf(stderr, "[login] Cernere's answer names no user\n");
+    logWarn("[login] Cernere's answer names no user");
     throw refused;
 }
 
@@ -106,7 +106,7 @@ portus::Reply finish(HttpCall& call, AccessState& state) {
     } catch (const LoginFailure& failure) {
         return failed(failure, forget);
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "[login] could not finish: %s\n", error.what());
+        logWarn(std::string("[login] could not finish: ") + error.what());
         return failed(broken, forget);
     }
 }

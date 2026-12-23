@@ -99,6 +99,7 @@ add_library(actio_concordia_http STATIC
     src/app/app.cpp
     src/app/area.cpp
     src/app/jobs.cpp
+    src/app/log.cpp
     src/app/outbound_limit.cpp
     src/app/services.cpp
     src/db/backlog_fingerprint.cpp
@@ -293,6 +294,10 @@ if(BUILD_TESTING)
     target_link_libraries(actio_all_rows_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_all_rows_test)
     add_test(NAME actio_all_rows COMMAND actio_all_rows_test)
+    add_executable(actio_log_test tests/log.cpp)
+    target_link_libraries(actio_log_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_log_test)
+    add_test(NAME actio_log COMMAND actio_log_test)
     add_executable(actio_concordia_http_test tests/concordia_http.cpp)
     target_link_libraries(actio_concordia_http_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_concordia_http_test)

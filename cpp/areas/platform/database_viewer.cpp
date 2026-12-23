@@ -1,9 +1,9 @@
 // /api/admin/db: read-only look at any table, for administrators.
 #include <algorithm>
-#include <cstdio>
 #include <cstdlib>
 #include <optional>
 #include <stdexcept>
+#include "actio/log.hpp"
 #include "input.hpp"
 #include "routes.hpp"
 #include "table_json.hpp"
@@ -13,7 +13,7 @@ namespace {
 using portus::Json;
 
 portus::Reply failed(const char* what, const std::exception& error) {
-    std::fprintf(stderr, "[admin:db-viewer] %s: %s\n", what, error.what());
+    logError(std::string("[admin:db-viewer] ") + what + ": " + error.what());
     return privateJson(Json::object({{"error", what}, {"detail", std::string("Error: ") + error.what()}}), 500);
 }
 

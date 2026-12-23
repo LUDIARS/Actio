@@ -1,11 +1,11 @@
 #include <charconv>
-#include <cstdio>
 #include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include "actio/app.hpp"
 #include "actio/local_access.hpp"
+#include "actio/log.hpp"
 #include "actio/platform/settings.hpp"
 #include "actio/postgres.hpp"
 #include "actio/websocket.hpp"
@@ -43,6 +43,7 @@ void declareIssueFields(actio::IssueFields& fields, const std::string& declarati
 }
 
 int main() try {
+    actio::setServiceLog(actio::openServiceLog());
     const std::string injected = portus::get_env("EXCUBITOR_SERVICE_VERSION");
     const auto trimmed = portus::trim(injected);
     std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
@@ -51,6 +52,10 @@ int main() try {
     actio::platform::installSettings(*services);
     const auto& setting = services->setting;
     const bool localMode = services->localMode = actio::readLocalMode(setting);
+    // As in Node: links in notifications and the CORS origin come from it, so a missing one is not left for a user to find.
+    if (setting("FRONTEND_URL").empty()) throw std::invalid_argument("FRONTEND_URL is required");
+    if (const auto dialect = setting("DB_DIALECT"); !dialect.empty() && dialect != "postgres")
+        throw std::invalid_argument("DB_DIALECT must be postgres");
     services->openPool = [](std::string url) -> std::shared_ptr<portus::DbPool> {
         return actio::makePostgresPool(std::move(url));
     };
@@ -89,10 +94,11 @@ int main() try {
     app.options.accept_request_id = true;
     server.emplace(loop, std::move(app.options));
     server->listen(port, "127.0.0.1");
+    actio::logInfo("[server] Actio server running on http://localhost:" + std::to_string(port));
     loop.run();
     server.reset();
     return 0;
 } catch (const std::exception& error) {
-    std::fprintf(stderr, "Actio startup failed: %s\n", error.what());
+    actio::logError(std::string("Actio startup failed: ") + error.what());
     return 1;
 }

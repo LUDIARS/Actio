@@ -1,9 +1,9 @@
 // The module SDK's host (src/plugins). Modules are npm packages, which this backend cannot load, so the only
 // module is the bundled example. Its installation row and its enabled states are the ones Node uses.
 #include <atomic>
-#include <cstdio>
 #include <optional>
 #include "actio/access/cernere.hpp"
+#include "actio/log.hpp"
 #include "all_rows.hpp"
 #include "input.hpp"
 #include "portus/id.hpp"
@@ -64,7 +64,7 @@ std::optional<std::string> verifiedRole(Call& call) {
         const auto& role = profile.at("role").as_string();
         return role.empty() ? "general" : role;
     } catch (const access::CernereError& error) {
-        std::fprintf(stderr, "[admin] Cernere did not verify the role: %s\n", error.what());
+        logWarn(std::string("[admin] Cernere did not verify the role: ") + error.what());
         return std::nullopt;
     }
 }
@@ -72,7 +72,7 @@ std::optional<std::string> verifiedRole(Call& call) {
 void requireAdministrator(Call& call) {
     const auto role = verifiedRole(call);
     if (!role && call.services.setting("NODE_ENV") == "production") {
-        std::fprintf(stderr, "[admin] Cernere did not answer, refusing admin access\n");
+        logWarn("[admin] Cernere did not answer, refusing admin access");
         throw HttpReject(403, "Admin verification unavailable");
     }
     if (role.value_or(call.principal.role) != "admin") throw HttpReject(403, "Admin role required");

@@ -1,5 +1,5 @@
 #include "actio/team/ledger.hpp"
-#include <cstdio>
+#include "actio/log.hpp"
 #include "service_post.hpp"
 #include "text.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:692555a2 */
@@ -17,13 +17,13 @@ std::string clipTitle(const std::string& title) {
 }
 
 void warn(const std::string& label, const std::string& reason) {
-    std::fprintf(stderr, "[cc-ledger] %s を Cc に記録できませんでした: %s\n", label.c_str(), reason.c_str());
+    logWarn("[cc-ledger] " + label + " を Cc に記録できませんでした: " + reason);
 }
 
 void send(const Services& services, const Json& event, const std::string& label) {
     const auto base = serviceBase(services, "CONCORDIA_URL");
     if (base.empty()) {
-        std::fprintf(stderr, "[cc-ledger] CONCORDIA_URL が未設定のため %s を Cc に記録できません\n", label.c_str());
+        logWarn("[cc-ledger] CONCORDIA_URL が未設定のため " + label + " を Cc に記録できません");
         return;
     }
     try {

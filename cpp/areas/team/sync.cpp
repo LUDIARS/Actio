@@ -1,6 +1,6 @@
 #include "sync.hpp"
 #include <algorithm>
-#include <cstdio>
+#include "actio/log.hpp"
 #include "concordia_get.hpp"
 #include "portus/util.hpp"
 #include "project_plan.hpp"
@@ -14,8 +14,6 @@
 namespace actio::team {
 namespace {
 using portus::Json;
-
-void warn(const std::string& message) { std::fprintf(stderr, "%s\n", message.c_str()); }
 
 Json repositoryIds(const Json& submitted) {
     auto ids = Json::array();
@@ -70,11 +68,11 @@ Answer read(Call& call, const std::string& url, const std::string& label) {
     call.releaseDb();
     const auto response = concordiaGet(call.services, url);
     if (!response) {
-        warn(label + " Cc へ到達できません。既存キャッシュで続行します");
+        logWarn(label + " Cc へ到達できません。既存キャッシュで続行します");
         return {{}, "unreachable"};
     }
     if (!response->ok()) {
-        warn(label + " Cc が HTTP " + std::to_string(response->status) + " を返しました。既存キャッシュで続行します");
+        logWarn(label + " Cc が HTTP " + std::to_string(response->status) + " を返しました。既存キャッシュで続行します");
         return {{}, "unreachable"};
     }
     return {responseJson(*response), {}};
@@ -103,14 +101,14 @@ ScopeResult syncTeamScope(Call& call, const std::string& base, const Scope& scop
     if (!answer.failure.empty()) return {scope, 0, answer.failure};
     const auto teams = parseCcTeams(answer.payload);
     if (!teams) {
-        warn("[team-sync] Cc /v1/teams の応答形が想定外のため同期を skip します");
+        logWarn("[team-sync] Cc /v1/teams の応答形が想定外のため同期を skip します");
         return {scope, 0, "malformed"};
     }
     try {
         storeTeams(call, *teams, scope);
     } catch (const std::exception&) {
         call.releaseDb();
-        warn("[team-sync] チームキャッシュの保存に失敗しました。次回 tick で再試行します");
+        logWarn("[team-sync] チームキャッシュの保存に失敗しました。次回 tick で再試行します");
         return {scope, 0, "persistence"};
     }
     return {scope, teams->size(), {}};
@@ -191,7 +189,7 @@ std::vector<ScopeResult> syncTeamScopes(Call& call, const std::string& base, con
     for (const auto& scope : scopes) {
         results.push_back(syncTeamScope(call, base, scope));
         if (const auto& failure = results.back().failure; !failure.empty())
-            warn("[team-sync] " + scope.value_or("本社") + " の同期に失敗しました (" + failure + ")");
+            logWarn("[team-sync] " + scope.value_or("本社") + " の同期に失敗しました (" + failure + ")");
     }
     return results;
 }, call, base, scopes); /* augur-inject:contract-end:33b533f1 */ }
@@ -205,7 +203,7 @@ ProjectSync syncProjects(Call& call, const std::string& base) {
     }
     const auto projects = parseCcProjects(answer.payload);
     if (!projects) {
-        warn("[project-sync] Cc /v1/project-codes/admin の応答形が想定外のため同期を skip します");
+        logWarn("[project-sync] Cc /v1/project-codes/admin の応答形が想定外のため同期を skip します");
         result.failure = "malformed";
         return result;
     }
@@ -214,7 +212,7 @@ ProjectSync syncProjects(Call& call, const std::string& base) {
         result.synced = projects->size();
     } catch (const std::exception&) {
         call.releaseDb();
-        warn("[project-sync] プロジェクトキャッシュの保存に失敗しました。次回 tick で再試行します");
+        logWarn("[project-sync] プロジェクトキャッシュの保存に失敗しました。次回 tick で再試行します");
         result.failure = "persistence";
     }
     return result;
@@ -223,7 +221,7 @@ ProjectSync syncProjects(Call& call, const std::string& base) {
 void runTeamSync(Call& call) {
     const auto base = serviceBase(call.services, "CONCORDIA_URL");
     if (base.empty()) {
-        warn("[team-sync] CONCORDIA_URL が未設定のためチームとプロジェクトの同期を skip します");
+        logWarn("[team-sync] CONCORDIA_URL が未設定のためチームとプロジェクトの同期を skip します");
         return;
     }
     syncTeamScopes(call, base, configuredScopes(call.services));

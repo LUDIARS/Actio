@@ -1,6 +1,6 @@
 #include "runtime.hpp"
 #include <chrono>
-#include <cstdio>
+#include "actio/log.hpp"
 #include "actio/sprint/gates.hpp"
 #include "portus/util.hpp"
 #include "text.hpp"
@@ -10,7 +10,7 @@ namespace {
 using portus::Json;
 constexpr std::int64_t lease_ms = 300'000;
 
-void warn(const char* message) { std::fprintf(stderr, "[chat] %s\n", message); }
+void warn(const char* message) { logWarn(std::string("[chat] ") + message); }
 
 // A fixed sentence, because an exception may hold an address or a private message.
 void recordFailure(Records& records, const Json& connection, bool refused, std::int64_t now) {

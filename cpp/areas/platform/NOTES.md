@@ -71,7 +71,7 @@ Node の動作のうち、写したもの。
 ## 移していない起動時処理
 
 - 初回設定画面 (`src/setup/`、設計書 N5)、Cernere へのスキーマ同期と peer adapter (N6)。
-- 必須の設定の確認 (`FRONTEND_URL`、公開モードの `JWT_SECRET`、トンネルのログインの `CERNERE_URL`)。`JWT_SECRET` と `CERNERE_URL` は 01 の範囲。
+- 必須の設定の確認は移した。`FRONTEND_URL` と `DB_DIALECT` は `main.cpp`、`JWT_SECRET` と `CERNERE_URL` は 01 の `deployment.cpp`。
 - 接続断の見張り (`connection-drop-guard`)。Node の Promise に固有。
 
 ## 照合
@@ -82,3 +82,9 @@ Node の動作のうち、写したもの。
 ## 契約
 
 C-120〜C-124。secret や DB の値を受け取る関数 (`maskSecret`、`openLocalConfig`、`columnJson`) は、観測に値が入るので契約にしない。
+
+## ログ
+
+`actio/log.hpp` の `logInfo`・`logWarn`・`logError` だけを使う。標準出力か標準エラーに出し、同じ行を `<VESTIGIUM_LOGS_DIR>/actio/YYYY-MM-DD.jsonl`
+に書く。Concordia は、このファイルの `error` をタスクにする。レベルは Node 版の `console.*` に合わせた。ファイルに書くのは `actio_backend` だけで、
+`actio_admin` とテストは標準出力だけに出す。`actio_web` は、Node 版と同じく Vestigium に書かない。

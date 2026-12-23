@@ -323,7 +323,7 @@ Node にあって移さないもの: rate limit の掃除 (5 分タイマー。C
 | 設定の取り込み | `src/bootstrap.ts`、`src/config/secrets.ts`、`local-config.ts` | 移行済み (4.5)。AWS SSM から読む方法だけは移していない |
 | DB 接続先が無いときの初回設定画面 | `src/bootstrap.ts`、`src/setup/` | 移していない (N5)。接続先が無ければ起動エラー |
 | ローカルモードの設定検査、`JWT_SECRET`・`CERNERE_URL` の必須確認 | `src/index.ts:21-29`、`src/auth/local-mode-policy.ts` | 移行済み。不正な設定は起動エラー。`FRONTEND_URL` の必須確認は入っていない |
-| Vestigium の導入、接続断ガード | `src/index.ts:9-17` | 移していない。C++ のコードに Vestigium への出力は無い。接続断ガードは Node 固有 |
+| Vestigium の導入、接続断ガード | `src/index.ts:9-17` | 移行済み (`actio/log.hpp`)。同じ場所に同じ形で書く。接続断ガードは Node 固有 |
 | スキーマの起動時 migration | `src/db/*-migration.ts` | 移さない。C++ はスキーマを作らない (8.2) |
 | PASETO の鍵取得 | `src/auth/paseto-verify.ts` | 定期処理 `paseto-key` |
 | Cernere への userData スキーマ同期、peer service adapter | `src/plugins/schema-sync.ts`、`src/service-adapter.ts` | 移していない (N6) |
@@ -611,7 +611,7 @@ DB。
 
 移していない起動時処理。
 
-- 初回設定画面 (N5)、Cernere へのスキーマ同期と peer adapter (N6)、Vestigium への出力、`FRONTEND_URL` の必須確認。要るかどうかを決める。
+- 初回設定画面 (N5)、Cernere へのスキーマ同期と peer adapter (N6)。要るかどうかを決める。
 
 切り替えのあと。
 
