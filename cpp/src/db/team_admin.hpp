@@ -7,15 +7,17 @@ namespace actio {
 // Return {memberships: [{teamId, role}]} for one user.
 portus::Json listUserMemberships(portus::DbConnection& connection, portus::DbDeadline deadline,
                                  std::string_view user);
-// Return {members: [{userId, role}]}, or null when the team is not registered.
+// Return {members: [{userId, role, kind, callName}]}, or null when the team is not registered.
 portus::Json listTeamMembers(portus::DbConnection& connection, portus::DbDeadline deadline,
                              std::string_view team);
+// The response shape of one member. kind is "ai" with the delegation template's call_name, otherwise "human".
+portus::Json teamMemberView(std::string_view user, std::string_view role);
 // Return the submitted role when it is leader or member. Throws WriteError otherwise.
 std::string teamMemberRole(const portus::Json& input);
-// Insert or update a membership of a registered team and return {member}.
+// Insert or update a person's membership of a registered team and return {member}. Rejects AI members.
 portus::Json putTeamMember(portus::DbConnection& connection, portus::DbDeadline deadline,
                            std::string_view team, std::string_view user, const portus::Json& input);
-// Delete an existing membership and return {ok: true}.
+// Delete a person's membership and return {ok: true}. Rejects AI members.
 portus::Json removeTeamMember(portus::DbConnection& connection, portus::DbDeadline deadline,
                               std::string_view team, std::string_view user);
 // Return {settings, cc_settings}, or null when the team is not registered.

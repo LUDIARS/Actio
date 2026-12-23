@@ -12,6 +12,11 @@ struct TaskReadSql {
     // Execute with borrowed parameter views into this query's owned text.
     std::vector<portus::DbRow> query(portus::DbConnection& connection, portus::DbDeadline deadline,
                                     std::size_t limit) const;
+    // Every matching row. The text has no LIMIT.
+    std::vector<portus::DbRow> queryAll(portus::DbConnection& connection, portus::DbDeadline deadline) const;
+
+private:
+    std::vector<portus::DbText> bound() const;
 };
 
 // Apply visibility and user filters before limiting the result.

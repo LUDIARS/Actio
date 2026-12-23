@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include "actio/local_owner.hpp"
+#include "all_rows.hpp"
 #include "group_events.hpp"
 #include "group_schedule.hpp"
 #include "protocol.hpp"
@@ -9,7 +10,7 @@
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:9a973a21 */
-#include "../../contracts/ws_recipients_contract.hpp" /* augur-inject:contract-predicate:65c80333 */
+#include "../../contracts/ws_recipients_contract.hpp" /* augur-inject:contract-predicate:591f5050 */
 
 namespace actio {
 namespace {
@@ -60,8 +61,8 @@ GroupCommandResult applyCommand(DbConnection& connection, DbDeadline deadline, s
 }
 
 std::vector<std::string> readMemberIds(DbConnection& connection, DbDeadline deadline, std::string_view group) {
-    auto rows = connection.query({"SELECT DISTINCT user_id FROM group_members WHERE group_id = $1",
-                                  {group}, portus::db_max_rows}, deadline);
+    auto rows = readAllRows(connection, deadline, "SELECT DISTINCT user_id FROM group_members WHERE group_id = $1",
+                            {group}, shortRows);
     std::vector<std::string> members;
     members.reserve(rows.size());
     for (auto& row : rows) members.push_back(std::move(row.at(0).value()));
@@ -73,7 +74,7 @@ bool isGroupScheduleCommand(std::string_view action) {
     return std::ranges::find(commands, action) != commands.end();
 }
 
-std::vector<std::string> groupPushRecipients(const std::vector<std::string>& members, std::string_view actor) { return ::augur::invoke_observed(::augur::ContractSpec{"C-67", "4e858ab4", "src/ws/group_commands.cpp:74"}, actio::contracts::ws_recipients_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:4e858ab4 */
+std::vector<std::string> groupPushRecipients(const std::vector<std::string>& members, std::string_view actor) { return ::augur::invoke_observed(::augur::ContractSpec{"C-67", "70050043", "src/ws/group_commands.cpp:75"}, actio::contracts::ws_recipients_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:70050043 */
     std::vector<std::string> recipients;
     for (const auto& member : members) {
         if (!member.empty() && member != actor) recipients.push_back(member);
@@ -81,7 +82,7 @@ std::vector<std::string> groupPushRecipients(const std::vector<std::string>& mem
     std::ranges::sort(recipients);
     recipients.erase(std::unique(recipients.begin(), recipients.end()), recipients.end());
     return recipients;
-}, members, actor); /* augur-inject:contract-end:4e858ab4 */ }
+}, members, actor); /* augur-inject:contract-end:70050043 */ }
 
 GroupCommandResult runLocalGroupCommand(DbConnection& connection, DbDeadline deadline,
                                        std::string_view action, const Json& payload) {

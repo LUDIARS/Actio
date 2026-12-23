@@ -15,6 +15,8 @@
 | 5 | 残りの API、予定・カレンダー、プラグイン、管理・設定、WebSocket | マウント表と利用側の method/path を突合。認可エラー、予定操作、購読、再接続、配信対象を含める |
 | 6 | Excubitor の backend command と runtime を更新し、親セッションが反映 | Cc の登録・更新・全ページ取得とフロントのログイン・購読を実経路で確認 |
 
+いまの移行状況、経路の一覧、共通部品、切り替え前の条件は [設計と現状](portus-migration-design.md) を正とする。以下の本文と段階 5 の表は 2026-12-22 より前の記録で、「未移行」「Node を使用する」「Node 側に残る」と書いた所の多くは、その後 C++ に移した。
+
 ## 実装境界
 
 Portus の `HttpServer`、`RouteDef`、`Reply` を使う。大きな応答も所有権のある本文として返し、送信完了と書き込みタイムアウトの管理を Portus に任せる。外部入力は Lorica の byte_view で境界を表現し、checked_size と input_budget で長さと累積量を検査してから変換する。Actio のターゲットは find_package(Lorica CONFIG REQUIRED) と lorica_harden_target を使用する。契約述語は C++23 で記述する。
@@ -42,7 +44,7 @@ PostgreSQL の接続層 (libpq の送受信、行のコピー、接続、プー�
 
 段階 2 の直接接続候補は `actio:1b8e85b2-0b76-45d5-bf67-2597f0d0e73e` に対応する。候補の待受は IPv4 ループバックに限定し、`ACTIO_LOCAL_MODE=1` の時だけ直接接続を持ち主として扱う。接続元ソケット、Host、Origin、Fetch Metadata と転送を示すヘッダーを検査してから、共有 PostgreSQL に `actio-local` の FK アンカーを競合安全に作る。DB 接続は許可された最初の要求まで遅延し、同じ単調時計の期限を取得・問い合わせに渡す。候補は `GET /api/auth/me` で `localMode: true` と `access: "loopback"` を返し、`GET /api/teams` では全チームの `leader`、`GET /api/projects/cc` では有効なプロジェクトの一覧を返す。
 
-Cloudflare Access と Cernere のトークン処理は、Portus の共通認証部品を追加した後に配線する。公開経路と既存ログインには移行前の backend を使用する。候補の回帰確認 `actio_concordia_http_boundary` は接続を開始せず、持ち主判定、DB 取得前の拒否、DB 障害後の再試行、チームとプロジェクトの応答を検査する。
+Cloudflare Access と Cernere のトークン処理は、area `access` (`cpp/areas/access/`) に入った。この段階で移した経路は持ち主 (直接の接続と Cloudflare Access) だけを通し、トークンの利用者を通すのは切り替えのあとにする。候補の回帰確認 `actio_concordia_http_boundary` は接続を開始せず、持ち主判定、DB 取得前の拒否、DB 障害後の再試行、チームとプロジェクトの応答を検査する。
 
 タスク一覧の契約は [一覧 API](task-list-api.md) に従う。旧版の nextCursor を新版が引き継げることと、その逆を確認する。limit=500 の約 640 KB の固定データで、通常の読み手と小分けに読む読み手の両方について、受信完了、本文のバイト数、末尾のタスク、次ページを検査する。HTTP 200 の記録だけでは完了の証跡にならない。
 
@@ -76,7 +78,7 @@ Cc のタスク一覧・詳細・作成・更新、`GET /api/teams`、`GET /api/
 | AI メンバー `/api/teams` | PUT・DELETE `/:teamId/ai-members/:callName`。GET `/:teamId/members` の `kind`・`callName`。責任者が AI メンバーのタスクの作業者そろえ、AI メンバーを判断者にしない判定、AI 責任者あて通知の `skipped` 記録 | フロントの計画 (チーム設定・担当者選択)。`actio:79b00c78-e45e-4aaf-b251-7b9b9138796d` で Node に追加。未移行 (切り替え前に直接接続候補へ同じ判定を足す。候補の `PUT /:teamId/members/:userId` は `ai:` で始まる id を拒否していない) |
 | Cc プロジェクト `/api/projects` | GET `/cc/:code/sprints` | Cc プロジェクトに紐づくスプリントの参照。未移行 |
 | スプリント移管 `/api/teams/planning/sprint-transfers` | POST | 管理者とローカルモードの持ち主の運用経路。未移行 |
-| 計画 `/api/teams/:teamId/planning` | GET 接頭辞直下、`/sprints/:id/history`。POST `/groups`。DELETE `/groups/:id`。PUT `/order` | フロントのスプリント計画・バックログ。履歴、グループ解除、並び替えは直接接続候補に移行済み。計画の一覧取得とグループ作成は未移行 |
+| 計画 `/api/teams/:teamId/planning` | GET 接頭辞直下、`/sprints/:id/history`。POST `/groups`。DELETE `/groups/:id`。PUT `/order` | フロントのスプリント計画・バックログ。履歴、グループ解除、並び替えは直接接続候補に移行済み。計画の一覧取得とグループ作成も移行済み |
 | 仕様照会 `/api/teams/:teamId/planning/praeforma/projects` | GET 接頭辞直下、`/:pid/specs`、`/:pid/specs/:sid`、`/:pid/implementation`、`/:pid/implementation/service`。POST `/:pid/specs/:sid/backlog`、`/:pid/implementation/:kind/:id` | フロントの計画・仕様取り込みとサービス連携。未移行 |
 | スプリント判定 `/api/teams/:teamId/planning` | GET `/sprints/:id/phase`、`/autonomous-sprint`、`/autonomous-sprint/dots`。PUT `/sprints/:id/phase/context`。POST `/sprints/:id/phase/decisions`、`/autonomous-sprint`、`/autonomous-sprint/:sprintId/{pause,reconcile,release}`、`/autonomous-sprint/dots/{control,claims}` | フロントの計画と Dots の実行制御。未移行 |
 | スクラムマスター `/api/teams/:teamId/planning` | GET・PUT・DELETE `/scrum-master`。`X-Actio-Scrum-Master` を付けた `/sprints/:id/phase`、`/phase/context`、`/phase/decisions` と、同ヘッダー付き要求の書き込みを `/api/*` 全体で制限する middleware | フロントの計画と Terpsichore スキル ([仕様](scrum-master.md))。未移行 |
@@ -132,7 +134,7 @@ SQLite にある `issue_links`、`comments`、`custom_field_values` は、Node.j
 
 段階 5 の続き (`actio:1b8e85b2-0b76-45d5-bf67-2597f0d0e73e`) で、計画画面のスプリント履歴、バックロググループの解除、バックログの並び替えを移す。3 経路とも、スプリント、グループ、本文より先に `team_refs` を確認し、無いチームには 403 を返す。履歴は監査順に 6 個の文字列項目を返し、件数は接続層の上限 1,024 行に従う。解除と並び替えは Node と同じチーム単位の計画ロックを取る。並び替えはタスク表の書き込みロックの後にバックログ行をロックし、件数と一致数を SQL で照合する。指定 ID がバックログ全件と一致しない時は 409 を返し、並びを位置として一つの文で upsert する。入力の拒否は 400 だが、zod と同じ文言ではない。回帰テストは `actio_backlog_plan_boundary`、観測契約は C-46〜C-48。
 
-計画の一覧取得とグループ作成 (`actio:7a37f860-e0ec-4cc2-bc4c-3a0bceb1cefe`) は `GET /api/teams/:teamId/planning` と `POST /api/teams/:teamId/planning/groups` で提供する。既存のローカル持ち主認可と `team_refs` の確認を通過してから処理する。一覧はバックログ、グループ、候補、影響を付けたスプリントを返す。各行の指紋は Node の列順・値・JSON 表記で算出する SHA-256 で、タイムゾーンを持たないタスク時刻は Node と同じプロセスのローカル時間として解釈する。Node と C++ の配備では同じタイムゾーンを使う。期限が無効な行は期限超過判定から外す。
+計画の一覧取得とグループ作成 (`actio:7a37f860-e0ec-4cc2-bc4c-3a0bceb1cefe`) は `GET /api/teams/:teamId/planning` と `POST /api/teams/:teamId/planning/groups` で提供する。既存のローカル持ち主認可と `team_refs` の確認を通過してから処理する。一覧はバックログ、グループ、候補、影響を付けたスプリントを返す。各行の指紋は Node の列順・値・JSON 表記で算出する SHA-256 で、タスク時刻は PostgreSQL が返す文字列のまま入れる。応答の時刻は、タイムゾーンを持たないタスク時刻を Node と同じく UTC として epoch 秒に直す。プロセスの TZ には左右されない。期限が無効な行は期限超過判定から外す。
 
 候補はタイトルに NFKC 正規化と小文字化を施し、Node と同じ語の順序と共通比率で最大 20 件を返す。Unicode 処理には Windows のシステム ICU、その他の環境では ICU の `uc`・`i18n` を使う。作成は重複のない 2〜200 件を受け、同じチームのバックログにある最新の指紋をチーム計画ロックとタスク行ロックの下で照合する。古い指紋や存在しないタスクは 409、プロジェクトの混在は 400 とする。グループと配置は同一のトランザクションで保存し、元の並び順を保って 201 と新規 ID を返す。回帰テストは `actio_planning_read_group_boundary`、観測契約は C-78〜C-80。
 
@@ -156,13 +158,13 @@ PM 同期実行・状態照会・削除の併走経路は `actio:510ace27-9bcc-4
 
 プロジェクト更新では行ロック下で保存済みトークンを引き継ぐ。トークンを渡した場合と保存済みの平文を引き継ぐ場合は、既存の `ACTIO_CONFIG_KEY` と Node と同じ scrypt、AES-256-GCM、`enc:v1` の Base64 形式で保存する。応答には公開用の接続設定と `hasToken` を含める。手動コンフリクト解決は対象行をロックし、解決済みへの遷移、タスク更新、外部値のスナップショット、分析キャッシュの無効化を一括で確定する。
 
-プロジェクト削除、同期の実行・状態照会、タスク更新と review 遷移時の外部証跡、関連コミットとテスト照会、LLM マージ、進捗・ゴンペルツ・総合レポートは Node 側に残る。同期のロックは Node の REST・WS・定期処理が共有しており、両バックエンドを並行稼働させる場合は同じ排他機構へ参加させる必要がある。Node の活動ログへのプロジェクト作成記録も未移行。回帰確認は `actio_stage5_http_boundary`、観測契約は C-68〜C-76。
+プロジェクト削除、同期の実行・状態照会、タスク更新と review 遷移時の外部証跡、関連コミットとテスト照会、LLM マージ、進捗・ゴンペルツ・総合レポート、プロジェクト作成の活動ログは、area `pm` (`cpp/areas/pm/`) に移した。同期のロックはプロセス内なので、同期を走らせるのは 1 プロセスだけにする。`ACTIO_PM_NODE_PORT` があるあいだは、同期・状態照会・削除を従来どおり Node へ中継する。回帰確認は `actio_stage5_http_boundary`、観測契約は C-68〜C-76。
 
 ## Windows でのビルド確認
 
 Revisor の登録コマンド `npm test` は Vitest 成功後に CMake で候補版をビルドし、CTest の `actio_health_response` で死活応答を検査する。審査ホストには CMake 4.2 以上、VS 2026、OpenSSL 3 と Portus・Lorica のソースを用意する。配置の上書きには `PORTUS_SOURCE_DIR` と `LORICA_SOURCE_DIR`、導入済み Lorica には `Lorica_DIR` を使う。
 
-DB 接続層のビルドには、`portus::postgres` と公開ヘッダ `augur/contract_runtime.hpp` を持つ Portus (`57c5a18` 以降の main。審査の C++ 静的解析は Structor で取り込んだ同じ版のヘッダ `pt-57c5a182e836` を使う) と、PostgreSQL の開発用ヘッダーと libpq が必要になる。CMake は `PORTUS_WITH_POSTGRES=ON` で Portus を取り込むので、libpq が見つからなければ構成で失敗する。`PORTUS_SOURCE_DIR` にどちらかのヘッダが無い場合も構成で失敗する。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、Actio の方針の値 (C-29)、空の URL の拒否、期限切れの取得を `actio::makePostgresPool` 越しに確認する。SQL NULL と空文字の取り扱いなど接続層そのものの検査は Portus の `portus_postgres_tests` に移した。
+DB 接続層のビルドには、`portus::postgres` と公開ヘッダ `augur/contract_runtime.hpp` を持つ Portus (`19a7c02` 以降の main。審査の C++ 静的解析は Structor で取り込んだ同じ版のヘッダ `pt-57c5a182e836` を使う) と、PostgreSQL の開発用ヘッダーと libpq が必要になる。CMake は `PORTUS_WITH_POSTGRES=ON` で Portus を取り込むので、libpq が見つからなければ構成で失敗する。`PORTUS_SOURCE_DIR` にどちらかのヘッダが無い場合も構成で失敗する。Windows で CMake が既定のインストール先を検出できない場合は `PostgreSQL_ROOT` を指定する。CTest の `actio_postgres_boundary` は外部 DB に接続せず、Actio の方針の値 (C-29)、空の URL の拒否、期限切れの取得を `actio::makePostgresPool` 越しに確認する。SQL NULL と空文字の取り扱いなど接続層そのものの検査は Portus の `portus_postgres_tests` に移した。
 
 2026-11-25、Portus 9a73450 の cpp を CMake 4.4.4、Visual Studio 18 2026、MSVC 19.52、OpenSSL 3.2.1 で構成した。Release x64 の portus.lib の生成と portus_hello.exe のリンクを確認した。サンプルを実行する検証は反映担当に引き継ぐ。
 

@@ -3,8 +3,12 @@
 #include <regex>
 #include <set>
 #include "actio/local_owner.hpp"
+#include "actio/team/ai_member.hpp"
 #include "portus/util.hpp"
+#include "task_write_input.hpp"
 #include "write_input.hpp"
+#include "augur/contract_runtime.hpp" /* augur-inject:import:046d3ea0 */
+#include "../../areas/team/contracts/task_executor_contract.hpp" /* augur-inject:contract-predicate:44483a0f */
 
 namespace actio {
 namespace {
@@ -42,21 +46,6 @@ void validateSource(const Json& changes, const Json& current) {
     if (value.starts_with('/') || value.starts_with("\\\\") || value.find_first_of("\r\n") != std::string::npos
         || std::regex_search(value, location))
         throw WriteError("source_ref must be an opaque id or repository-relative path, not an absolute path or URL");
-}
-
-void normalizeDeadline(DbConnection& connection, DbDeadline deadline, Json& changes) {
-    if (const auto* requested = changes.find("deadline"); requested && !requested->is_null()) {
-        const auto& value = requested->as_string();
-        if (value.empty() || value.size() > 128) throw WriteError("Invalid deadline");
-        const auto rows = connection.query({R"sql(
-            SELECT CASE WHEN $1 ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9].*)?$'
-                AND pg_input_is_valid($1, 'timestamp with time zone')
-                THEN to_char($1::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-                END
-            )sql", {value}, 1}, deadline);
-        if (rows.empty() || !rows.front().at(0)) throw WriteError("Invalid deadline");
-        changes.set("deadline", *rows.front().at(0));
-    }
 }
 
 void validateLane(Json& changes, const Json& current) {
@@ -174,29 +163,52 @@ bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, std::strin
     return assignee == local_owner_id || isTeamMember(connection, deadline, team, assignee);
 }
 
-void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current) {
+void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-191", "bd52048a", "src/db/task_write_rules.cpp:164"}, actio::contracts::task_executor, [&]() -> void { /* augur-inject:contract-wrap:bd52048a */
+    if (next(changes, current, "teamId").as_string().empty()) return;
+    const auto requested = [&](std::string_view key, std::string_view alias) {
+        const auto* value = input.find(key);
+        return value ? value : input.find(alias);
+    };
+    const auto* type = requested("executorType", "executor_type");
+    const auto* executor = requested("aiExecutor", "ai_executor");
+    if (const auto callName = team::aiCallName(next(changes, current, "assigneeId").as_string())) {
+        if (type && *type == Json("human"))
+            throw WriteError("executor_type must be ai when assignee_id is an AI member");
+        if (executor && executor->is_string() && executor->as_string() != *callName)
+            throw WriteError("ai_executor must be " + std::string(*callName) + " when assignee_id is that AI member");
+        const Json name(*callName);
+        changes.set("executorType", "ai");
+        changes.set("aiExecutor", name);
+        return;
+    }
+    const auto previous = team::aiCallName(current.at("assigneeId").as_string());
+    if (previous && !type && !executor && current.at("executorType") == Json("ai")
+        && current.at("aiExecutor") == Json(*previous)) {
+        changes.set("executorType", "human");
+        changes.set("aiExecutor", Json());
+    }
+}, changes, current, input); /* augur-inject:contract-end:bd52048a */ }
+
+void validateTaskWrite(DbConnection& connection, DbDeadline deadline, Json& changes, const Json& current,
+                       const Json& input) {
     validateSource(changes, current);
-    normalizeDeadline(connection, deadline, changes);
     if (changes.find("deadline") && current.at("creatorType") == Json("ai")
         && current.at("deadline") != changes.at("deadline") && !changes.find("creatorType"))
         changes.set("creatorType", "human");
     validateLane(changes, current);
     if (current.is_null()) applyProject(connection, deadline, changes, current);
     validateTeam(connection, deadline, changes, current);
+    alignTaskExecutor(changes, current, input);
     if (!current.is_null()) applyProject(connection, deadline, changes, current);
 }
 
 namespace {
 // Read only the lane endpoint's fields, accepting both duration spellings like Node.
-Json laneChanges(DbConnection& connection, DbDeadline deadline, const Json& input) {
+Json laneChanges(const Json& input) {
     const auto& lane = input.at("lane");
     if (lane != "daily" && lane != "backlog") throw WriteError("lane must be daily or backlog");
     auto changes = Json::object({{"lane", lane}});
-    if (const auto* due = input.find("deadline")) {
-        if (!due->is_null() && !validString(*due)) throw WriteError("Invalid deadline");
-        changes.set("deadline", *due);
-        normalizeDeadline(connection, deadline, changes);
-    }
+    if (const auto* due = input.find("deadline")) changes.set("deadline", taskDeadline(*due));
     const auto* duration = input.find("durationDays");
     if (!duration) duration = input.find("duration_days");
     if (duration) {
@@ -212,7 +224,7 @@ Json validateTaskLaneChange(DbConnection& connection, DbDeadline deadline, const
                             const Json& current) {
     const auto& team = current.at("teamId").as_string();
     if (!isTeamMember(connection, deadline, team, local_owner_id)) throw WriteError("Forbidden", 403);
-    auto changes = laneChanges(connection, deadline, input);
+    auto changes = laneChanges(input);
     const Json lane = changes.at("lane");
     if (current.at("lane") == "daily" && lane == "backlog"
         && changes.at("deadline").is_null() && changes.at("durationDays").is_null())

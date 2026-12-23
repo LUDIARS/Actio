@@ -103,8 +103,7 @@ struct FixturePool final : portus::DbPool {
             } else if (sql.starts_with("SELECT 1 FROM group_events")) {
                 if (eventInGroup(query)) result.append({"1"});
             } else if (sql.starts_with("SELECT json_build_object")) {
-                require(sql.contains("ORDER BY date, created_at, id") && query.max_rows == portus::db_max_rows,
-                    "listing must keep date order within the row cap");
+                require(sql.contains("ORDER BY date, created_at, id LIMIT "), "listing must keep date order");
                 for (const auto& [id, event] : pool_.events)
                     if (event.at("groupId") == text(query.params.at(0))) emit(event, result);
             } else {
@@ -172,7 +171,7 @@ void checkMembership(const portus::Router& router, const FixturePool& pool) {
 
 void checkInvalidEvents(const portus::Router& router, const FixturePool& pool) {
     const auto path = "/api/groups/g1/events";
-    require(rejects(request(router, "POST", path, "not json"), 400, "Invalid JSON body")
+    require(rejects(request(router, "POST", path, "not json"), 400, "invalid_json")
         && rejects(request(router, "POST", path, R"({"title":"文化祭"})"), 400, "title and date are required")
         && rejects(request(router, "POST", path, R"({"title":"","date":"2026-12-01"})"), 400,
                    "title and date are required")

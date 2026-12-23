@@ -1,25 +1,26 @@
 #include <charconv>
 #include <cstdio>
+#include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
-#include "actio/concordia_routes.hpp"
-#include "actio/external_routes.hpp"
-#include "actio/liveness.hpp"
+#include "actio/app.hpp"
 #include "actio/local_access.hpp"
-#include "actio/pm_operations.hpp"
+#include "actio/platform/settings.hpp"
 #include "actio/postgres.hpp"
-#include "actio/public_issues.hpp"
-#include "actio/timetable.hpp"
 #include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
 #include "portus/env.hpp"
 #include "portus/http.hpp"
+#include "portus/stop_signal.hpp"
 #include "portus/util.hpp"
 
 #define ACTIO_STRINGIFY_IMPL(value) #value
 #define ACTIO_STRINGIFY(value) ACTIO_STRINGIFY_IMPL(value)
 
 namespace {
+constexpr int drain_ms = 5000;
+
 int listenPort(const std::string& value) {
     const auto view = std::as_bytes(std::span(value.data(), value.size()));
     const auto bytes = lorica::byte_view::make(view.data(), view.size(), 5);
@@ -32,46 +33,64 @@ int listenPort(const std::string& value) {
     }
     throw std::invalid_argument("ACTIO_PORT must be a port between 1 and 65535");
 }
+
+void declareIssueFields(actio::IssueFields& fields, const std::string& declarations) {
+    if (declarations.empty()) return;
+    const auto modules = portus::Json::parse(declarations, 32);
+    if (!modules.is_object()) throw std::invalid_argument("ACTIO_ISSUE_CUSTOM_FIELDS must be an object");
+    for (const auto& [module, definitions] : modules.members()) fields.replace(module, definitions);
+}
 }
 
 int main() try {
     const std::string injected = portus::get_env("EXCUBITOR_SERVICE_VERSION");
     const auto trimmed = portus::trim(injected);
-    const std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
-    portus::HttpServerOptions options;
-    options.allowed_hosts = {"localhost", "127.0.0.1", "[::1]"};
-    options.routes.emplace_back("GET", "/api/health/live",
-        [version](portus::RequestContext&) {
-            return portus::json(actio::liveStatus(version, portus::now_ms()));
-        });
-    const bool localMode = actio::readLocalMode();
-    std::shared_ptr<portus::DbPool> pool;
-    auto cc = actio::makeConcordiaPublicGet(portus::get_env("CONCORDIA_URL"));
-    if (localMode || cc) {
-        auto databaseUrl = portus::get_env("DATABASE_URL");
-        if (!databaseUrl.empty()) pool = actio::makePostgresPool(std::move(databaseUrl));
-    }
-    auto fields = std::make_shared<actio::IssueFields>();
-    const auto declarations = portus::get_env("ACTIO_ISSUE_CUSTOM_FIELDS");
-    if (!declarations.empty()) {
-        const auto modules = portus::Json::parse(declarations, 32);
-        if (!modules.is_object()) throw std::invalid_argument("ACTIO_ISSUE_CUSTOM_FIELDS must be an object");
-        for (const auto& [module, definitions] : modules.members()) fields->replace(module, definitions);
-    }
-    actio::addPublicIssueRoutes(options, pool, std::move(cc));
-    actio::addConcordiaReadRoutes(options, localMode, pool, std::move(fields));
-    // 公開イシューのために開いた接続は、ローカル限定の外部 API と WebSocket に渡さない。
-    if (!localMode) pool.reset();
-    actio::addExternalScheduleRoutes(options, pool);
-    actio::addTimetableRoute(options);
-    const int port = listenPort(portus::get_env("ACTIO_PORT"));
-    actio::addPmOperationRoutes(options, localMode, localMode
-        ? actio::makePmNodeTransport(portus::get_env("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
+    std::string version(trimmed.empty() ? ACTIO_STRINGIFY(ACTIO_PACKAGE_VERSION) : trimmed);
+    auto services = actio::makeServices(false, {});
+    // First, because every setting below may come from the stored layers as well as from the environment.
+    actio::platform::installSettings(*services);
+    const auto& setting = services->setting;
+    const bool localMode = services->localMode = actio::readLocalMode(setting);
+    services->openPool = [](std::string url) -> std::shared_ptr<portus::DbPool> {
+        return actio::makePostgresPool(std::move(url));
+    };
+    declareIssueFields(*services->fields, setting("ACTIO_ISSUE_CUSTOM_FIELDS"));
+    const int port = listenPort(setting("ACTIO_PORT"));
+    auto app = actio::assembleApp(std::move(version), services, localMode
+        ? actio::makePmNodeTransport(setting("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
+
+    // Before anything below starts a thread, because it replaces the shared fetch that jobs and WebSocket commands use.
+    // The worker threads above this limit always stay free for everything else.
+    const std::function<void()> endWaits = actio::limitOutbound(app, 48, 32);
+
     portus::EventLoop loop;
-    actio::WebSocketService websocket(loop, options, localMode, std::move(pool));
-    portus::HttpServer server(loop, std::move(options));
-    server.listen(port, "127.0.0.1");
+    std::optional<portus::HttpServer> server;
+    // Destroyed after everything below has finished, because Windows ends the process once this is gone.
+    portus::StopSignal stop(loop, [&loop, &server, &endWaits, services](portus::StopReason) {
+        // Waits for other services end at once. What the database already holds still gets its answer, or people would
+        // repeat a write that went through.
+        services->stop();
+        endWaits();
+        if (!server) return loop.stop();
+        server->drain(drain_ms, [&loop] { loop.stop(); });
+    });
+    // Runs after the server, the jobs and the WebSocket workers below are gone, so work they deferred still completes.
+    const std::unique_ptr<actio::Services, decltype([](actio::Services* running) { running->finish(); })> finish(services.get());
+    actio::WebSocketService websocket(loop, app.options, localMode,
+        localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
+    std::optional<actio::JobRunner> jobs;
+    if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
+    // A handler that waits for another service holds its thread for seconds; Node has no such limit.
+    app.options.worker_threads = 64;
+    loop.set_timer(200, endWaits, true);
+    // As in Node: a caller that hangs up cancels the request, so nothing is granted to somebody who cannot hear it.
+    app.options.watch_client_close = true;
+    // The caller's X-Request-Id names the request in every log line and answer, as in Node.
+    app.options.accept_request_id = true;
+    server.emplace(loop, std::move(app.options));
+    server->listen(port, "127.0.0.1");
     loop.run();
+    server.reset();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "Actio startup failed: %s\n", error.what());

@@ -48,8 +48,8 @@ struct FixturePool final : portus::DbPool {
                 if (query.params.at(0) == "team" && query.params.at(1) == "s1") result.append({"1"});
                 return;
             }
-            require(query.sql.contains("ORDER BY created_at, event_order")
-                && query.max_rows == portus::db_max_rows, "history must keep the audit order within the row cap");
+            require(query.sql.contains("ORDER BY created_at, event_order") && query.sql.contains(" LIMIT "),
+                "history must keep the audit order");
             if (query.params.at(0) != "s1") return;
             result.append({"create", "actio-local", "初期計画", "{}", R"({"id":"s1"})", "2026-11-01T00:00:00.000Z"});
             result.append({"extend", "actio-local", "延長", R"({"id":"s1"})", R"({"sprint":{"id":"s1"}})",
@@ -79,7 +79,9 @@ struct FixturePool final : portus::DbPool {
         void backlogCount(const portus::DbQuery& query, portus::DbResult& result) const {
             require(planLocked_ && rowsLocked_ && query.sql.contains("FOR UPDATE"), "backlog read without locks");
             std::size_t matched = 0;
-            for (const auto& id : Json::parse(query.params.at(1).value()).items())
+            // Name the parsed body: GCC 13 and Clang 18 do not extend range-for temporaries (P2718).
+            const auto submitted = Json::parse(query.params.at(1).value());
+            for (const auto& id : submitted.items())
                 matched += pool_.backlog.contains(id.as_string()) ? 1 : 0;
             result.append({std::to_string(pool_.backlog.size()), std::to_string(matched)});
         }
@@ -89,7 +91,8 @@ struct FixturePool final : portus::DbPool {
             requirePlanLock();
             require(query.sql.contains("ON CONFLICT(task_id) DO UPDATE SET position"), "order must upsert positions");
             int index = 0;
-            for (const auto& id : Json::parse(query.params.at(0).value()).items()) pool_.position[id.as_string()] = index++;
+            const auto submitted = Json::parse(query.params.at(0).value());
+            for (const auto& id : submitted.items()) pool_.position[id.as_string()] = index++;
             ++pool_.writes;
         }
 

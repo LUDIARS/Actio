@@ -3,7 +3,7 @@
 #include <cmath>
 #include "portus/crypto.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:eb88dc90 */
-#include "../../contracts/backlog_fingerprint_contract.hpp" /* augur-inject:contract-predicate:5f88a7af */
+#include "../../contracts/backlog_fingerprint_contract.hpp" /* augur-inject:contract-predicate:3c61885e */
 
 namespace actio {
 namespace {
@@ -92,9 +92,9 @@ void appendJson(std::string& json, const Json& value) {
 }
 }
 
-std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "8cddf703", "src/db/backlog_fingerprint.cpp:93"}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:8cddf703 */
+std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "d85919d5", "src/db/backlog_fingerprint.cpp:93", 0.01}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:d85919d5 */
     std::string json;
     appendJson(json, row);
     return portus::hex(portus::sha256(json));
-}, row); /* augur-inject:contract-end:8cddf703 */ }
+}, row); /* augur-inject:contract-end:d85919d5 */ }
 }

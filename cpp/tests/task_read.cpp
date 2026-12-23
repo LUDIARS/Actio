@@ -4,7 +4,7 @@
 #include <string_view>
 #include "portus/crypto.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:e4b5910b */
-#include "../contracts/task_page_order_contract.hpp" /* augur-inject:contract-predicate:6ca7c7e6 */
+#include "../contracts/task_page_order_contract.hpp" /* augur-inject:contract-predicate:dc48aef1 */
 
 namespace {
 constexpr std::string_view defaultKey = R"({"v":1,"sort":"default","updatedAt":1760000000000,"id":"task-b"})";
@@ -15,7 +15,7 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
-bool matchesTaskPageOrder(std::string_view sql, std::string_view sort) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "d863cf3b", "tests/task_read.cpp:16"}, actio::contracts::task_page_order, [&]() -> bool { /* augur-inject:contract-wrap:d863cf3b */
+bool matchesTaskPageOrder(std::string_view sql, std::string_view sort) { return ::augur::invoke_observed(::augur::ContractSpec{"C-88", "741bec62", "tests/task_read.cpp:16"}, actio::contracts::task_page_order, [&]() -> bool { /* augur-inject:contract-wrap:741bec62 */
     if (sort == "priority") {
         return sql.contains(" ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
             "WHEN 'low' THEN 3 ELSE 2 END, id ASC LIMIT ");
@@ -26,7 +26,7 @@ bool matchesTaskPageOrder(std::string_view sql, std::string_view sort) { return 
             "deadline ASC NULLS LAST, created_at DESC, id DESC LIMIT ");
     }
     return sort == "default" && sql.contains(" ORDER BY updated_at DESC, id DESC LIMIT ");
-}, sql, sort); /* augur-inject:contract-end:d863cf3b */ }
+}, sql, sort); /* augur-inject:contract-end:741bec62 */ }
 
 struct FixturePool final : portus::DbPool {
     std::size_t calls = 0;

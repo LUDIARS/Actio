@@ -1,6 +1,7 @@
 #include "backlog_plan.hpp"
 #include <set>
 #include <string>
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "planning_lock.hpp"
 #include "task_write_lock.hpp"
@@ -24,15 +25,14 @@ Json text(const std::optional<std::string>& field) {
 }
 
 Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                       std::string_view sprint) { return ::augur::invoke_observed(::augur::ContractSpec{"C-46", "1f8725af", "src/db/backlog_plan.cpp:21"}, actio::contracts::sprint_history, [&]() -> Json { /* augur-inject:contract-wrap:1f8725af */
+                       std::string_view sprint) { return ::augur::invoke_observed(::augur::ContractSpec{"C-46", "1f8725af", "src/db/backlog_plan.cpp:23"}, actio::contracts::sprint_history, [&]() -> Json { /* augur-inject:contract-wrap:1f8725af */
     if (sprint.contains('\0')
         || connection.query({"SELECT 1 FROM sprints WHERE team_id = $1 AND id = $2", {team, sprint}, 1}, deadline).empty())
         throw WriteError("スプリントが見つかりません", 404);
-    // The connection layer's row cap bounds the audit trail returned in one response.
-    const auto rows = connection.query({R"sql(
+    const auto rows = readAllRows(connection, deadline, R"sql(
         SELECT kind, actor_id, reason, before_json, after_json, created_at FROM sprint_changes
         WHERE sprint_id = $1 ORDER BY created_at, event_order
-        )sql", {sprint}, portus::db_max_rows}, deadline);
+        )sql", {sprint});
     auto changes = Json::array();
     for (const auto& row : rows) {
         changes.push_back(Json::object({
@@ -42,7 +42,7 @@ Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::strin
     return Json::object({{"changes", std::move(changes)}});
 }, connection, deadline, team, sprint); /* augur-inject:contract-end:1f8725af */ }
 
-Json ungroupBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-47", "f241cf5c", "src/db/backlog_plan.cpp:40"}, actio::contracts::backlog_ungroup, [&]() -> Json { /* augur-inject:contract-wrap:f241cf5c */
+Json ungroupBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-47", "f241cf5c", "src/db/backlog_plan.cpp:41"}, actio::contracts::backlog_ungroup, [&]() -> Json { /* augur-inject:contract-wrap:f241cf5c */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         if (group.contains('\0')
@@ -68,7 +68,7 @@ void validateBacklogOrder(const Json& input) {
     }
 }
 
-Json reorderBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-48", "daa285a2", "src/db/backlog_plan.cpp:66"}, actio::contracts::backlog_order, [&]() -> Json { /* augur-inject:contract-wrap:daa285a2 */
+Json reorderBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-48", "daa285a2", "src/db/backlog_plan.cpp:67"}, actio::contracts::backlog_order, [&]() -> Json { /* augur-inject:contract-wrap:daa285a2 */
     validateBacklogOrder(input);
     const auto ids = input.at("taskIds").dump();
     const auto submitted = std::to_string(input.at("taskIds").items().size());

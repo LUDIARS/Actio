@@ -4,7 +4,7 @@
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:a51beb32 */
-#include "../../contracts/pm_conflict_resolved.hpp" /* augur-inject:contract-predicate:1c5af1df */
+#include "../../contracts/pm_conflict_resolved.hpp" /* augur-inject:contract-predicate:599ce3b6 */
 
 namespace actio {
 namespace {
@@ -40,7 +40,7 @@ void applyResolution(portus::DbConnection& connection, portus::DbDeadline deadli
 }
 
 Json resolvePmConflict(portus::DbConnection& connection, portus::DbDeadline deadline,
-                       std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-72", "faa76321", "src/db/pm_conflict_write.cpp:40"}, actio::contracts::pm_conflict_resolved, [&]() -> Json { /* augur-inject:contract-wrap:faa76321 */
+                       std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-72", "00753acd", "src/db/pm_conflict_write.cpp:40"}, actio::contracts::pm_conflict_resolved, [&]() -> Json { /* augur-inject:contract-wrap:00753acd */
     const auto& resolution = input.at("resolution").as_string();
     const auto* patch = input.find("resolvedData");
     if ((resolution != "force_external" && resolution != "keep_local" && resolution != "manual")
@@ -67,5 +67,18 @@ Json resolvePmConflict(portus::DbConnection& connection, portus::DbDeadline dead
         return Json::object({{"message", "Conflict resolved"}, {"conflictId", id},
                              {"resolution", resolution}, {"resolvedData", std::move(merged)}, {"dirty", dirty}});
     });
-}, connection, deadline, id, input); /* augur-inject:contract-end:faa76321 */ }
+}, connection, deadline, id, input); /* augur-inject:contract-end:00753acd */ }
+
+bool applyPmConflict(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id,
+                     std::string_view resolution, const Json& merged, const Json& external) {
+    return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
+        const auto rows = connection.query({
+            "SELECT task_id, project_id FROM pm_conflicts WHERE id = $1 AND status = 'pending' FOR UPDATE",
+            {id}, 1}, deadline);
+        if (rows.empty()) return false;
+        applyResolution(connection, deadline, id, resolution, rows.front(), merged, external,
+                        pmTrackedTaskDiffers(external, merged));
+        return true;
+    });
+}
 }

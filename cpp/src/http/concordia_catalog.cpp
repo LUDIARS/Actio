@@ -1,10 +1,10 @@
 #include "concordia_catalog.hpp"
+#include "all_rows.hpp"
 
 namespace actio {
 portus::Json listOwnerTeams(portus::DbConnection& connection, portus::DbDeadline deadline) {
-    const auto rows = connection.query({
-        "SELECT id, slug, name FROM team_refs ORDER BY id", {}, portus::db_max_rows
-    }, deadline);
+    const auto rows = readAllRows(connection, deadline,
+        "SELECT id, slug, name FROM team_refs ORDER BY id", {}, shortRows);
     auto teams = portus::Json::array();
     for (const auto& row : rows) {
         teams.push_back(portus::Json::object({
@@ -16,10 +16,9 @@ portus::Json listOwnerTeams(portus::DbConnection& connection, portus::DbDeadline
 }
 
 portus::Json listCcProjects(portus::DbConnection& connection, portus::DbDeadline deadline) {
-    const auto rows = connection.query({
+    const auto rows = readAllRows(connection, deadline,
         "SELECT code, name, team_ids, to_char(synced_at, 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') "
-        "FROM project_refs WHERE removed_at IS NULL ORDER BY code", {}, portus::db_max_rows
-    }, deadline);
+        "FROM project_refs WHERE removed_at IS NULL ORDER BY code", {}, shortRows);
     auto projects = portus::Json::array();
     for (const auto& row : rows) {
         projects.push_back(portus::Json::object({

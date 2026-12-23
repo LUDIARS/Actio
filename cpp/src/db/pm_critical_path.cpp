@@ -1,4 +1,5 @@
 #include "pm_critical_path.hpp"
+#include "all_rows.hpp"
 #include <cmath>
 #include <deque>
 #include <format>
@@ -101,7 +102,7 @@ std::pair<double, std::optional<std::size_t>> longestPath(const std::vector<PmTa
 }
 }
 
-Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-40", "d2a8ede9", "src/db/pm_critical_path.cpp:88"}, actio::contracts::pm_critical_path, [&]() -> Json { /* augur-inject:contract-wrap:d2a8ede9 */
+Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-40", "d2a8ede9", "src/db/pm_critical_path.cpp:103"}, actio::contracts::pm_critical_path, [&]() -> Json { /* augur-inject:contract-wrap:d2a8ede9 */
     std::vector<PmTask> tasks;
     tasks.reserve(rows.size());
     for (const auto& row : rows) tasks.push_back(readTask(row));
@@ -126,10 +127,8 @@ Json calculatePmCriticalPath(const std::vector<portus::DbRow>& rows, std::chrono
 std::vector<portus::DbRow> loadPmAnalysisTasks(portus::DbConnection& connection, portus::DbDeadline deadline,
                                               std::string_view id) {
     if (id.empty() || id.contains('\0')) return {};
-    return connection.query({
-        "SELECT id, title, status, estimated_hours, assignees, blocked_by FROM pm_tasks WHERE project_id = $1",
-        {id}, portus::db_max_rows
-    }, deadline);
+    return readAllRows(connection, deadline,
+        "SELECT id, title, status, estimated_hours, assignees, blocked_by FROM pm_tasks WHERE project_id = $1", {id});
 }
 
 Json readPmCriticalPath(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view id) {

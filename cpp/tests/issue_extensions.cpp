@@ -53,7 +53,7 @@ private:
             } else if (sql.contains("FROM tasks WHERE project_id = $1")) {
                 require(sql.contains("kind = 'issue'") && sql.contains("public_hidden = false")
                     && sql.contains("IS DISTINCT FROM 'concordia.bounty.v1'") && sql.contains("LIMIT 500")
-                    && query.max_rows == 500 && !sql.contains("description"),
+                    && !sql.contains("description"),
                     "unsafe public task projection");
                 result.append({R"({"id":"task-1","title":"Public task","summary":null})"});
             } else {

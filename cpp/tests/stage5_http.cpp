@@ -73,12 +73,12 @@ struct FixturePool final : portus::DbPool {
                     "team rows must be locked without being returned");
                 teamLocked_ = true;
             } else if (query.sql.starts_with("SELECT t.id, t.blocked_by")) {
-                require(transaction_ && teamLocked_ && query.max_rows == portus::db_max_rows
+                require(transaction_ && teamLocked_
                     && query.sql.contains("t.lane = 'backlog'") && !query.sql.contains("FOR UPDATE"),
                     "the refresh must read only the open backlog of the locked team");
                 ++pool_.graphReads;
             } else if (query.sql.contains("WITH computed AS")) {
-                require(transaction_ && teamLocked_ && query.params.at(1) == "team-1",
+                require(transaction_ && teamLocked_ && query.params.at(0) == "team-1",
                     "team refresh outside its transaction");
                 teamLocked_ = false;
                 ++pool_.graphWrites;

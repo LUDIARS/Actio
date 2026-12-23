@@ -37,8 +37,8 @@ Json missingCredentialsBody() {
                          {"message", "X-API-Client-ID and X-API-Client-Secret headers are required"}});
 }
 
-std::string authenticateApiClient(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                  const ApiCredentials& credentials, std::string_view scope) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "f0ba00bf", "src/http/api_client_auth.cpp:38"}, actio::contracts::api_client_auth, [&]() -> std::string { /* augur-inject:contract-wrap:f0ba00bf */
+ApiClientRow authenticateApiClientRow(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                      const ApiCredentials& credentials, std::string_view scope) {
     if (credentials.clientId.contains('\0')) throw ApiAuthError(401, invalidCredentials());
     const auto rows = connection.query({R"sql(
         SELECT json_build_object('id', id, 'userId', user_id, 'hash', client_secret_hash, 'active', is_active,
@@ -57,6 +57,11 @@ std::string authenticateApiClient(portus::DbConnection& connection, portus::DbDe
             {"requiredScopes", Json::array({Json(scope)})}, {"grantedScopes", granted}}));
     }
     recordLastUse(connection, deadline, client.at("id").as_string());
-    return client.at("userId").as_string();
+    return {client.at("id").as_string(), client.at("userId").as_string()};
+}
+
+std::string authenticateApiClient(portus::DbConnection& connection, portus::DbDeadline deadline,
+                                  const ApiCredentials& credentials, std::string_view scope) { return ::augur::invoke_observed(::augur::ContractSpec{"C-55", "f0ba00bf", "src/http/api_client_auth.cpp:61"}, actio::contracts::api_client_auth, [&]() -> std::string { /* augur-inject:contract-wrap:f0ba00bf */
+    return authenticateApiClientRow(connection, deadline, credentials, scope).userId;
 }, connection, deadline, credentials, scope); /* augur-inject:contract-end:f0ba00bf */ }
 }

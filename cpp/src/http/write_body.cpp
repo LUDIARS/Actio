@@ -23,13 +23,13 @@ portus::Json parseWriteBody(std::string_view body) {
     const auto bytes = std::as_bytes(std::span(body.data(), body.size()));
     if (!lorica::byte_view::make(bytes.data(), bytes.size(), portus::db_max_value_bytes))
         throw WriteError("Request body is too large", 413);
-    if (!portus::utf8_valid(body)) throw WriteError("Invalid JSON body");
+    if (!portus::utf8_valid(body)) throw WriteError("invalid_json");
     try {
         auto parsed = portus::Json::parse(body, 32);
         if (!parsed.is_object() || !validDocument(parsed)) throw WriteError("Invalid JSON body");
         return parsed;
     } catch (const portus::JsonError&) {
-        throw WriteError("Invalid JSON body");
+        throw WriteError("invalid_json");  // Node's app.onError
     }
 }
 }

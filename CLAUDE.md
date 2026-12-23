@@ -172,7 +172,8 @@ Composeは単体運用向けの互換構成として保持する。通常のEx�
 2. 失敗があれば修正して再実行する
 3. 全て通過してから、worktree のブランチで commit し、Concordia (Cc) 経由で Revisor の local PR として提出する: `POST {CONCORDIA_URL}/v1/prs/local/direct` に `{repo_path, branch, session_id?, pr_content?}` (Cc のセッションなら `session_id` を付ける。審査結果がそのセッションへ届く)。Cc の指示書 D21・D28 により、Actio → Revisor の受け渡しは Cc を通す (Cc が提出を記録し、Gen5 の審査中 `cc:gen5-review-started` に載せる)。Revisor の CLI (`pr submit`) で直接出すのは、Cc が止まっていて利用者が明示的に許したときだけ。審査 (登録テスト・情報漏洩・Anatomia・セキュリティ) に通れば自動でマージされ、GitHub への公開は Revisor の GitHub App が行う。`gh pr create` / `gh pr merge` など GitHub フローは使わず、main 以外のブランチを GitHub へ直接送らない
 4. テストが通らない状態のコードを Revisor local PR として提出してはいけない
-5. CI チェックの内容を変更する場合は `scripts/ci-check.sh` を編集する (GitHub CI とローカルの両方に反映される)
+5. **例外 (C++ 移行、2026-12-22 K.M. 決定):** `spec/feature/portus-migration-design.md` の作業だけは、クラウドのセッションから GitHub の PR で出す。担当は `cpp/*` ブランチから統合ブランチ `feat/cpp-backend` へ PR を出し、`main` へのマージは K.M. が行う。C++ の確認は `scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` で行い、結果を PR に書く。ほかの変更は上の手順のまま
+6. CI チェックの内容を変更する場合は `scripts/ci-check.sh` を編集する (GitHub CI とローカルの両方に反映される)
 
 ## データベースアクセス
 

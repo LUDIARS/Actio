@@ -55,7 +55,7 @@ struct LocalRoutes {
     portus::Reply authorize(const portus::RequestContext& request,
                             std::string_view unauthenticated) const {
         if (!enabled) return error(unauthenticated, 401);
-        if (!allowsLocalOwner(request)) return error("local_access_required", 403);
+        if (!isLocalOwnerRequest(request)) return error("local_access_required", 403);
         return portus::Reply::no_content();
     }
 
@@ -82,10 +82,15 @@ struct LocalRoutes {
                        std::string_view unauthenticated) {
         const auto access = authorize(request, unauthenticated);
         if (access.status != 204) return access;
+        const auto profile = [&request] {
+            auto owner = localOwnerProfile();
+            if (request.state.at(localAccessKey) == portus::Json(throughAccess)) owner.set("access", throughAccess);
+            return privateJson(owner);
+        };
         // Profile reads stop needing a DB lease once the idempotent insert succeeds.
-        if (!operation && ownerProvisioned.load()) return privateJson(localOwnerProfile());
-        return run([operation](portus::DbConnection& connection, portus::DbDeadline deadline) {
-            return privateJson(operation ? operation(connection, deadline) : localOwnerProfile());
+        if (!operation && ownerProvisioned.load()) return profile();
+        return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
+            return operation ? privateJson(operation(connection, deadline)) : profile();
         });
     }
 
@@ -217,7 +222,7 @@ struct LocalRoutes {
         try {
             patch = parseWriteBody(request.body);
         } catch (const WriteError& invalid) {
-            invalidBody.emplace(invalid.what(), invalid.status);
+            invalidBody.emplace(invalid.status == 400 ? "Invalid JSON body" : invalid.what(), invalid.status);
         }
         return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
             // Node checks the team role before it reads the body.
@@ -238,6 +243,9 @@ struct LocalRoutes {
         if (!enabled) return error("Forbidden", 403);
         const auto access = authorize(request, "Forbidden");
         if (access.status != 204) return access;
+        // Node looks at the ID before it reads the body.
+        if (request.params.at("userId").as_string().starts_with("ai:"))
+            return error("AI members are managed through /api/teams/:teamId/ai-members", 400);
         try {
             portus::Json input;
             try {
@@ -337,11 +345,18 @@ struct LocalRoutes {
 
     template<class Operation>
     portus::Reply write(const portus::RequestContext& request, std::string_view unauthenticated,
-                        Operation operation) {
+                        Operation operation, const char* unreadable = nullptr) {
         const auto access = authorize(request, unauthenticated);
         if (access.status != 204) return access;
         try {
-            const auto input = parseWriteBody(request.body);
+            portus::Json input;
+            try {
+                input = parseWriteBody(request.body);
+            } catch (const WriteError& invalid) {
+                // Most routes answer in the words of Node's error handler; a few have their own.
+                if (!unreadable || invalid.status != 400) throw;
+                throw WriteError(unreadable);
+            }
             return run([&](portus::DbConnection& connection, portus::DbDeadline deadline) {
                 return operation(connection, deadline, input);
             });
@@ -631,7 +646,7 @@ void addConcordiaReadRoutes(portus::HttpServerOptions& options, bool localMode,
         return reader->write(request, "Authentication required", [&](auto& connection, auto deadline, const auto& input) {
             const auto& id = request.params.at("id").as_string();
             return privateJson(portus::Json::object({{"task", changeTaskLane(connection, deadline, id, input)}}));
-        });
+        }, "Invalid JSON body");
     });
     addSprintWriteRoutes(options, reader);
 }

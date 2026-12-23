@@ -4,7 +4,7 @@
 #include "json_query.hpp"
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:6f29d807 */
-#include "../../contracts/issue_field_values_contract.hpp" /* augur-inject:contract-predicate:aacca161 */
+#include "../../contracts/issue_field_values_contract.hpp" /* augur-inject:contract-predicate:c9a4c7d8 */
 
 namespace actio {
 using portus::Json;
@@ -28,16 +28,16 @@ Json putIssueFieldValue(DbConnection& connection, DbDeadline deadline, const Iss
     return Json::object({{"ok", true}});
 }
 
-Json readIssueFieldValues(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-87", "dc4fef75", "src/db/issue_field_values.cpp:10"}, actio::contracts::issue_field_values, [&]() -> Json { /* augur-inject:contract-wrap:dc4fef75 */
+Json readIssueFieldValues(DbConnection& connection, DbDeadline deadline, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-87", "22c90657", "src/db/issue_field_values.cpp:29"}, actio::contracts::issue_field_values, [&]() -> Json { /* augur-inject:contract-wrap:22c90657 */
     requireIssueTarget(connection, deadline, target);
-    return Json::object({{"values", queryJsonRows(connection, deadline, {R"sql(
+    return Json::object({{"values", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
             'id', id, 'moduleId', module_id, 'fieldId', field_id,
             'targetType', target_type, 'targetId', target_id, 'value', value,
             'updatedAt', to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         FROM custom_field_values WHERE target_type = $1 AND target_id = $2
-        )sql", {target.type, target.id}, portus::db_max_rows})}});
-}, connection, deadline, target); /* augur-inject:contract-end:dc4fef75 */ }
+        )sql", {target.type, target.id})}});
+}, connection, deadline, target); /* augur-inject:contract-end:22c90657 */ }
 
 Json deleteIssueFieldValue(DbConnection& connection, DbDeadline deadline, const IssueTarget& target,
                            std::string_view module, std::string_view field) {

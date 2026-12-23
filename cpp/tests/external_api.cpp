@@ -184,8 +184,9 @@ struct FixturePool final : portus::DbPool {
 
         template<class Rows>
         void listOwned(const Rows& rows, const portus::DbQuery& query, portus::DbResult& result, bool project) const {
-            require(query.max_rows == portus::db_max_rows && query.sql.contains("ORDER BY created_at, id"),
-                "listing must keep a stable order within the row cap");
+            require(query.sql.contains("ORDER BY created_at, id LIMIT ")
+                || query.sql.contains("ORDER BY (pattern_type = 'special') DESC, priority DESC, created_at, id LIMIT "),
+                "listing must keep a stable order");
             for (const auto& [id, row] : rows)
                 if (row.at("userId") == text(query.params.at(0))) emit(project ? listed(row) : row, result);
         }
@@ -347,7 +348,7 @@ void checkAuthentication(const portus::Router& router, FixturePool& pool) {
 
 std::string checkCalendarCreate(const Caller& call, FixturePool& pool) {
     const auto path = "/api/external/calendar/events";
-    require(rejects(call("POST", path, "not json"), 400, "Invalid JSON body")
+    require(rejects(call("POST", path, "not json"), 400, "invalid_json")
         && rejects(call("POST", path, R"({"day":1,"period":2})"), 400, "title, day, period are required")
         && rejects(call("POST", path, R"({"title":"","day":1,"period":2})"), 400, "title, day, period are required")
         && rejects(call("POST", path, R"({"title":"会議","period":2})"), 400, "title, day, period are required")

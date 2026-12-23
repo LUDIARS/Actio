@@ -1,9 +1,10 @@
 #include "pm_reminders.hpp"
+#include "all_rows.hpp"
 #include <ctime>
 #include <format>
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:fa250b65 */
-#include "../../contracts/pm_reminder_settings.hpp" /* augur-inject:contract-predicate:6c027cfc */
+#include "../../contracts/pm_reminder_settings.hpp" /* augur-inject:contract-predicate:456670d6 */
 
 namespace actio {
 namespace {
@@ -47,11 +48,11 @@ std::string dateText(std::chrono::sys_days day) {
 }
 }
 
-Json pmReminderSettings(const Json& stored) { return ::augur::invoke_observed(::augur::ContractSpec{"C-71", "22c6690a", "src/db/pm_reminders.cpp:48"}, actio::contracts::pm_reminder_settings, [&]() -> Json { /* augur-inject:contract-wrap:22c6690a */
+Json pmReminderSettings(const Json& stored) { return ::augur::invoke_observed(::augur::ContractSpec{"C-71", "d5e0833f", "src/db/pm_reminders.cpp:49"}, actio::contracts::pm_reminder_settings, [&]() -> Json { /* augur-inject:contract-wrap:d5e0833f */
     auto settings = defaultSettings();
     for (const auto& [field, value] : stored.members()) settings.set(field, value);
     return validSettings(settings) ? settings : defaultSettings();
-}, stored); /* augur-inject:contract-end:22c6690a */ }
+}, stored); /* augur-inject:contract-end:d5e0833f */ }
 
 Json readPmReminders(portus::DbConnection& connection, portus::DbDeadline deadline,
                      std::string_view project) {
@@ -66,7 +67,12 @@ Json readPmReminders(portus::DbConnection& connection, portus::DbDeadline deadli
 Json updatePmReminders(portus::DbConnection& connection, portus::DbDeadline deadline,
                        std::string_view project, const Json& input) {
     if (project.empty() || project.contains('\0')) throw WriteError("Project not found", 404);
-    if (!validSettings(input)) throw WriteError("Invalid request");
+    if (!validSettings(input)) {
+        // As in Node, a project that does not exist is reported before the body is judged.
+        if (connection.query({"SELECT 1 FROM pm_projects WHERE id = $1", {project}, 1}, deadline).empty())
+            throw WriteError("Project not found", 404);
+        throw WriteError("Invalid request");
+    }
     const auto rows = connection.query({R"sql(
         UPDATE pm_projects SET reminder_settings = $2::jsonb, updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
         WHERE id = $1 RETURNING id
@@ -85,10 +91,10 @@ Json previewPmReminders(portus::DbConnection& connection, portus::DbDeadline dea
     const auto overdueEnabled = settings.at("overdueCheckEnabled").as_bool();
     auto warning = Json::array();
     auto overdue = Json::array();
-    const auto rows = connection.query({R"sql(
+    const auto rows = readAllRows(connection, deadline, R"sql(
         SELECT id, title, due_date FROM pm_tasks
         WHERE project_id = $1 AND status <> 'closed' AND due_date IS NOT NULL AND due_date <> ''
-        )sql", {project}, portus::db_max_rows}, deadline);
+        )sql", {project});
     for (const auto& row : rows) {
         const auto& due = row.at(2).value();
         auto task = Json::object({{"id", row.at(0).value()}, {"title", row.at(1).value()}, {"dueDate", due}});

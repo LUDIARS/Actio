@@ -4,7 +4,7 @@
 #include <charconv>
 #include <stdexcept>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:f1be8300 */
-#include "../../contracts/pm_operations_contract.hpp" /* augur-inject:contract-predicate:135123a4 */
+#include "../../contracts/pm_operations_contract.hpp" /* augur-inject:contract-predicate:c9f3ecd5 */
 
 namespace actio {
 namespace {
@@ -15,7 +15,7 @@ portus::Reply pmError(std::string_view message, int status) {
 }
 
 portus::Reply relayPmProject(const portus::RequestContext& request, bool localMode,
-                            const PmFetch& fetch, std::string_view method, std::string_view suffix) { return ::augur::invoke_observed(::augur::ContractSpec{"C-77", "a4d14ff2", "src/http/pm_operations.cpp:15"}, actio::contracts::pm_operations_contract, [&]() -> portus::Reply { /* augur-inject:contract-wrap:a4d14ff2 */
+                            const PmFetch& fetch, std::string_view method, std::string_view suffix) { return ::augur::invoke_observed(::augur::ContractSpec{"C-77", "52e33dec", "src/http/pm_operations.cpp:15"}, actio::contracts::pm_operations_contract, [&]() -> portus::Reply { /* augur-inject:contract-wrap:52e33dec */
     if (!localMode) return pmError("Authentication required", 401);
     if (!allowsLocalOwner(request)) return pmError("local_access_required", 403);
     const auto& id = request.params.at("id").as_string();
@@ -48,7 +48,7 @@ portus::Reply relayPmProject(const portus::RequestContext& request, bool localMo
     } catch (const portus::JsonError&) {
         return pmError("Invalid PM operation response", 502);
     }
-}, request, localMode, fetch, method, suffix); /* augur-inject:contract-end:a4d14ff2 */ }
+}, request, localMode, fetch, method, suffix); /* augur-inject:contract-end:52e33dec */ }
 }
 
 void addPmOperationRoutes(portus::HttpServerOptions& options, bool localMode, PmFetch fetch) {

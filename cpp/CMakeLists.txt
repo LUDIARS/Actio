@@ -34,10 +34,77 @@ target_include_directories(actio_postgres PUBLIC include PRIVATE src/db contract
 target_link_libraries(actio_postgres PUBLIC portus::postgres)
 lorica_harden_target(actio_postgres)
 
+# The judgment engine is the submodule lib/terpsichore, whose repository not every environment can fetch. Without its
+# cpp/ the build leaves out areas/<name>/terpsichore/ and areas/<name>/tests/terpsichore/, and
+# ACTIO_HAS_TERPSICHORE is 0, so register.cpp adds none of the routes that need it.
+set(TERPSICHORE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../lib/terpsichore/cpp" CACHE PATH "Path to the Terpsichore cpp directory")
+set(has_terpsichore 0)
+if(EXISTS "${TERPSICHORE_SOURCE_DIR}/CMakeLists.txt")
+    set(has_terpsichore 1)
+    enable_testing()
+    add_subdirectory("${TERPSICHORE_SOURCE_DIR}" terpsichore-build)
+else()
+    message(STATUS "Terpsichore C++ not found at ${TERPSICHORE_SOURCE_DIR}: building without the routes that need it")
+endif()
+
+# Migrated areas. Each cpp/areas/<name>/ holds register.cpp (void register_<name>(actio::Area&)), any other
+# sources below it, and tests/*.cpp. Adding or changing an area never edits this file.
+file(GLOB area_registers CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/areas" areas/*/register.cpp)
+list(SORT area_registers)
+set(area_sources "")
+set(area_includes "")
+set(area_tests "")
+set(area_declarations "")
+set(area_entries "")
+foreach(area_register IN LISTS area_registers)
+    get_filename_component(area "${area_register}" DIRECTORY)
+    if(NOT area MATCHES "^[a-z][a-z0-9_]*$")
+        message(FATAL_ERROR "Area directory names use lower case letters, digits and underscores: ${area}")
+    endif()
+    file(GLOB_RECURSE sources CONFIGURE_DEPENDS "areas/${area}/*.cpp")
+    list(FILTER sources EXCLUDE REGEX "/areas/${area}/tests/")
+    set(test_patterns "areas/${area}/tests/*.cpp")
+    if(has_terpsichore)
+        list(APPEND test_patterns "areas/${area}/tests/terpsichore/*.cpp")
+    else()
+        list(FILTER sources EXCLUDE REGEX "/areas/${area}/terpsichore/")
+    endif()
+    list(APPEND area_sources ${sources})
+    file(GLOB tests CONFIGURE_DEPENDS ${test_patterns})
+    foreach(test IN LISTS tests)
+        list(APPEND area_tests "${area}|${test}")
+    endforeach()
+    # Headers other areas may use live in areas/<name>/include/actio/<name>/.
+    if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/areas/${area}/include")
+        list(APPEND area_includes "${CMAKE_CURRENT_SOURCE_DIR}/areas/${area}/include")
+    endif()
+    string(APPEND area_declarations "void register_${area}(Area&);\n")
+    string(APPEND area_entries "        {\"${area}\", register_${area}},\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/area_entries.cpp" CONTENT [[
+#include "actio/area.hpp"
+namespace actio {
+@area_declarations@const std::vector<AreaEntry>& areaEntries() {
+    static const std::vector<AreaEntry> entries{
+@area_entries@    };
+    return entries;
+}
+}
+]] @ONLY)
+
 add_library(actio_concordia_http STATIC
+    ${area_sources}
+    "${CMAKE_CURRENT_BINARY_DIR}/area_entries.cpp"
+    src/liveness.cpp
+    src/app/app.cpp
+    src/app/area.cpp
+    src/app/jobs.cpp
+    src/app/outbound_limit.cpp
+    src/app/services.cpp
     src/db/backlog_fingerprint.cpp
     src/db/backlog_group_create.cpp
     src/db/backlog_plan.cpp
+    src/db/all_rows.cpp
     src/db/backlog_rows.cpp
     src/db/backlog_suggestions.cpp
     src/db/external_calendar.cpp
@@ -107,10 +174,14 @@ if(MSVC)
     target_compile_options(actio_concordia_http PRIVATE /utf-8)
 endif()
 target_compile_features(actio_concordia_http PUBLIC cxx_std_23)
-target_include_directories(actio_concordia_http PUBLIC include PRIVATE contracts src/db src/http)
+target_include_directories(actio_concordia_http PUBLIC include ${area_includes} PRIVATE contracts src/db src/http src/ws)
 # Write transactions use portus::run_postgres_transaction. It goes through DbConnection only, so the
 # fake connections in the tests below need no libpq.
 target_link_libraries(actio_concordia_http PUBLIC portus::portus PRIVATE portus::postgres Lorica::boundary OpenSSL::Crypto)
+target_compile_definitions(actio_concordia_http PUBLIC ACTIO_HAS_TERPSICHORE=${has_terpsichore})
+if(has_terpsichore)
+    target_link_libraries(actio_concordia_http PUBLIC terpsichore::terpsichore)
+endif()
 if(WIN32)
     target_link_libraries(actio_concordia_http PRIVATE icu)
 else()
@@ -126,6 +197,11 @@ target_compile_definitions(actio_backend PRIVATE ACTIO_PACKAGE_VERSION=${actio_v
 target_link_libraries(actio_backend PRIVATE actio_health actio_concordia_http actio_postgres Lorica::boundary)
 lorica_harden_target(actio_backend)
 
+# Prints "METHOD path" for every registered route; scripts/cpp-parity/routes.mjs compares it with Node.
+add_executable(actio_route_list tools/route_list.cpp)
+target_link_libraries(actio_route_list PRIVATE actio_concordia_http)
+lorica_harden_target(actio_route_list)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(actio_health_test tests/liveness.cpp)
@@ -138,6 +214,11 @@ if(BUILD_TESTING)
     target_link_libraries(actio_postgres_test PRIVATE actio_postgres)
     lorica_harden_target(actio_postgres_test)
     add_test(NAME actio_postgres_boundary COMMAND actio_postgres_test)
+    add_executable(actio_all_rows_test tests/all_rows.cpp)
+    target_include_directories(actio_all_rows_test PRIVATE src/db)
+    target_link_libraries(actio_all_rows_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_all_rows_test)
+    add_test(NAME actio_all_rows COMMAND actio_all_rows_test)
     add_executable(actio_concordia_http_test tests/concordia_http.cpp)
     target_link_libraries(actio_concordia_http_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_concordia_http_test)
@@ -178,7 +259,7 @@ if(BUILD_TESTING)
     target_link_libraries(actio_planning_read_group_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_planning_read_group_test)
     add_test(NAME actio_planning_read_group_boundary COMMAND actio_planning_read_group_test)
-    set_tests_properties(actio_planning_read_group_boundary PROPERTIES ENVIRONMENT "TZ=UTC")
+    set_tests_properties(actio_planning_read_group_boundary PROPERTIES ENVIRONMENT "TZ=Asia/Tokyo")
     add_executable(actio_group_events_test tests/group_events.cpp)
     target_include_directories(actio_group_events_test PRIVATE src/ws src/db)
     target_link_libraries(actio_group_events_test PRIVATE actio_concordia_http)
@@ -202,6 +283,27 @@ if(BUILD_TESTING)
     target_link_libraries(actio_issue_extensions_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_issue_extensions_test)
     add_test(NAME actio_issue_extensions_boundary COMMAND actio_issue_extensions_test)
+    add_executable(actio_areas_test tests/areas.cpp)
+    target_include_directories(actio_areas_test PRIVATE src/db)
+    target_link_libraries(actio_areas_test PRIVATE actio_concordia_http)
+    lorica_harden_target(actio_areas_test)
+    add_test(NAME actio_areas_boundary COMMAND actio_areas_test)
+    foreach(entry IN LISTS area_tests)
+        string(REPLACE "|" ";" entry "${entry}")
+        list(GET entry 0 area)
+        list(GET entry 1 source)
+        get_filename_component(name "${source}" NAME_WE)
+        set(target "actio_area_${area}_${name}")
+        add_executable(${target} "${source}")
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /utf-8)
+        endif()
+        target_include_directories(${target} PRIVATE "areas/${area}" tests src/db src/http src/ws contracts)
+        target_link_libraries(${target} PRIVATE actio_concordia_http portus::postgres Lorica::boundary OpenSSL::Crypto)
+        lorica_harden_target(${target})
+        add_test(NAME ${target} COMMAND ${target})
+        set_tests_properties(${target} PROPERTIES ENVIRONMENT "TZ=UTC")
+    endforeach()
     if(WIN32)
         find_path(ACTIO_LIBPQ_DLL_DIR NAMES libpq.dll HINTS "${PostgreSQL_LIBRARY_DIRS}/../bin" REQUIRED)
         set_tests_properties(actio_postgres_boundary PROPERTIES

@@ -3,7 +3,7 @@
 #include "pm_token_box.hpp"
 #include "write_input.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:39c1f4f3 */
-#include "../../contracts/pm_source_config.hpp" /* augur-inject:contract-predicate:51045488 */
+#include "../../contracts/pm_source_config.hpp" /* augur-inject:contract-predicate:f222b760 */
 
 namespace actio {
 namespace {
@@ -17,7 +17,7 @@ bool identifier(const portus::Json& value, std::size_t max, std::string_view pun
 }
 
 portus::Json sealPmSourceConfig(std::string_view source, const portus::Json& input,
-                               const portus::Json& previous, std::string_view key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-76", "6dc16076", "src/db/pm_source_config.cpp:17"}, actio::contracts::pm_source_config, [&]() -> portus::Json { /* augur-inject:contract-wrap:6dc16076 */
+                               const portus::Json& previous, std::string_view key) { return ::augur::invoke_observed(::augur::ContractSpec{"C-76", "fd79d5f2", "src/db/pm_source_config.cpp:17"}, actio::contracts::pm_source_config, [&]() -> portus::Json { /* augur-inject:contract-wrap:fd79d5f2 */
     const bool github = source == "github";
     if (!github && source != "notion") throw WriteError("未対応のソースです: " + std::string(source));
     if (!input.is_object()) throw WriteError("Invalid request");
@@ -46,5 +46,5 @@ portus::Json sealPmSourceConfig(std::string_view source, const portus::Json& inp
         config.set("token", retained.starts_with(pmTokenPrefix) ? retained : sealPmToken(retained, key));
     }
     return config;
-}, source, input, previous, key); /* augur-inject:contract-end:6dc16076 */ }
+}, source, input, previous, key); /* augur-inject:contract-end:fd79d5f2 */ }
 }

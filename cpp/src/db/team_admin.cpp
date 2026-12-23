@@ -1,4 +1,6 @@
 #include "team_admin.hpp"
+#include "actio/team/ai_member.hpp"
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
 #include "team_settings.hpp"
@@ -23,10 +25,9 @@ Json storedJson(const std::optional<std::string>& value) {
 Json listUserMemberships(DbConnection& connection, DbDeadline deadline, std::string_view user) {
     auto memberships = Json::array();
     if (!usableKey(user)) return Json::object({{"memberships", std::move(memberships)}});
-    const auto rows = connection.query({
+    const auto rows = readAllRows(connection, deadline,
         "SELECT team_id, role FROM team_members WHERE user_id = $1 ORDER BY team_id",
-        {user}, portus::db_max_rows
-    }, deadline);
+        {user}, shortRows);
     for (const auto& row : rows) {
         memberships.push_back(Json::object({{"teamId", row.at(0).value()}, {"role", row.at(1).value()}}));
     }
@@ -35,15 +36,20 @@ Json listUserMemberships(DbConnection& connection, DbDeadline deadline, std::str
 
 Json listTeamMembers(DbConnection& connection, DbDeadline deadline, std::string_view team) {
     if (!usableKey(team) || !taskTeamExists(connection, deadline, team)) return Json();
-    const auto rows = connection.query({
+    const auto rows = readAllRows(connection, deadline,
         "SELECT user_id, role FROM team_members WHERE team_id = $1 ORDER BY user_id",
-        {team}, portus::db_max_rows
-    }, deadline);
+        {team}, shortRows);
     auto members = Json::array();
     for (const auto& row : rows) {
-        members.push_back(Json::object({{"userId", row.at(0).value()}, {"role", row.at(1).value()}}));
+        members.push_back(teamMemberView(row.at(0).value(), row.at(1).value()));
     }
     return Json::object({{"members", std::move(members)}});
+}
+
+Json teamMemberView(std::string_view user, std::string_view role) {
+    const auto callName = team::aiCallName(user);
+    return Json::object({{"userId", user}, {"role", role}, {"kind", callName ? "ai" : "human"},
+                         {"callName", callName ? Json(*callName) : Json()}});
 }
 
 std::string teamMemberRole(const Json& input) {
@@ -54,7 +60,8 @@ std::string teamMemberRole(const Json& input) {
 }
 
 Json putTeamMember(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                   std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-45", "bc71fc47", "src/db/team_admin.cpp:54"}, actio::contracts::team_member, [&]() -> Json { /* augur-inject:contract-wrap:bc71fc47 */
+                   std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-45", "bc71fc47", "src/db/team_admin.cpp:60"}, actio::contracts::team_member, [&]() -> Json { /* augur-inject:contract-wrap:bc71fc47 */
+    if (team::isAiMember(user)) throw WriteError(team::ai_member_route_error);
     const auto role = teamMemberRole(input);
     if (!usableKey(team)) throw WriteError("Team not found", 404);
     if (!usableKey(user)) throw WriteError("Invalid userId");
@@ -71,6 +78,7 @@ Json putTeamMember(DbConnection& connection, DbDeadline deadline, std::string_vi
 
 Json removeTeamMember(DbConnection& connection, DbDeadline deadline, std::string_view team,
                       std::string_view user) {
+    if (team::isAiMember(user)) throw WriteError(team::ai_member_route_error);
     if (!usableKey(team) || !usableKey(user)) throw WriteError("Member not found", 404);
     const auto rows = connection.query({
         "DELETE FROM team_members WHERE team_id = $1 AND user_id = $2 RETURNING role",
@@ -109,11 +117,11 @@ Json patchTeamSettings(DbConnection& connection, DbDeadline deadline, std::strin
 
 Json listTeamProjects(DbConnection& connection, DbDeadline deadline, std::string_view team) {
     if (!usableKey(team) || !taskTeamExists(connection, deadline, team)) return Json();
-    const auto rows = connection.query({R"sql(
+    const auto rows = readAllRows(connection, deadline, R"sql(
         SELECT code, name FROM project_refs
         WHERE removed_at IS NULL AND team_ids @> jsonb_build_array($1::text)
         ORDER BY code
-        )sql", {team}, portus::db_max_rows}, deadline);
+        )sql", {team}, shortRows);
     auto projects = Json::array();
     for (const auto& row : rows) {
         projects.push_back(Json::object({{"code", row.at(0).value()}, {"name", row.at(1).value()}}));

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "task_read.hpp"
 #include "task_write_lock.hpp"
@@ -35,22 +36,46 @@ struct Components {
     Json cycles = Json::array();
     std::size_t next = 1;
 
-    // At most portus::db_max_rows calls can nest, with each node visited once.
-    void visit(std::size_t id) {
-        auto& node = nodes.at(id);
-        node.index = node.low = next++;
-        node.onStack = true;
-        stack.push_back(id);
-        for (const auto pred : node.predecessors) {
-            auto& previous = nodes.at(pred);
-            if (previous.index == 0) {
-                visit(pred);
-                node.low = std::min(node.low, previous.low);
-            } else if (previous.onStack) {
-                node.low = std::min(node.low, previous.index);
+    // One task and the next of its predecessors to look at. A chain of blocked tasks can be as long as the backlog,
+    // so the walk keeps its own stack instead of calling itself.
+    struct Step {
+        std::size_t id;
+        std::size_t next = 0;
+    };
+
+    void visit(std::size_t root) {
+        std::vector<Step> path;
+        const auto enter = [&](std::size_t id) {
+            auto& node = nodes.at(id);
+            node.index = node.low = next++;
+            node.onStack = true;
+            stack.push_back(id);
+            path.push_back({id});
+        };
+        enter(root);
+        while (!path.empty()) {
+            auto& step = path.back();
+            auto& node = nodes.at(step.id);
+            if (step.next < node.predecessors.size()) {
+                const auto pred = node.predecessors.at(step.next++);
+                const auto& previous = nodes.at(pred);
+                if (previous.index == 0) enter(pred);
+                else if (previous.onStack) node.low = std::min(node.low, previous.index);
+                continue;
             }
+            const auto id = step.id;
+            path.pop_back();
+            if (!path.empty()) {
+                auto& parent = nodes.at(path.back().id);
+                parent.low = std::min(parent.low, node.low);
+            }
+            if (node.low == node.index) close(id);
         }
-        if (node.low != node.index) return;
+    }
+
+    // `id` is the first task reached of its component, and the component is the top of the stack.
+    void close(std::size_t id) {
+        const auto& node = nodes.at(id);
         const bool cyclic = stack.back() != id || std::ranges::find(node.predecessors, id) != node.predecessors.end();
         std::vector<std::string> cycle;
         std::size_t member = id;
@@ -172,7 +197,10 @@ Analysis analyze(std::vector<TaskNode>& nodes) {
     return {std::move(order), end, std::move(components.cycles)};
 }
 
-Json computedFields(const std::vector<TaskNode>& nodes) {
+// JSON arrays of the computed fields. One parameter is at most 1 MiB, so a large backlog takes several.
+std::vector<std::string> computedFields(const std::vector<TaskNode>& nodes) {
+    constexpr std::size_t perParameter = 4000;
+    std::vector<std::string> parts;
     auto changes = Json::array();
     for (const auto& node : nodes) {
         const auto slack = node.latest - node.earliest;
@@ -180,8 +208,13 @@ Json computedFields(const std::vector<TaskNode>& nodes) {
             {"id", node.id}, {"critical", isCritical(node)},
             {"slack", node.cyclic ? Json() : Json(slack)}, {"error", node.cyclic ? Json("cycle") : Json()}
         }));
+        if (changes.items().size() == perParameter) {
+            parts.push_back(changes.dump());
+            changes = Json::array();
+        }
     }
-    return changes;
+    parts.push_back(changes.dump());
+    return parts;
 }
 
 // Duration precedence is shared by the live response and the post-write projection.
@@ -196,18 +229,17 @@ constexpr std::string_view graphDuration = R"sql(
         ELSE 'default' END
     )sql";
 
-// Only the open backlog is read, so portus::db_max_rows bounds the graph and not the team's history.
 std::vector<TaskNode> loadGraph(DbConnection& connection, DbDeadline deadline, std::string_view team) {
     auto sql = std::string("SELECT t.id, t.blocked_by, ");
     sql += graphDuration;
     sql += " FROM tasks AS t LEFT JOIN team_refs AS r ON r.id = t.team_id WHERE t.team_id = $1"
            " AND t.lane = 'backlog' AND t.status NOT IN ('done', 'cancelled')"
            " ORDER BY t.created_at DESC, t.id";
-    return buildGraph(connection.query({sql, {team}, portus::db_max_rows}, deadline));
+    return buildGraph(readAllRows(connection, deadline, sql, {team}, shortRows));
 }
 
 // Hold every task of the team for the refresh without returning the rows. Finished tasks
-// accumulate, and returning them made the refresh fail once a team passed portus::db_max_rows tasks.
+// accumulate, and nothing here reads them.
 void lockTeamTasks(DbConnection& connection, DbDeadline deadline, std::string_view team) {
     connection.query({"SELECT count(*) FROM (SELECT t.id FROM tasks AS t WHERE t.team_id = $1"
                       " ORDER BY t.id FOR UPDATE OF t) AS locked", {team}, 1}, deadline);
@@ -221,26 +253,32 @@ void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::strin
         lockTeamTasks(connection, deadline, team);
         auto graph = loadGraph(connection, deadline, team);
         analyze(graph);
-        const auto values = computedFields(graph).dump();
-        connection.query({R"sql(
-            WITH computed AS (SELECT * FROM json_to_recordset($1::json)
-                AS item(id text, critical boolean, slack double precision, error text)),
+        const auto fields = computedFields(graph);
+        std::vector<portus::DbText> params{team};
+        std::string sources;
+        for (const auto& part : fields) {
+            params.emplace_back(part);
+            sources += (sources.empty() ? "SELECT * FROM json_to_recordset($" : " UNION ALL SELECT * FROM json_to_recordset($")
+                + std::to_string(params.size())
+                + "::json) AS item(id text, critical boolean, slack double precision, error text)";
+        }
+        connection.query({"WITH computed AS (" + sources + R"sql(),
             desired AS (SELECT tasks.id, coalesce(computed.critical, false) AS critical,
                 computed.slack, computed.error, computed.id IS NOT NULL AS target
-                FROM tasks LEFT JOIN computed ON computed.id = tasks.id WHERE tasks.team_id = $2)
+                FROM tasks LEFT JOIN computed ON computed.id = tasks.id WHERE tasks.team_id = $1)
             UPDATE tasks SET is_critical_path = desired.critical, slack_days = desired.slack,
                 critical_path_error = desired.error, critical_path_computed_at =
                 CASE WHEN desired.target THEN date_trunc('milliseconds', now() AT TIME ZONE 'UTC') END
-            FROM desired WHERE tasks.id = desired.id AND tasks.team_id = $2
+            FROM desired WHERE tasks.id = desired.id AND tasks.team_id = $1
                 AND (tasks.is_critical_path, tasks.slack_days, tasks.critical_path_error)
                 IS DISTINCT FROM (desired.critical, desired.slack, desired.error)
-            )sql", {values, team}, 0}, deadline);
+            )sql", std::move(params), 0}, deadline);
         return true;
     });
 }
 }
 
-portus::Json readTeamCriticalPath(DbConnection& connection, DbDeadline deadline, std::string_view team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-37", "fb272aa5", "src/db/task_critical_path.cpp:213"}, actio::contracts::team_critical_path, [&]() -> portus::Json { /* augur-inject:contract-wrap:fb272aa5 */
+portus::Json readTeamCriticalPath(DbConnection& connection, DbDeadline deadline, std::string_view team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-37", "fb272aa5", "src/db/task_critical_path.cpp:279"}, actio::contracts::team_critical_path, [&]() -> portus::Json { /* augur-inject:contract-wrap:fb272aa5 */
     auto graph = loadGraph(connection, deadline, team);
     auto analysis = analyze(graph);
     auto tasks = Json::array();

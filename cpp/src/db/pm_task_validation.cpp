@@ -6,7 +6,7 @@
 #include "write_input.hpp"
 #include "portus/postgres_transaction.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:c9a6f52f */
-#include "../../contracts/pm_task_validation.hpp" /* augur-inject:contract-predicate:55a41acc */
+#include "../../contracts/pm_task_validation.hpp" /* augur-inject:contract-predicate:fbccb5da */
 
 namespace actio {
 namespace {
@@ -26,7 +26,7 @@ bool hasEstimateLabel(const Json& labels) {
 }
 }
 
-Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augur::invoke_observed(::augur::ContractSpec{"C-73", "c65579f8", "src/db/pm_task_validation.cpp:27"}, actio::contracts::pm_task_validation, [&]() -> Json { /* augur-inject:contract-wrap:c65579f8 */
+Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augur::invoke_observed(::augur::ContractSpec{"C-73", "dbe5f477", "src/db/pm_task_validation.cpp:27"}, actio::contracts::pm_task_validation, [&]() -> Json { /* augur-inject:contract-wrap:dbe5f477 */
     auto issues = Json::array();
     auto suggestions = Json::array();
     int score = 100;
@@ -59,7 +59,7 @@ Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augu
         flag("short_title", "タイトルが短すぎます", "warning", "具体的で分かりやすいタイトルに変更してください", 5);
     return Json::object({{"taskId", task.at("id")}, {"validatedAt", validatedAt}, {"score", score},
                          {"issues", std::move(issues)}, {"suggestions", std::move(suggestions)}});
-}, task, validatedAt); /* augur-inject:contract-end:c65579f8 */ }
+}, task, validatedAt); /* augur-inject:contract-end:dbe5f477 */ }
 
 Json validatePmTask(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view taskId) {
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
