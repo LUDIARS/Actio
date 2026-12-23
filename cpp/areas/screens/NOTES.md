@@ -11,6 +11,7 @@
 - `dashboard`: `/`。`Accept` に `text/html` があるか、`ui.js` が部分を読むときだけ画面を返す。それ以外は platform の経路が今までの JSON を返す。
 - `api_keys`: 新しいシークレットは、発行のフォームの応答にだけ出す。303 で移すと、どこかに置くことになるため移さない。
 - CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。
+- `planning`: `/tasks/planning`。1 つの画面を、id を持つ部分に分けてある。共有するものは `planning.hpp`、部分の順番は `planning.cpp`、部分ごとの中身は `planning_*.cpp`。`planning_guidance.cpp` は「計画の編集」が入る場所。
 
 画面を足すとき:
 
@@ -58,3 +59,5 @@
 - 招待の検索は「検索」ボタンか Enter でもできる。Enter はだれも招待しない。
 - 終わった Webhook の Secret は、POST の応答の画面にだけ出る。アドレスにも Cookie にも入れない。
 - グループの変更の知らせは、`groups.changed` (同じ人の別の窓) と、WebSocket のコマンドが送る `group.*` を聞く。
+- フォームの項目に `action`、`method`、`elements` という名前を付けない。`ui.js` が読む `form.action` などが、その項目に置き換わる。
+- 答えが来なかったときに同じ内容を同じ番号で送り直すフォームは、`data-resend` に保存の鍵、送信のボタンに `data-keep` を付ける。サーバーは、結果が分からない応答だけに `data-held` を付けて返す。例は `planning_phase.cpp`。
