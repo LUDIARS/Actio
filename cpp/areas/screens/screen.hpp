@@ -86,4 +86,5 @@ void addApiKeyScreen(Screens& screens);
 void addPmScreens(Screens& screens);
 void addChatScreens(Screens& screens);
 void addPlanningScreens(Screens& screens);
+void addGuidanceForms(Screens& screens);
 }

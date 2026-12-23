@@ -1,4 +1,5 @@
 #include "screen.hpp"
+#include <algorithm>
 #include <array>
 #include <format>
 #include "menu.hpp"
@@ -125,7 +126,16 @@ portus::Reply Screen::show(const Page& page) const {
     return portus::html(whole.str(), page.status, {{"Cache-Control", "no-store"}});
 }
 
-Screens::Screens(Area& area) : area_(area), dispatch_(Dispatch::attach(area)) {}
+// A form writes each byte of Japanese text as three characters, so what the API takes in 1 MiB needs three as a form.
+constexpr std::size_t form_limit = 4 * 1024 * 1024;
+
+Screens::Screens(Area& area) : area_(area), dispatch_(Dispatch::attach(area)) {
+    area.configure([](portus::HttpServerOptions& options) {
+        options.max_route_body_bytes = std::max(options.max_route_body_bytes.value_or(0), form_limit);
+        // Not the API's old answer to a large body, which speaks of a failure of the server.
+        for (auto& route : options.routes) if (route.max_body_bytes == form_limit) route.body_too_large = options.body_too_large;
+    });
+}
 
 void Screens::add(const char* method, std::string path, ScreenHandler handler) {
     const bool form = std::string_view(method) == "POST";
@@ -135,6 +145,6 @@ void Screens::add(const char* method, std::string path, ScreenHandler handler) {
             if (form && !sentFromHere(call.request.headers)) throw HttpReject(403, "この操作は Actio の画面から行ってください");
             Screen screen(call, *dispatch);
             return handler(screen);
-        }, {.timeout = std::chrono::seconds(30), .maxBodyBytes = {}});
+        }, {.timeout = std::chrono::seconds(30), .maxBodyBytes = form ? std::optional(form_limit) : std::nullopt});
 }
 }
