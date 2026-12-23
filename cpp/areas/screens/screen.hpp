@@ -84,4 +84,5 @@ void addHelpScreen(Screens& screens);
 void addProfileScreen(Screens& screens);
 void addApiKeyScreen(Screens& screens);
 void addPmScreens(Screens& screens);
+void addChatScreens(Screens& screens);
 }
