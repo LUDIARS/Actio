@@ -36,4 +36,4 @@ middleware の order (小さいほど外側):
 | 400 | セキュリティヘッダー |
 | 500 | スクラムマスターの境界 |
 | 600 | acting-for の記録 |
-| 650 | タスクの変更を WebSocket で知らせる (screens) |
+| 650 | タスク・グループ・PM の変更を WebSocket で知らせる (screens) |

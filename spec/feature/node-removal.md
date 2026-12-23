@@ -31,6 +31,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 | `src/config/ssm.ts` | AWS SSM からの secret | 消す。catalog の指定は `env` (移行設計 N11) |
 | `modules-ext/example`、`packages/sdk` | npm パッケージとしてのモジュール | 消す。C++ 版は `/api/example/*` だけを固定で持つ (移行設計 N3) |
 | `src/db/dialects/{sqlite,mysql}.ts` | PostgreSQL 以外の DB | 消す。C++ 版は PostgreSQL だけ |
+| `ACTIO_PM_NODE_PORT` と、C++ 版の中の Node への中継 | 移行の途中で、PM の同期・同期の状態・案件の削除を Node 版に任せる設定 | 消す。本番の設定からも切り替えの前に外す。残っていると、Node 版が止まった時点で手動と定期の同期が止まる。中継のコード (`cpp/src/http/pm_operations.cpp`、`cpp/areas/pm/operations.cpp`) は消す PR で除く |
 | Redis (`src/db/redis*.ts`) | 任意のキャッシュ | 消す。C++ 版はプロセス内に持つ (移行設計 N10) |
 | `lib/vestigium` (submodule) | Node のログ | 消す。C++ 版は使っていない |
 | `lib/terpsichore` (非公開の submodule) | 判定の部品 | C++ の部品は残す。そのリポジトリの TypeScript も消す対象だが、変更は非公開のリポジトリの PR で行い、ここには書かない |
@@ -208,9 +209,9 @@ Excubitor の `runtime: native` は、shell を通さずに `exec` の実行フ�
 
 `scripts/deploy.cmake` は、ビルド → `actio_admin db-apply` → `bin/` と画面のファイルの入れ替え、の順に行う。動いている exe は Windows で上書きできないので、古い exe の名前を変えてから新しいものを置く。
 
-### 3.8 Portus への追加 (提案)
+### 3.8 Portus への追加
 
-Portus には、HTTP、WebSocket、Cookie、静的ファイルの部品はあるが、HTML を組み立てる部品は無い。画面を持つほかの LUDIARS のサービスでも使えるので、`portus/html.hpp` として足すことを提案する。K.M. がよいと言うまでは、同じものを Actio の `cpp/areas/screens/html.hpp` に置く。Actio に固有の中身は無い。
+Portus には、HTTP、WebSocket、Cookie、静的ファイルの部品はあるが、HTML を組み立てる部品は無い。画面を持つほかの LUDIARS のサービスでも使えるので、`portus/markup.hpp` (名前空間 `portus::markup`) として足す。`portus::html` は応答を作る関数として既にあるため、名前を分けた。Portus の `main` に入り、Actio が使う Portus の版を上げるまでは、同じものを Actio の `cpp/areas/screens/html.hpp` に置く。Actio に固有の中身は無い。
 
 ```cpp
 html(R"(<a href="/tasks/{}" class="{}">{}</a>)", task.id, css, task.title)
@@ -250,8 +251,8 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 
 ## 5. K.M. が決めること
 
-1. **見本の作り方で、残りの画面を進めてよいか。**
-2. **Portus に HTML の部品を足してよいか** (3.8)。足さない場合は Actio の中に置いたままにする。
+1. 見本の作り方で、残りの画面を進めてよいか。→ 2026-12-23「マージして進める」
+2. Portus に HTML の部品を足してよいか (3.8)。→ 2026-12-23「1で進めて」。`portus/markup.hpp` として足す
 3. **消す PR を入れる時期。** 本番の切り替えが済み、切り戻しが要らないと決めたあと。
 4. **SQLite の `issue_links`・`comments`・`custom_field_values`。** 移送が済んでいるか、もう要らないなら、移送の道具も消す。
 
@@ -259,7 +260,7 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 
 | 順 | 中身 | 状態 |
 |---|---|---|
-| 1 | この設計書、`actio_web`、画面の土台、`/tasks` | 見本 |
+| 1 | この設計書、`actio_web`、画面の土台、`/tasks` | `main` に入った (#182) |
 | 2 | 残りの画面。3.4.6 の 6 組で、組ごとに 1 つ以上 | 1 のあと、同時に進める |
 | 3 | `actio_admin` (`seal`、`db-apply`、`db-check`) と `schema.sql` | 画面と同時に進められる |
 | 4 | 記録と `actio_golden` | 画面と同時に進められる |
