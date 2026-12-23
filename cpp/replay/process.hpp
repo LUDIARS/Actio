@@ -17,6 +17,8 @@ public:
     Process(const Process&) = delete;
     Process& operator=(const Process&) = delete;
     bool running();
+    // Ends it at once, for a program with nothing to put away.
+    void kill();
 
 private:
     struct Handle;

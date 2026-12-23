@@ -91,6 +91,10 @@ Process::Process(const fs::path& program, const std::vector<std::string>& argume
 Process::~Process() {
     if (handle_->running()) handle_->ask();
     for (int attempt = 0; attempt < 500 && handle_->running(); ++attempt) std::this_thread::sleep_for(20ms);
+    kill();
+}
+
+void Process::kill() {
     while (handle_->running()) {
         handle_->kill();
         std::this_thread::sleep_for(20ms);

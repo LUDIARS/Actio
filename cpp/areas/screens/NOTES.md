@@ -7,7 +7,7 @@
 - `screen`: 画面の共通部分。フォームの値は `field()`、API は `get()`・`send()` で読む。
 - `parts`: 選択肢、名前付きの欄、結果の知らせ。同じ見た目のものはここから使う。
 - `menu`: メニュー、配色、利用者の表示。
-- CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。
+- CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。`ui.js` に動きを足したら、`cpp/web/tests/ui_test.js` にも 1 つ足す。
 - `planning`: `/tasks/planning`。1 つの画面を、id を持つ部分に分けてある。共有するものは `planning.hpp`、部分の順番は `planning.cpp`、部分ごとの中身は `planning_*.cpp`。`planning_guidance.cpp` は「計画の編集」が入る場所。
 
 画面を足すとき:
