@@ -10,6 +10,8 @@ decided_by: neco (2026-10-31「CF はアクセスログだけ取って Cr で運
 
 # ローカルモードのトンネル経由は Cernere ログインで識別する (AT-TUNNEL-LOGIN)
 
+> C++ の画面のログイン (popup を使わず、同じ窓で行って戻る) と、Cernere に登録する値は [cernere-redirect-login.md](cernere-redirect-login.md)。
+
 ## 1. 目的
 
 本社と MELPOT が同じ Actio で Ludellus のスプリントを共有する。トンネル (Cloudflare) 経由の利用者を

@@ -159,7 +159,7 @@ private:
         const auto services = services_.lock();
         if (!services) throw CernereError("Cernere WS is not connected");
         const auto base = services->setting("CERNERE_URL");
-        const auto token = logIn(*services, base);
+        const auto token = projectToken(*services, base);
         const auto url = (base.starts_with("http") ? "ws" + base.substr(4) : base)
             + "/ws/project?token=" + portus::percent_encode_component(token);
         if (!thread_) thread_ = std::make_unique<portus::LoopThread>();
@@ -203,42 +203,42 @@ private:
         };
     }
 
-    // Node's client_credentials login, answered with a project token.
-    static std::string logIn(Services& services, const std::string& base) {
-        const auto id = services.setting("CERNERE_PROJECT_CLIENT_ID");
-        const auto secret = services.setting("CERNERE_PROJECT_CLIENT_SECRET");
-        if (base.empty() || id.empty() || secret.empty())
-            throw CernereError("Cernere project credentials not configured (CERNERE_URL / CERNERE_PROJECT_CLIENT_ID / "
-                               "CERNERE_PROJECT_CLIENT_SECRET)");
-        portus::FetchRequest request;
-        request.method = "POST";
-        request.headers = {{"Accept", "*/*"}, {"Content-Type", "application/json"}};
-        request.body = Json::object({{"grant_type", "project_credentials"}, {"client_id", id},
-                                     {"client_secret", secret}}).dump();
-        request.timeout_ms = loginTimeoutMs;
-        portus::FetchResponse response;
-        try {
-            response = services.fetch(base + "/api/auth/login", request);
-        } catch (const portus::FetchError&) {
-            throw CernereError("fetch failed");
-        }
-        if (!response.ok())
-            throw CernereError("Cernere project login failed: " + std::to_string(response.status) + ' ' + response.body);
-        std::string token;
-        try {
-            token = Json::parse(response.body).at("accessToken").as_string();
-        } catch (const portus::JsonError&) {
-            // Reported below: a login without a token is no login.
-        }
-        if (token.empty()) throw CernereError("Cernere project login returned no token");
-        return token;
-    }
-
     const std::weak_ptr<Services> services_;
     const std::shared_ptr<Link> link_ = std::make_shared<Link>();
     // Last member: its destruction ends the loop before the link goes away.
     std::unique_ptr<portus::LoopThread> thread_;
 };
+}
+
+// Node's client_credentials login, answered with a project token.
+std::string projectToken(Services& services, const std::string& base) {
+    const auto id = services.setting("CERNERE_PROJECT_CLIENT_ID");
+    const auto secret = services.setting("CERNERE_PROJECT_CLIENT_SECRET");
+    if (base.empty() || id.empty() || secret.empty())
+        throw CernereError("Cernere project credentials not configured (CERNERE_URL / CERNERE_PROJECT_CLIENT_ID / "
+                           "CERNERE_PROJECT_CLIENT_SECRET)");
+    portus::FetchRequest request;
+    request.method = "POST";
+    request.headers = {{"Accept", "*/*"}, {"Content-Type", "application/json"}};
+    request.body = Json::object({{"grant_type", "project_credentials"}, {"client_id", id},
+                                 {"client_secret", secret}}).dump();
+    request.timeout_ms = loginTimeoutMs;
+    portus::FetchResponse response;
+    try {
+        response = services.fetch(base + "/api/auth/login", request);
+    } catch (const portus::FetchError&) {
+        throw CernereError("fetch failed");
+    }
+    if (!response.ok())
+        throw CernereError("Cernere project login failed: " + std::to_string(response.status) + ' ' + response.body);
+    std::string token;
+    try {
+        token = Json::parse(response.body).at("accessToken").as_string();
+    } catch (const portus::JsonError&) {
+        // Reported below: a login without a token is no login.
+    }
+    if (token.empty()) throw CernereError("Cernere project login returned no token");
+    return token;
 }
 
 std::shared_ptr<CernereGateway> makeCernereClient(std::weak_ptr<Services> services) {

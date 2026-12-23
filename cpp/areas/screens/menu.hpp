@@ -12,6 +12,8 @@ Html menuAround(const HttpCall& call, const std::string& current);
 Html menuCards(const Principal& reader, std::string_view category);
 // <html> attribute from the reader's choice: "light", "dark" or empty for the device setting.
 std::string chosenTheme(const HttpCall& call);
+// The buttons that change it.
+Html themeSwitch(const HttpCall& call);
 
 namespace menu {
 struct Item { std::string_view path, label; bool removable = false, adminOnly = false; };

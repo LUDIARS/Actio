@@ -1,0 +1,8 @@
+/* /login */
+.login-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.login-card { width: min(400px, 100%); padding: 2rem; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.login-head { margin-bottom: 1.5rem; text-align: center; }
+.login-head h1 { margin-bottom: .25rem; font-size: 1.5rem; font-weight: 700; }
+.login-error { margin-bottom: 1rem; padding: .5rem .75rem; background: rgba(248, 81, 73, .1); border: 1px solid var(--red); border-radius: var(--radius-sm); color: var(--red); font-size: .85rem; }
+.login-card a.button { display: block; padding: .6rem; text-align: center; }
+.login-note { margin-top: 1.5rem; text-align: center; color: var(--text-muted); font-size: .75rem; }

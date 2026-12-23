@@ -85,6 +85,10 @@ Deployment readDeployment(const Setting& setting, bool localMode) {
     const auto publicUrl = setting("ACTIO_PUBLIC_URL");
     deployment.pasetoAudience = withoutTrailingSlashes(
         publicUrl.empty() ? "http://localhost:" + setting("ACTIO_PORT") : publicUrl);
+    portus::Url home;
+    if (deployment.cfAccess && deployment.cfAccess->login) deployment.loginOrigin = deployment.cfAccess->publicOrigin;
+    else if (portus::parse_url(deployment.pasetoAudience, home) && home.userinfo.empty()
+             && (home.scheme == "https" || home.scheme == "http")) deployment.loginOrigin = home.origin();
     deployment.production = setting("NODE_ENV") == "production";
     return deployment;
 }

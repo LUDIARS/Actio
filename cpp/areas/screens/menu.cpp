@@ -106,14 +106,19 @@ Html menuCards(const Principal& reader, std::string_view category) {
     return cards;
 }
 
-Html menuAround(const HttpCall& call, const std::string& current) {
-    const auto hiddenItems = menu::hidden(call), closed = words(call, "actio_closed");
+Html themeSwitch(const HttpCall& call) {
     const auto theme = chosenTheme(call);
-    Html themes, sections;
+    Html themes;
     for (const auto& [value, label] : std::array<std::pair<std::string_view, std::string_view>, 3>{
              {{"system", "端末設定"}, {"light", "ライト"}, {"dark", "ダーク"}}})
         themes += html(R"(<button type="button" data-theme="{}" aria-pressed="{}">{}</button>)", value,
             (theme.empty() ? "system" : theme) == value ? "true" : "false", label);
+    return html(R"(<div class="theme-switch" role="group" aria-label="表示モード">{}</div>)", themes);
+}
+
+Html menuAround(const HttpCall& call, const std::string& current) {
+    const auto hiddenItems = menu::hidden(call), closed = words(call, "actio_closed");
+    Html sections;
     for (const auto& category : categories()) sections += section(category, call, current, hiddenItems, closed);
     return html(R"(<div class="mobile-header">
 <button type="button" class="hamburger-btn" data-toggle="app-sidebar sidebar--open" aria-label="メニュー" aria-expanded="false" aria-controls="app-sidebar"><span class="hamburger-icon"><span></span><span></span><span></span></span></button>
@@ -122,7 +127,7 @@ Html menuAround(const HttpCall& call, const std::string& current) {
 <aside id="app-sidebar" class="sidebar">
 <div class="sidebar-header">
 <div class="sidebar-brand-row"><h2 class="sidebar-brand">Actio</h2><button type="button" class="menu-edit" data-toggle="app-sidebar sidebar--edit" title="モジュールの表示/非表示を切り替え"></button></div>
-<div class="theme-switch" role="group" aria-label="表示モード">{}</div>
+{}
 </div>
 <nav id="sidebar-nav" class="sidebar-nav" aria-label="メインメニュー">
 {}{}<div class="menu-line"></div>{}<div class="menu-line last"></div>{}
@@ -130,7 +135,7 @@ Html menuAround(const HttpCall& call, const std::string& current) {
 {}
 </aside>
 <button type="button" class="sidebar-overlay" data-toggle="app-sidebar sidebar--open" aria-label="メニューを閉じる"></button>)",
-        themes, row({"/", "Dashboard"}, current, {}), row({"/profile", "プロフィール"}, current, {}), sections,
+        themeSwitch(call), row({"/", "Dashboard"}, current, {}), row({"/profile", "プロフィール"}, current, {}), sections,
         row({"/help", "ヘルプ"}, current, {}), person(call.principal));
 }
 

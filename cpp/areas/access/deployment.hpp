@@ -24,6 +24,8 @@ struct Deployment {
     std::string cernereUrl;
     std::string loginBase;        // CERNERE_FRONTEND_URL, or CERNERE_URL
     std::string pasetoAudience;   // ACTIO_PUBLIC_URL, or this listener
+    // Where Cernere sends a browser back to, without a path. Empty when no usable address is configured.
+    std::string loginOrigin;
     bool production = false;
 
     // Node's isCompositeEnabled: signing in through Cernere is configured.
