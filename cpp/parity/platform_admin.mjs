@@ -38,8 +38,7 @@ export default {
       ["GET", "/api/admin/db/tables/missing?limit=-1"], ["GET", "/api/admin/db/tables/a-b"], ["GET", "/api/admin/db/nope"],
       ["GET", "/api/admin/db/tables/parity_many?limit=-1", undefined, caught], ["GET", "/api/admin/db/tables/parity_many?limit=abc", undefined, caught],
       ["POST", "/api/admin/modules/install-package"], ["POST", "/api/admin/modules/install-package", { packageName: "no-such-package" }],
-      // 読み込みに失敗した理由の文は実行環境ごとに違う (設計書 N3)。status だけを比べる。
-      ["POST", "/api/admin/modules/install-package", { packageName: "no-such-package", packageVersion: "1" }, { ignoreBody: true, ...caught }],
+      ["POST", "/api/admin/modules/install-package", { packageName: "no-such-package", packageVersion: "1" }],
       ["GET", "/api/admin/modules"], ["POST", "/api/admin/modules/none/enable", "{bad"], ["POST", "/api/admin/modules/example/enable", "{bad"],
       ["POST", "/api/admin/modules/example/enable", { scopeType: "team" }], ["POST", "/api/admin/modules/example/disable", { scopeType: "group", scopeId: "g" }],
       ["GET", "/api/example/hello"], ["POST", "/api/admin/modules/example/disable", {}], ["GET", "/api/example/hello", undefined, off], ["GET", "/api/example/nope", undefined, off],

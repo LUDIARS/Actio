@@ -27,12 +27,13 @@
 | CTest (Linux) | 58 件すべて合格。判定の部品 (9 章) を含む標準のビルド。部品が無いビルドでは 54 件すべて合格 |
 | Node 版との照合 (7.2) | 43 組 1,493 要求で差 0。UTC と日本時間で流した。決めた違いは 54 step (7.3) |
 | Node と C++ の入れ替え (7.2) | 同じ DB のまま、途中で Node → C++、C++ → Node に入れ替える。43 組すべて差 0 |
-| HTTP 経路 | Node 248 行のうち 245 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
+| HTTP 経路 | Node 247 行のうち 244 行が移行済み。残る 3 行は数え方の都合で、移していない経路は無い (3.1) |
 | WebSocket | トークンでの接続と、全コマンドが移行済み (3.2) |
 | 定期処理 | 7 本すべて移行済み (3.3) |
 | 並行処理の検査 (ThreadSanitizer) | 43 組をすべて流して、指摘 0 |
 | Augur の契約 (7.1) | 113 件を注入した。43 組の照合で違反 0 |
-| Windows (MSVC) | 未確認。Portus だけは CI で通っている |
+| Windows (MSVC) | GitHub の CI (`.github/workflows/cpp.yml`、VS 2026) で、Terpsichore を抜いたビルドと CTest 54 件が通る。エンジンを入れたビルドは未確認 |
+| 画面 | フロントを両方の版につなぎ、Chromium で 95 場面 (操作 82、携帯の幅 8、暗い配色 4、宣言型 1) を見比べた。見た目の差は、Node が並びを決めていない一覧の順だけ |
 
 ### 2.2 Node 版の動作のうち、そのまま写したもの
 
@@ -60,7 +61,7 @@
 
 ### 3.1 HTTP 経路
 
-Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++ 移行仕様](portus-backend.md))。ここには残りの 171 行を載せる。
+Node の 247 行のうち 77 行は、この文書より前に移行済み ([C++ 移行仕様](portus-backend.md))。ここには残りの 170 行を載せる。
 
 - 移行済み 168 行、数え方の都合 3 行。`node scripts/cpp-parity/routes.mjs --missing` にはこの 3 行だけが出る。
 - 下の表で「部品」と書いた 23 行は、判定の部品があるビルドにだけ入る (9 章)。
@@ -106,7 +107,6 @@ Node の 248 行のうち 77 行は、この文書より前に移行済み ([C++
 | POST `/api/admin/modules/:id/disable` | `src/plugins/admin-routes.ts:120` | 未確認 (frontend の一致は画面の URL /admin/modules だけ。API の呼び出し箇所は未確認) |
 | POST `/api/admin/modules/:id/uninstall` | `src/plugins/admin-routes.ts:143` | 未確認 (frontend の一致は画面の URL /admin/modules だけ。API の呼び出し箇所は未確認) |
 | GET `/api/admin/modules/manifests` | `src/plugins/admin-routes.ts:160` | frontend (moduleFederation.ts) |
-| POST `/api/admin/modules/install-package` | `src/plugins/dynamic-loader.ts:60` | 未確認 (frontend に無し) |
 | GET `/api/tasks/plugins` | `modules/task/routes.ts:120` | frontend (api.ts) |
 | GET `/api/user-prefs` | `modules/user-prefs/routes.ts:33` | frontend (api.ts) |
 | GET `/api/user-prefs/:key` | `modules/user-prefs/routes.ts:44` | frontend (api.ts) |
@@ -581,7 +581,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 残っている実装と確認。
 
 - 決めた違い (7.3) と写した動作 (2.2) を K.M. が見ている。
-- Windows (VS 2026、MSVC) でビルドと CTest が通る。Revisor の審査を通す。未確認。
+- Windows (VS 2026、MSVC) で、Terpsichore を入れたビルドと CTest が通る。Terpsichore を抜いた分は CI で確かめている。Revisor の審査を通す。未確認。
 - 本物の Cernere・GitHub・Notion・Concordia・Discord・Slack・LLM との通信。どれも代役だけで確かめた。未確認。
 - Augur の契約を、本物の利用で観測する。照合の代役と使い捨ての DB では違反 0。
 
@@ -670,7 +670,7 @@ middleware は一致した経路にだけ掛かる。境界は、Access の証�
 
 **N1. Node の不具合に見える動作を写すか直すか。** 仮: そのまま写した (2.2)。直す所は各 `NOTES.md` に 1 か所ずつ書いてある。
 
-**N3. モジュール SDK (動的な install、uninstall、example)。** C++ は npm パッケージを読み込めない。仮: 一覧・有効無効・example だけ持ち、`install-package` は Node の「読み込み失敗」と同じ 500 を返す。別の案は、経路ごと廃止する (frontend の変更が要る)。
+**N3. モジュール SDK (動的な install、uninstall、example)。** C++ は npm パッケージを読み込めない。仮: 一覧・有効無効・uninstall・example だけ持つ。Node 版が `install-package` をやめたので、C++ 版にも無い。
 
 **N4. DB 閲覧と `/api/settings/export` の値の表現。** 仮: 型ごとに Node と同じ表現へ変換した。整数・bigint・実数・numeric・真偽・json・jsonb・日時・uuid は Node と一致。配列と bytea は PostgreSQL の文字列のまま (いまのスキーマには無い)。
 

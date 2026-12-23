@@ -154,17 +154,6 @@ Reply switchModule(HttpCall& call, const ModuleHost& host, bool enabled) {
                                      {"enabled", enabled}}));
 }
 
-// Node answers this way for a package its resolver does not find (design N3).
-Reply installPackage(HttpCall& call) {
-    const auto body = call.bodyOrNull();
-    if (!truthy(body.at("packageName")) || !truthy(body.at("packageVersion")))
-        throw HttpReject(400, "body must contain packageName and packageVersion");
-    const auto& name = body.at("packageName");
-    throw HttpReject(500, "failed to dynamic-import \"" + (name.is_string() ? name.as_string() : name.dump())
-        + "\": this backend cannot load npm packages. "
-          "Ensure the package is installed and exports a ModuleDefinition as default.");
-}
-
 // Every address below /api/example first asks whether the module is there and switched on.
 HttpHandler gated(std::shared_ptr<ModuleHost> host, HttpHandler handler) {
     return [host = std::move(host), handler = std::move(handler)](HttpCall& call) {
@@ -209,7 +198,6 @@ void addModuleHost(Area& area) {
     area.route("GET", "/api/admin/modules/manifests", Guard::user(), [](HttpCall&) {
         return privateJson(Json::object({{"manifests", Json::array()}}));
     });
-    area.route("POST", "/api/admin/modules/install-package", Guard::open(), installPackage);
     area.route("POST", "/api/admin/modules/{id}/enable", Guard::user(), [host](HttpCall& call) { return switchModule(call, *host, true); });
     area.route("POST", "/api/admin/modules/{id}/disable", Guard::user(), [host](HttpCall& call) { return switchModule(call, *host, false); });
     area.route("POST", "/api/admin/modules/{id}/uninstall", Guard::user(), [host](HttpCall& call) {
