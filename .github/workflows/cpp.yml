@@ -1,0 +1,46 @@
+# C++ 版 (cpp/) を Windows (MSVC) でビルドし、CTest まで流す。審査と同じ scripts/test-cpp.mjs を使う。
+# lib/terpsichore は非公開で取得できないため、それを使う経路と定期処理を外したビルドになる。
+name: cpp
+
+on:
+  push:
+    branches: [main]
+    paths: &cpp ["cpp/**", "package.json", "scripts/cpp-cloud.sh", "scripts/test-cpp.mjs", ".github/workflows/cpp.yml"]
+  pull_request:
+    branches: [main]
+    paths: *cpp
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: windows (msvc, Terpsichore なし)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      PORTUS_SOURCE_DIR: ${{ github.workspace }}/.ci/Portus/cpp
+      LORICA_SOURCE_DIR: ${{ github.workspace }}/.ci/Lorica
+      # 1 つのライブラリに 200 を超えるファイルがあるので、cl にも並べてコンパイルさせる。
+      CL: /MP
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # 版は scripts/cpp-cloud.sh の 1 か所で決める。
+      - name: Fetch Portus and Lorica
+        shell: bash
+        run: |
+          for pair in Portus:portus_rev Lorica:lorica_rev; do
+            rev=$(sed -nE "s/^${pair#*:}=.*:-([0-9a-f]+)}$/\1/p" scripts/cpp-cloud.sh)
+            test -n "$rev"
+            git clone -q "https://github.com/LUDIARS/${pair%%:*}" ".ci/${pair%%:*}"
+            git -C ".ci/${pair%%:*}" checkout -q --detach "$rev"
+          done
+      - name: Build and test
+        run: node scripts/test-cpp.mjs
