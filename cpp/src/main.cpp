@@ -59,15 +59,18 @@ int main() try {
     auto app = actio::assembleApp(std::move(version), services, localMode
         ? actio::makePmNodeTransport(setting("ACTIO_PM_NODE_PORT"), port) : actio::PmFetch{});
 
+    // Before anything below starts a thread, because it replaces the shared fetch that jobs and WebSocket commands use.
+    // The worker threads above this limit always stay free for everything else.
+    const std::function<void()> endWaits = actio::limitOutbound(app, 48, 32);
+
     portus::EventLoop loop;
     std::optional<portus::HttpServer> server;
-    std::function<void()> endWaits;
     // Destroyed after everything below has finished, because Windows ends the process once this is gone.
     portus::StopSignal stop(loop, [&loop, &server, &endWaits, services](portus::StopReason) {
         // Waits for other services end at once. What the database already holds still gets its answer, or people would
         // repeat a write that went through.
         services->stop();
-        if (endWaits) endWaits();
+        endWaits();
         if (!server) return loop.stop();
         server->drain(drain_ms, [&loop] { loop.stop(); });
     });
@@ -77,10 +80,8 @@ int main() try {
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
-    // A handler that waits for another service holds its thread for seconds; Node has no such limit. The threads above the
-    // outbound limit always stay free for everything else.
+    // A handler that waits for another service holds its thread for seconds; Node has no such limit.
     app.options.worker_threads = 64;
-    endWaits = actio::limitOutbound(app, 48, 32);
     loop.set_timer(200, endWaits, true);
     // As in Node: a caller that hangs up cancels the request, so nothing is granted to somebody who cannot hear it.
     app.options.watch_client_close = true;
