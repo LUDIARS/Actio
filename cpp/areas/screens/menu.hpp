@@ -1,4 +1,7 @@
 #pragma once
+#include <string>
+#include <string_view>
+#include <vector>
 #include "actio/area.hpp"
 #include "html.hpp"
 
@@ -9,4 +12,14 @@ Html menuAround(const HttpCall& call, const std::string& current);
 std::string chosenTheme(const HttpCall& call);
 // The buttons that change it.
 Html themeSwitch(const HttpCall& call);
+
+namespace menu {
+struct Item { std::string_view path, label; bool removable = false, adminOnly = false; };
+struct Group { std::string_view id, label; std::vector<Item> items; };
+struct Category { std::string_view id, label; std::vector<Group> groups; };
+const std::vector<Category>& categories();
+// The paths this browser hides, kept in a cookie. keep() puts a new choice into an answer.
+std::vector<std::string> hidden(const HttpCall& call);
+void keep(portus::Reply& reply, const std::vector<std::string>& hidden);
+}
 }

@@ -3,13 +3,13 @@
 #include <array>
 #include "portus/text.hpp"
 #include "portus/util.hpp"
+#include "parts.hpp"
 #include "screen.hpp"
 #include "task_pull_requests.hpp"
 
 namespace actio::screens {
 namespace {
 using portus::Json;
-using Choice = std::pair<std::string_view, std::string_view>;
 
 constexpr std::array<Choice, 5> statuses{{{"open", "未着手"}, {"in_progress", "進行中"}, {"blocked", "ブロック"},
                                           {"done", "完了"}, {"cancelled", "キャンセル"}}};
@@ -21,19 +21,6 @@ constexpr std::array<Choice, 3> scopes{{{"owned", "自分が作成"}, {"assigned
 // What a finished change leaves in the address, so that no link can put its own words on the page.
 constexpr std::array<Choice, 3> notices{{{"created", "タスクを作成しました"}, {"updated", "タスクを更新しました"},
                                          {"deleted", "削除しました"}}};
-
-template<std::size_t Size>
-std::string_view labelOf(const std::array<Choice, Size>& choices, std::string_view value) {
-    const auto found = std::ranges::find(choices, value, &Choice::first);
-    return found == choices.end() ? std::string_view() : found->second;
-}
-
-template<std::size_t Size>
-Html options(const std::array<Choice, Size>& choices, std::string_view chosen) {
-    Html all;
-    for (const auto& [value, label] : choices) all += html(R"(<option value="{}" {}>{}</option>)", value, selected(value == chosen), label);
-    return all;
-}
 
 struct Filters {
     std::string kind = "task", scope = "owned", status, q, category, assignee;
@@ -70,12 +57,6 @@ struct Filters {
     }
 };
 
-Html message(const std::string& text, bool failed) {
-    if (text.empty()) return html(R"(<div id="tasks-message"></div>)");
-    return failed ? html(R"(<div id="tasks-message"><div class="message error" role="alert">Error: {}</div></div>)", text)
-                  : html(R"(<div id="tasks-message"><div class="message" role="status">{}</div></div>)", text);
-}
-
 Html heading(bool formOpen) {
     return html(R"(<div id="tasks-head" class="page-header tasks-heading"><h1>タスク</h1><a class="button primary" role="button" href="{}" data-swap="tasks-head tasks-form" data-keep-url>{}</a></div>)",
         Link(formOpen ? "/tasks" : "/tasks?new=1"), formOpen ? "閉じる" : "+ 新規作成");
@@ -86,8 +67,6 @@ struct Form {
     std::string id;
     Json task = Json::object();
 };
-
-Html labelled(std::string_view name, const Html& control) { return html(R"(<label><span>{}</span>{}</label>)", name, control); }
 
 Html dueButtons() {
     // Built in Japan time, as people read "today" here.
@@ -271,7 +250,7 @@ portus::Reply render(const Screen& screen, View view) {
         else if (view.error.empty()) { view.error = answer.error; view.status = answer.status; }
     }
     const auto body = html(R"(<div class="tasks-page">{}{}{}{}{}</div>)", heading(view.form.has_value()),
-        message(view.error.empty() ? view.notice : view.error, !view.error.empty()),
+        message("tasks-message", view.error.empty() ? view.notice : view.error, !view.error.empty()),
         view.form ? form(*view.form, categories) : html(R"(<div id="tasks-form"></div>)"),
         partial ? Html() : filterRows(view.filters, categories), partial ? Html() : list(view.filters, page));
     return screen.show({"タスク", "/tasks", view.filters.address(), "tasks.css", body, view.status});

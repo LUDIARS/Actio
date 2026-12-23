@@ -9,10 +9,12 @@ namespace actio::screens {
 namespace {
 constexpr const char* hidden_cookie = "actio_hidden";
 
-struct Item { std::string_view path, label; bool removable = false, adminOnly = false; };
-struct Group { std::string_view id, label; std::vector<Item> items; };
-struct Category { std::string_view id, label; std::vector<Group> groups; };
+std::vector<std::string> words(const HttpCall& call, const char* cookie) {
+    return portus::split(portus::get_cookie(call.request.headers, cookie).value_or(""), ' ');
+}
+}
 
+namespace menu {
 const std::vector<Category>& categories() {
     static const std::vector<Category> all{
         {"event", "予定", {{"group", "グループ", {{"/groups", "グループ管理", true}}}}},
@@ -27,9 +29,22 @@ const std::vector<Category>& categories() {
     return all;
 }
 
-std::vector<std::string> words(const HttpCall& call, const char* cookie) {
-    return portus::split(portus::get_cookie(call.request.headers, cookie).value_or(""), ' ');
+std::vector<std::string> hidden(const HttpCall& call) {
+    auto paths = words(call, hidden_cookie);
+    std::erase(paths, "");
+    return paths;
 }
+
+void keep(portus::Reply& reply, const std::vector<std::string>& hidden) {
+    std::string value;
+    for (const auto& path : hidden) value += (value.empty() ? "" : " ") + path;
+    reply.headers.emplace_back("Set-Cookie", portus::set_cookie_header(hidden_cookie, value,
+        {.max_age = 31'536'000, .same_site = portus::CookieSameSite::lax}));
+}
+}
+
+namespace {
+using menu::Item, menu::Group, menu::Category, menu::categories;
 
 bool contains(const std::vector<std::string>& list, std::string_view value) { return std::ranges::find(list, value) != list.end(); }
 
@@ -38,7 +53,7 @@ Html row(const Item& item, const std::string& current, const std::vector<std::st
     const bool active = !off && (current == item.path);
     const auto link = html(R"(<a class="sidebar-link{}" href="{}">{}</a>)",
         off ? " is-hidden" : active ? " active" : "", Link(std::string(item.path)), item.label);
-    if (!item.removable) return html(R"(<div class="menu-row">{}</div>)", link);
+    if (!item.removable) return html(R"(<div class="menu-row{}">{}</div>)", off ? " menu-hidden" : "", link);
     return html(R"(<div class="menu-row{}">{}<form method="post" action="/ui/menu" data-swap="sidebar-nav"><input type="hidden" name="return"><button class="menu-switch" name="item" value="{}" title="{}">{}</button></form></div>)",
         off ? " menu-hidden hides" : "", link, item.path, off ? "表示する" : "非表示にする", off ? "+" : "−");
 }
@@ -93,7 +108,7 @@ Html themeSwitch(const HttpCall& call) {
 }
 
 Html menuAround(const HttpCall& call, const std::string& current) {
-    const auto hiddenItems = words(call, hidden_cookie), closed = words(call, "actio_closed");
+    const auto hiddenItems = menu::hidden(call), closed = words(call, "actio_closed");
     Html sections;
     for (const auto& category : categories()) sections += section(category, call, current, hiddenItems, closed);
     return html(R"(<div class="mobile-header">
@@ -119,19 +134,15 @@ Html menuAround(const HttpCall& call, const std::string& current) {
 void addMenuScreen(Screens& screens) {
     screens.post("/ui/menu", [](Screen& screen) {
         const auto item = screen.field("item");
-        auto hiddenItems = words(screen.call, hidden_cookie);
-        std::erase(hiddenItems, "");
+        auto hiddenItems = menu::hidden(screen.call);
         const bool known = std::ranges::any_of(categories(), [&](const Category& category) {
             return std::ranges::any_of(category.groups, [&](const Group& group) {
                 return std::ranges::any_of(group.items, [&](const Item& one) { return one.removable && one.path == item; });
             });
         });
         if (known && !std::erase(hiddenItems, item)) hiddenItems.push_back(item);
-        std::string value;
-        for (const auto& one : hiddenItems) value += (value.empty() ? "" : " ") + one;
         auto reply = Screen::go(screen.field("return"));
-        reply.headers.emplace_back("Set-Cookie", portus::set_cookie_header(hidden_cookie, value,
-            {.max_age = 31'536'000, .same_site = portus::CookieSameSite::lax}));
+        menu::keep(reply, hiddenItems);
         return reply;
     });
 }
