@@ -1,4 +1,5 @@
 import { API_BASE } from "./constants";
+import type { InviteCandidate } from "./invite-candidates";
 import type {
   UserProfile, UserListResponse, UserListWithGroupsResponse, UserRoleUpdateResponse,
   CalendarEventsResponse, CalendarListResponse, CalendarStatusResponse,
@@ -929,7 +930,7 @@ export const groupApi = {
   },
   // 招待用ユーザ一覧
   searchUsers() {
-    return request<{ users: Array<{ id: string; name: string; email: string }> }>("/api/groups/users/search");
+    return request<{ users: InviteCandidate[] }>("/api/groups/users/search");
   },
   // モジュール設定
   getModules(groupId: string) {
