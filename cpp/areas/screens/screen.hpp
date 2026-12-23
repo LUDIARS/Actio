@@ -77,4 +77,5 @@ std::string japanInput(std::int64_t milliseconds);
 void addMenuScreen(Screens& screens);
 void addTaskScreens(Screens& screens);
 void addPlanningScreens(Screens& screens);
+void addGuidanceForms(Screens& screens);
 }
