@@ -4,6 +4,7 @@ import { groupApi } from "../lib/api";
 import { useWsEvents } from "../hooks/useWsEvent";
 import { HelpButton } from "../components/HelpOverlay";
 import { DAY_LABELS, getPeriodLabel } from "../lib/constants";
+import { candidateLabel, filterInviteCandidates, type InviteCandidate } from "../lib/invite-candidates";
 
 interface Group {
   id: string;
@@ -49,12 +50,6 @@ interface GroupDetail {
     scheduleType: string;
   }>;
   events: GroupEvent[];
-}
-
-interface SearchUser {
-  id: string;
-  name: string;
-  email: string;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -130,7 +125,7 @@ export function GroupsPage() {
 
   // 招待関連
   const [showInvite, setShowInvite] = useState(false);
-  const [allUsers, setAllUsers] = useState<SearchUser[]>([]);
+  const [allUsers, setAllUsers] = useState<InviteCandidate[]>([]);
   const [inviteFilter, setInviteFilter] = useState("");
   const [inviting, setInviting] = useState(false);
 
@@ -323,14 +318,7 @@ export function GroupsPage() {
 
   // 招待候補: 既にメンバーでないユーザのみ表示
   const memberUserIds = new Set(selectedGroup?.members.map((m) => m.userId) || []);
-  const filteredUsers = allUsers
-    .filter((u) => !memberUserIds.has(u.id))
-    .filter(
-      (u) =>
-        !inviteFilter ||
-        u.name.toLowerCase().includes(inviteFilter.toLowerCase()) ||
-        u.email.toLowerCase().includes(inviteFilter.toLowerCase())
-    );
+  const filteredUsers = filterInviteCandidates(allUsers, memberUserIds, inviteFilter);
 
   return (
     <div>
@@ -758,7 +746,7 @@ export function GroupsPage() {
                     type="text"
                     value={inviteFilter}
                     onChange={(e) => setInviteFilter(e.target.value)}
-                    placeholder="名前またはメールで検索..."
+                    placeholder="名前・メール・ID で検索..."
                     style={{ fontSize: "0.8rem" }}
                   />
                 </div>
@@ -783,8 +771,8 @@ export function GroupsPage() {
                         }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontWeight: 500 }}>{u.name}</div>
-                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{u.email}</div>
+                          <div style={{ fontWeight: 500 }}>{candidateLabel(u)}</div>
+                          {u.name && u.email && <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{u.email}</div>}
                         </div>
                         <button
                           className="primary"
