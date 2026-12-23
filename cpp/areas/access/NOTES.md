@@ -42,6 +42,15 @@
 - `JWT_SECRET`・`CERNERE_URL` の必須の検査は、`Services::openPool` があるとき (`main` からの起動) だけ行う。経路の一覧を作る
   道具とテストは設定なしで同じ表を組み立てるため。Node が必須とする `FRONTEND_URL` は検査していない (02 の設定)。
 
+## 同じ窓でのログイン
+
+設計と Cernere への登録は [cernere-redirect-login](../../../spec/feature/cernere-redirect-login.md)。
+
+- `/login/start` と `/login/callback` は HTML を返さず、いつも 303 で終わる。失敗は `/login?failed=<理由>` の 5 語だけで伝え、Cernere の答えの文は画面にもログにも出さない。
+- 戻り先は設定だけから作る。`Host`、`X-Forwarded-*`、アドレスの値は使わない。
+- `verifier` と `state` はプロセスの中だけに持つ。Cookie にあるのは、始めたブラウザを見分ける値だけ。再起動をまたいだログインは「受け付けが切れました」になる。
+- `/api/auth/login-url` と `/api/auth/exchange` は、いまの画面 (React) が使うあいだ残す。応答は変えていない。
+
 ## 残っていること
 
 - **Cernere が `https://` のとき**: `wss://` でつなぎ、証明書と接続先の名前を検証する。検証に通らなければ、名前とプロフィールは代役・502 に、
