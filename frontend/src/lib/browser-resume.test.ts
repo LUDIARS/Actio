@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { installBrowserResumeReload } from "../../frontend/src/lib/browser-resume";
+import { installBrowserResumeReload } from "./browser-resume";
 
 function setup() {
   const win = Object.assign(new EventTarget(), { navigator: { onLine: true } });

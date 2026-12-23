@@ -1,73 +1,16 @@
-# React + TypeScript + Vite
+# Actio の画面
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 と React Router 7。ビルドにもテストにも Node.js は使わない。要るのは CMake 3.24 以上と、テストのときのブラウザ (Edge、Chrome、Chromium のどれか) だけ。
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+cmake -P frontend/build.cmake   # frontend/dist に、配信するファイル一式を作る
+cmake -P frontend/test.cmake    # src/**/*.test.ts をブラウザの中で動かす
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+- パッケージは `packages.lock` にある版だけを `registry.npmjs.org` から取り、SHA-512 を確かめて `.deps/` に置く。2 回目からは取らない。
+- 版を上げるときは `packages.lock` の版と SHA-512 を一緒に変える。SHA-512 は npm の `integrity` (base64) を 16 進にした値。依存の増減もここで手で合わせる。
+- `VITE_API_BASE` と `VITE_CERNERE_URL` は、ビルドのときの環境変数から画面に埋め込む。
+- `ACTIO_WEB_ENV=development` を付けると、縮めずにソースマップを付ける。
+- テストで使える関数は `test/harness.ts` にある分だけ。足りなければそこに足す。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Node 版を消すまでは、Vite でのビルド (`npm run build`) も残る。設計は [Node.js の撤廃](../spec/feature/node-removal.md)。

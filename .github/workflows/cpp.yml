@@ -1,11 +1,12 @@
 # C++ 版 (cpp/) を Windows (MSVC) でビルドし、CTest まで流す。審査と同じ scripts/test-cpp.mjs を使う。
+# 画面は Node.js なしのビルド (frontend/build.cmake) とテスト (Edge) を流す。
 # lib/terpsichore は非公開で取得できないため、それを使う経路と定期処理を外したビルドになる。
 name: cpp
 
 on:
   push:
     branches: [main]
-    paths: &cpp ["cpp/**", "package.json", "scripts/cpp-cloud.sh", "scripts/test-cpp.mjs", ".github/workflows/cpp.yml"]
+    paths: &cpp ["cpp/**", "package.json", "scripts/cpp-cloud.sh", "scripts/test-cpp.mjs", "frontend/**", ".github/workflows/cpp.yml"]
   pull_request:
     branches: [main]
     paths: *cpp
@@ -44,3 +45,16 @@ jobs:
           done
       - name: Build and test
         run: node scripts/test-cpp.mjs
+
+  frontend:
+    name: 画面 (Node.js なし)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build
+        run: cmake -P frontend/build.cmake
+      - name: Test
+        run: cmake -P frontend/test.cmake

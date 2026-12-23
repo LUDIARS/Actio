@@ -18,3 +18,6 @@ id-service.config.json
 # Machine-local encrypted deployment settings and atomic write files
 *.enc
 *.enc.*.tmp
+
+# 画面のビルドが取得したパッケージ (frontend/build.cmake)
+/frontend/.deps/
