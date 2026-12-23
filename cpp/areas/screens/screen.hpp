@@ -74,7 +74,9 @@ std::string japanTime(std::string_view iso);
 std::string japanInput(std::string_view iso);
 std::string japanInput(std::int64_t milliseconds);
 
+void addGroupScreens(Screens& screens);
 void addMenuScreen(Screens& screens);
+void addNotificationScreens(Screens& screens);
 void addTaskScreens(Screens& screens);
 void addAdminScreens(Screens& screens);
 void addDashboardScreen(Area& area, Screens& screens);
