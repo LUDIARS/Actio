@@ -2,12 +2,15 @@
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { at, guild, record, teamRow } from "./fixtures/chat_relay.mjs";
 
-const privateKey = createPrivateKey({ key: Buffer.from(`302e020100300506032b657004220420${"42".repeat(32)}`, "hex"), format: "der", type: "pkcs8" });
+const seed = "42".repeat(32);
+const privateKey = createPrivateKey({ key: Buffer.from(`302e020100300506032b657004220420${seed}`, "hex"), format: "der", type: "pkcs8" });
 const publicKey = createPublicKey(privateKey).export({ format: "der", type: "spki" }).subarray(-32).toString("hex");
 const interaction = (body, { age = 0, team = "team", tamper = "", headers = {} } = {}) => {
   const raw = typeof body === "string" ? body : JSON.stringify(body);
   const timestamp = String(Math.floor(Date.now() / 1000) - age);
-  return { method: "POST", path: `/api/chat/commands/discord/${team}/interactions`, body: raw + tamper, headers: {
+  // 署名は 5 分しか通らないので、記録を流すときは signed から作り直す。
+  const fill = ["x-signature-timestamp", "x-signature-ed25519"].filter(name => !(name in headers));
+  return { method: "POST", path: `/api/chat/commands/discord/${team}/interactions`, body: raw + tamper, signed: { seed, age, raw, fill }, headers: {
     "x-signature-timestamp": timestamp, "x-signature-ed25519": sign(null, Buffer.from(timestamp + raw), privateKey).toString("hex"), ...headers } };
 };
 const command = data => ({ type: 2, guild_id: guild, channel_id: "200000", data });

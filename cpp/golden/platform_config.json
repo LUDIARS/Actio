@@ -1,0 +1,18 @@
+{"suite": "platform_config",
+"node": "c02f238",
+"settleMs": 0,
+"env": {"EXCUBITOR_AGENT_TOKEN":"parity-fixture-agent","EXCUBITOR_SERVICE_CONFIG_JSON":"{\"CORS_ORIGIN\":\"http://127.0.0.1:5\",\"NODE_ENV\":\"production\",\"ACTIO_SECRET_KEYS\":\"FIXTURE_ONE, FIXTURE_TWO FIXTURE_ONE\",\"ignored\":\"x\"}"},
+"seed": "",
+"steps": [
+{"name":"保存された CORS_ORIGIN","path":"/api/timetable","headers":{"origin":"http://127.0.0.1:5"},"compareHeaders":["access-control-allow-origin"],"expect":{"status":200,"headers":{"access-control-allow-origin":"http://127.0.0.1:5"},"body":{"days":["月","火","水","木","金","土","日"],"periods":[{"period":1,"start":"09:30","end":"10:30"},{"period":2,"start":"10:30","end":"11:30"},{"period":3,"start":"11:30","end":"12:30"},{"period":4,"start":"12:30","end":"13:30"},{"period":5,"start":"13:30","end":"14:30"},{"period":6,"start":"14:30","end":"15:30"},{"period":7,"start":"15:30","end":"16:30"},{"period":8,"start":"16:30","end":"17:30"},{"period":9,"start":"17:30","end":"18:30"},{"period":10,"start":"18:30","end":"19:30"},{"period":11,"start":"19:30","end":"20:30"}],"description":"1コマ=1時間, 9:30開始, 月〜日(7日間)"}}},
+{"name":"注入された FRONTEND_URL は負ける","path":"/api/timetable","headers":{"origin":"http://127.0.0.1:17881"},"compareHeaders":["access-control-allow-origin"],"expect":{"status":200,"headers":{"access-control-allow-origin":null},"body":{"days":["月","火","水","木","金","土","日"],"periods":[{"period":1,"start":"09:30","end":"10:30"},{"period":2,"start":"10:30","end":"11:30"},{"period":3,"start":"11:30","end":"12:30"},{"period":4,"start":"12:30","end":"13:30"},{"period":5,"start":"13:30","end":"14:30"},{"period":6,"start":"14:30","end":"15:30"},{"period":7,"start":"15:30","end":"16:30"},{"period":8,"start":"16:30","end":"17:30"},{"period":9,"start":"17:30","end":"18:30"},{"period":10,"start":"18:30","end":"19:30"},{"period":11,"start":"19:30","end":"20:30"}],"description":"1コマ=1時間, 9:30開始, 月〜日(7日間)"}}},
+{"name":"注入された NODE_ENV","path":"/api/timetable","compareHeaders":["strict-transport-security"],"expect":{"status":200,"headers":{"strict-transport-security":null},"body":{"days":["月","火","水","木","金","土","日"],"periods":[{"period":1,"start":"09:30","end":"10:30"},{"period":2,"start":"10:30","end":"11:30"},{"period":3,"start":"11:30","end":"12:30"},{"period":4,"start":"12:30","end":"13:30"},{"period":5,"start":"13:30","end":"14:30"},{"period":6,"start":"14:30","end":"15:30"},{"period":7,"start":"15:30","end":"16:30"},{"period":8,"start":"16:30","end":"17:30"},{"period":9,"start":"17:30","end":"18:30"},{"period":10,"start":"18:30","end":"19:30"},{"period":11,"start":"19:30","end":"20:30"}],"description":"1コマ=1時間, 9:30開始, 月〜日(7日間)"}}}
+],
+"tables": [],
+"pushes": [],
+"calls": {"EXCUBITOR_URL": [
+{"method":"POST","path":"/api/v1/secrets/resolve","headers":{"content-type":"application/json","authorization":"Bearer parity-fixture-agent","accept":"*/*"},"body":{"service":"actio","keys":["FIXTURE_ONE","FIXTURE_TWO"]}}
+]},
+"mocks": {"EXCUBITOR_URL": [
+{"method":"POST","path":"/api/v1/secrets/resolve","body":"{\"service\":\"actio\",\"keys\":[\"FIXTURE_ONE\",\"FIXTURE_TWO\"]}","reply":{"status":200,"type":"application/json","text":"{\"source\":\"vault\",\"secrets\":{\"FIXTURE_ONE\":\"fixture-value\"}}"}}
+]}}

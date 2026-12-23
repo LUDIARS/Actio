@@ -5,6 +5,7 @@
 //   ACTIO_PARITY_TZ=Asia/Tokyo node scripts/cpp-parity/run.mjs  両方の TZ を変えて流す (既定は UTC)
 //   node scripts/cpp-parity/run.mjs --handover  各 suite の途中で backend を同じ DB のまま入れ替える。Node → C++ (切り替え) と
 //                                               C++ → Node (切り戻し) の両方を、Node を途中で起動し直した結果と比べる
+//   node scripts/cpp-parity/run.mjs --record     差が無かった suite を cpp/golden に記録する。Node 版を消したあとは actio_golden がこれと比べる
 //   node scripts/cpp-parity/run.mjs --write-schema  本番の DB を調べる SQL (cpp/sql) を作り直してから、すべて実行
 // 先に scripts/cpp-cloud.sh と scripts/cpp-parity/node-ref.mjs を実行しておく。
 // DB は使い捨ての PostgreSQL を 127.0.0.1 に立て、suite ごとに同じ初期状態を 2 つ作る。本番の DB には接続しない。
@@ -18,6 +19,7 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkSql, keepFile, schemaSql, undeclaredSql, usedTables } from "./schema-sql.mjs";
+import { loadAgain, record, saveBase } from "./record.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const work = process.env.ACTIO_CPP_WORK ?? join(homedir(), ".cache/actio-cpp");
@@ -29,6 +31,7 @@ const wanted = process.argv.slice(2).filter(name => !name.startsWith("-"));
 const verbose = process.argv.includes("-v");
 const rewrite = process.argv.includes("--write-schema");
 const handover = process.argv.includes("--handover");
+const recording = process.argv.includes("--record");
 const variants = handover ? [["node", "node"], ["node", "cpp"], ["cpp", "node"]] : [["node"], ["cpp"]];
 const scratch = mkdtempSync(join(tmpdir(), "actio-parity-"));
 const cleanups = [];
@@ -108,7 +111,7 @@ async function start(kind, database, env) {
 
 // 外部サービスの代役。受けた要求を記録し、suite の関数が返す {status, headers, json|text} を返す。
 async function startMock(handler) {
-  const calls = [];
+  const calls = [], exchanges = [];
   const server = createServer((request, response) => {
     const chunks = [];
     request.on("data", chunk => chunks.push(chunk));
@@ -117,14 +120,20 @@ async function startMock(handler) {
       const { host, connection, "accept-encoding": _e, "user-agent": _u, "content-length": _l, "accept-language": _a,
         "sec-fetch-mode": _s, ...headers } = request.headers;
       calls.push({ method: call.method, path: call.path, headers, body: parse(call.body) });
+      const exchange = { call, reply: null, own: `http://127.0.0.1:${server.address().port}`, ms: Date.now() };
+      exchanges.push(exchange);
       const reply = await handler(call) ?? { status: 404, json: { error: "not mocked" } };
-      response.writeHead(reply.status ?? 200, { "content-type": reply.text === undefined ? "application/json" : "text/plain", ...reply.headers });
-      response.end(reply.text ?? JSON.stringify(reply.json ?? {}));
+      // 代役が持つ値はあとで変わるので、返した時の文を覚える。
+      const text = reply.text ?? JSON.stringify(reply.json ?? {});
+      const type = reply.text === undefined ? "application/json" : "text/plain";
+      Object.assign(exchange, { reply: { status: reply.status ?? 200, type, headers: reply.headers, text }, ms: Date.now() - exchange.ms });
+      response.writeHead(reply.status ?? 200, { "content-type": type, ...reply.headers });
+      response.end(text);
     });
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   cleanups.push(() => server.close());
-  return { url: `http://127.0.0.1:${server.address().port}`, calls, close: () => { server.closeAllConnections(); server.close(); } };
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, exchanges, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 // WebSocket のコマンドを 1 つずつ送り、その応答 (module_response か error) を待つ。通知は届いた順に別に溜める。
@@ -167,7 +176,8 @@ function normalizer(replacements) {
       .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|\+00(:00)?)?/g, at => {
         const time = Date.parse(at.replace(" ", "T").replace(/(Z|\+00(:00)?)?$/, "Z"));
         return time >= started && time <= Date.now() + 60_000 ? "<now>" : at;
-      });
+      })
+      .replace(/\b\d{13}\b/g, at => recent(Number(at)) ? "<now>" : at);
   };
   const recent = value => (value >= started && value <= Date.now() + 60_000)
     || (value >= started / 1000 && value <= Date.now() / 1000 + 60);
@@ -279,10 +289,11 @@ async function drive(kinds, suite, database) {
   const compared = (name, mock) => suite.calls ? mock.calls.map(call => suite.calls(call, name)).filter(Boolean) : mock.calls;
   const calls = Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, normalize(compared(name, mock))]));
   for (const mock of Object.values(mocks)) mock.close();
-  return { results, tables, calls, pushes };
+  return { results, tables, calls, pushes, exchanges: Object.fromEntries(Object.entries(mocks).map(([name, mock]) => [name, mock.exchanges])) };
 }
 
-async function compare({ name, copies, id }) {
+async function compare({ name, copies, id, file, reloaded }) {
+  const begun = Date.now();
   const suite = copies[0];
   const lines = [];
   let bad = 0, known = 0;
@@ -309,10 +320,16 @@ async function compare({ name, copies, id }) {
     report(`${prefix}WebSocket の通知`, differences(node.pushes, other.pushes));
     for (const mock of Object.keys(node.calls)) report(`${prefix}外部への要求 ${mock}`, differences(node.calls[mock], other.calls[mock]));
   });
+  if (recording && !bad) {
+    try { record({ file, suite, ...reloaded, start: begun, node, cpp: others[0], exchanges: node.exchanges, commit: nodeCommit }); }
+    catch (error) { ++bad; lines.push(`  ✗ ${error.message}`); }
+  }
   console.log([...lines, `${bad ? "✗" : "✓"} ${name}: ${suite.steps.length} 要求, 差 ${bad}, 決めた違い ${known}`].join("\n"));
   return bad;
 }
 
+// 記録に残す、もとにした Node 版のコミット。
+const nodeCommit = execFileSync("git", ["-C", root, "log", "-1", "--format=%h", "--", "src", "modules", "package-lock.json"], { encoding: "utf8" }).trim();
 let failed = 0;
 try {
   startPostgres();
@@ -356,6 +373,8 @@ try {
   const dump = execFileSync(join(bin, "pg_dump"), ["--schema-only", "--no-owner", "--no-privileges", url("base")], { encoding: "utf8" });
   writeFileSync(join(work, "schema.sql"), dump);
   keepFile(join(root, "cpp/sql/schema.sql"), schemaSql(dump), rewrite);
+  // Node 版が起動時に入れる行。記録を流す DB に、schema.sql のあとで入れる。
+  if (recording) saveBase(join(root, "cpp/golden"), execFileSync(join(bin, "pg_dump"), ["--data-only", "--column-inserts", "--no-owner", url("base")], { encoding: "utf8" }));
   const files = new Map(suites.filter(existsSync).flatMap(dir => readdirSync(dir).filter(file => file.endsWith(".mjs"))
     .map(file => [file.slice(0, -4), join(dir, file)])));
   const names = [...files.keys()].sort();
@@ -370,7 +389,8 @@ try {
       sql("postgres", `CREATE DATABASE ${database} TEMPLATE base;`);
       if (suite.seed) sql(database, suite.seed);
     }
-    queue.push({ name, copies, id });
+    const file = files.get(name);
+    queue.push({ name, copies, id, file, reloaded: recording && await loadAgain(file) });
   }
   // suite ごとに DB も backend も別なので、2 つずつ並べて進める。
   await Promise.all([0, 1].map(async () => {

@@ -5532,6 +5532,134 @@
       ]
     },
     {
+      "file": "cpp/replay/backend.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/main.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/normalize.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/process.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/sign.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/socket.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/stand_in.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/suite.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/replay/tests/normalize.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/replay",
+        "cpp/admin"
+      ],
+      "defines": [],
+      "packages": [
+        "pt-19a7c0296f04",
+        "lorica-5e8281b",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/src/app/app.cpp",
       "standard": "c++23",
       "includes": [
