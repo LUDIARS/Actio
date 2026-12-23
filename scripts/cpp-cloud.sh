@@ -4,7 +4,7 @@
 #   scripts/cpp-cloud.sh build     構成とビルド
 #   scripts/cpp-cloud.sh test [R]  ビルドしてから CTest (R は ctest -R の正規表現)
 #   scripts/cpp-cloud.sh           deps + build + test
-# Windows の審査は scripts/test-cpp.mjs が担当する。このスクリプトは本社PCでは使わない。
+# Windows の審査は scripts/check.cmake が担当する。このスクリプトは本社PCでは使わない。
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

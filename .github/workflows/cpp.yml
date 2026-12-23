@@ -1,11 +1,11 @@
-# C++ 版 (cpp/) を Windows (MSVC) でビルドし、CTest まで流す。審査と同じ scripts/test-cpp.mjs を使う。
+# C++ 版 (cpp/) を Windows (MSVC) でビルドし、CTest まで流す。審査と同じ scripts/check.cmake を使う。
 # lib/terpsichore は非公開で取得できないため、それを使う経路と定期処理を外したビルドになる。
 name: cpp
 
 on:
   push:
     branches: [main]
-    paths: &cpp ["cpp/**", "package.json", "scripts/cpp-cloud.sh", "scripts/test-cpp.mjs", ".github/workflows/cpp.yml"]
+    paths: &cpp ["cpp/**", "package.json", "scripts/cpp-cloud.sh", "scripts/check.cmake", "scripts/native.cmake", ".github/workflows/cpp.yml"]
   pull_request:
     branches: [main]
     paths: *cpp
@@ -43,4 +43,4 @@ jobs:
             git -C ".ci/${pair%%:*}" checkout -q --detach "$rev"
           done
       - name: Build and test
-        run: node scripts/test-cpp.mjs
+        run: cmake -P scripts/check.cmake
