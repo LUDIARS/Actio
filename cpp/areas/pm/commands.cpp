@@ -1,4 +1,4 @@
-// WebSocket commands of src/ws/commands/pm.ts. A WriteError's message is the command_error the client sees.
+// WebSocket commands of PM. A WriteError's message is the command_error the client sees.
 #include "pm_conflict_write.hpp"
 #include "pm_project_read.hpp"
 #include "pm_resource_read.hpp"
@@ -86,15 +86,13 @@ Json updateProject(Call& call, const Json& payload) {
 Json deleteProjectCommand(Operations& operations, Call& call, const Json& payload) {
     const auto project = requireProject(call, payload);
     call.releaseDb();
-    return delegatedToNode(call.services) ? askNode(call.services, "DELETE", project.id, "")
-        : deleteAnswer(operations, call.services, project, call.principal.id);
+    return deleteAnswer(operations, call.services, project, call.principal.id);
 }
 
 Json syncCommand(Operations& operations, Call& call, const Json& payload) {
     const auto project = requireProject(call, payload);
     call.releaseDb();
-    auto answer = delegatedToNode(call.services) ? askNode(call.services, "POST", project.id, "/sync")
-        : syncAnswer(operations, call.services, project, call.principal.id);
+    auto answer = syncAnswer(operations, call.services, project, call.principal.id);
     const auto& result = answer.at("result");
     if (!project.ownerId.empty() && project.ownerId != call.principal.id)
         call.services.push->notify({project.ownerId}, "pm.sync_completed", Json::object({

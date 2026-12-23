@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(actio_backend LANGUAGES CXX)
+project(actio_backend VERSION 1.0.0 LANGUAGES CXX)
 find_package(Lorica CONFIG REQUIRED COMPONENTS boundary)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 # portus::postgres needs libpq. The tests below also use its location to find libpq.dll.
@@ -170,7 +170,6 @@ add_library(actio_concordia_http STATIC
     src/http/comment_events.cpp
     src/http/public_issue_routes.cpp
     src/http/public_issue_view.cpp
-    src/http/pm_operations.cpp
     src/http/timetable.cpp
     src/http/write_body.cpp
     src/ws/group_commands.cpp
@@ -198,10 +197,8 @@ else()
 endif()
 lorica_harden_target(actio_concordia_http)
 
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../package.json" package_json)
-string(JSON actio_version GET "${package_json}" version)
 add_executable(actio_backend src/main.cpp)
-target_compile_definitions(actio_backend PRIVATE ACTIO_PACKAGE_VERSION=${actio_version})
+target_compile_definitions(actio_backend PRIVATE ACTIO_VERSION=${PROJECT_VERSION})
 target_link_libraries(actio_backend PRIVATE actio_health actio_concordia_http actio_postgres Lorica::boundary)
 lorica_harden_target(actio_backend)
 
@@ -231,7 +228,7 @@ if(MSVC)
     target_compile_options(actio_admin_schema PUBLIC /utf-8)
 endif()
 
-# Prints "METHOD path" for every registered route; scripts/cpp-parity/routes.mjs compares it with Node.
+# Prints "METHOD path" for every registered route.
 add_executable(actio_route_list tools/route_list.cpp)
 target_link_libraries(actio_route_list PRIVATE actio_concordia_http)
 lorica_harden_target(actio_route_list)
@@ -361,10 +358,6 @@ if(BUILD_TESTING)
     target_link_libraries(actio_external_api_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_external_api_test)
     add_test(NAME actio_external_api_boundary COMMAND actio_external_api_test)
-    add_executable(actio_pm_operations_test tests/pm_operations.cpp)
-    target_link_libraries(actio_pm_operations_test PRIVATE actio_concordia_http)
-    lorica_harden_target(actio_pm_operations_test)
-    add_test(NAME actio_pm_operations_boundary COMMAND actio_pm_operations_test)
     add_executable(actio_issue_extensions_test tests/issue_extensions.cpp)
     target_link_libraries(actio_issue_extensions_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_issue_extensions_test)

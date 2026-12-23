@@ -1,4 +1,4 @@
-// GET /api/auth/users/list, GET /api/auth/users, PUT /api/auth/users/:id/role (src/auth/routes.ts).
+// GET /api/auth/users/list, GET /api/auth/users, PUT /api/auth/users/:id/role.
 #include <algorithm>
 #include "actio/access/cernere.hpp"
 #include "routes.hpp"

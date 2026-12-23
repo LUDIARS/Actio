@@ -5,7 +5,7 @@
 #include "portus/http_message.hpp"
 
 namespace actio {
-// The parts of the loopback check that the tunnel check shares (src/auth/local-mode-policy.ts).
+// The parts of the loopback check that the tunnel check shares.
 
 // A canonical numeric 127.x address, ::1, or an IPv4-mapped 127.x address.
 bool isLoopbackAddress(std::string_view address);

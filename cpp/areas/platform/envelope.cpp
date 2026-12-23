@@ -42,7 +42,7 @@ void appendVary(Reply& reply, const std::string& token) {
     else reply.headers.emplace_back("Vary", token);
 }
 
-// Same exemption as isPublicReadRequest in src/auth/local-mode-policy.ts.
+// The one read that needs no login.
 bool isPublicRead(const std::string& method, const std::string& path) {
     return (method == "GET" || method == "HEAD") && path == "/api/public/issues";
 }

@@ -481,15 +481,6 @@
       "sample": 1
     },
     {
-      "id": "C-77",
-      "criterion": "C-77 relayPmProject(request, localMode, fetch, method, suffix): 直接接続の持ち主だけに同期実行・状態照会・削除を許可し、既存の成功応答と競合応答を返す",
-      "symbol": "relayPmProject",
-      "file": "src/http/pm_operations.cpp",
-      "module": "contracts/pm_operations_contract.hpp",
-      "mode": "observe",
-      "sample": 1
-    },
-    {
       "id": "C-78",
       "criterion": "C-78 backlogFingerprint(row): Node の列順・数値・文字列でシリアライズした行の SHA-256 を小文字 16 進で返す",
       "symbol": "backlogFingerprint",

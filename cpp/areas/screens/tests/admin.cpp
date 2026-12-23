@@ -63,7 +63,7 @@ Client client(std::string role) {
     const auto identity = std::make_shared<FixedIdentity>();
     identity->principal = {"me", "管理人", "", std::move(role), actio::Access::Token};
     made->identity = identity;
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 Request form(std::string target, std::string body) {

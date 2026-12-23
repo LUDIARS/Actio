@@ -117,7 +117,7 @@ struct App {
 
 private:
     actio::App assemble() {
-        return actio::assembleApp("test", services, {}, {{"collab", actio::register_collab}});
+        return actio::assembleApp("test", services, {{"collab", actio::register_collab}});
     }
 };
 

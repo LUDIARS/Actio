@@ -1,5 +1,5 @@
 #pragma once
-// Two-way synchronization of one PM project (modules/pm/application/sync-project.ts). REST, WebSocket and the
+// Two-way synchronization of one PM project. REST, WebSocket and the
 // periodic job all call syncProject; storage and outside services are passed in so the rules test without them.
 #include <functional>
 #include <map>

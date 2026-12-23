@@ -2,7 +2,7 @@
 
 ## curriculumPlacements テーブル
 
-カリキュラムの時間割配置データ。スキーマファイル: `src/db/curriculum-schema.ts`
+カリキュラムの時間割配置データ。スキーマファイル: `cpp/sql/schema.sql`
 
 | カラム | 型 | 説明 |
 |--------|-----|------|
@@ -20,7 +20,7 @@
 
 ## scheduleEntries テーブル
 
-確定済みスケジュール。スキーマファイル: `src/db/schema.ts`
+確定済みスケジュール。スキーマファイル: `cpp/sql/schema.sql`
 
 | カラム | 型 | 説明 |
 |--------|-----|------|

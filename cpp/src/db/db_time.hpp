@@ -5,7 +5,7 @@
 
 namespace actio {
 // Epoch seconds of a PostgreSQL `timestamp without time zone` text ("YYYY-MM-DD HH:MM:SS[.ffffff]").
-// Actio stores UTC there and Node reads it as UTC (modules/task/sprint-gates/db-time.ts), whatever TZ is set.
+// Actio stores UTC there and Node reads it as UTC, whatever TZ is set.
 // Null, infinity and years that JavaScript's Date.parse rejects become null.
 inline portus::Json epochSeconds(const portus::Json& timestamp) {
     using namespace std::chrono;

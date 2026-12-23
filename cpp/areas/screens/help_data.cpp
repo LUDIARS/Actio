@@ -1,4 +1,4 @@
-// The help texts. They came from frontend/src/lib/help-data.ts, without the parts about features that no longer exist.
+// The help texts.
 #include "help_data.hpp"
 
 namespace actio::screens::help {

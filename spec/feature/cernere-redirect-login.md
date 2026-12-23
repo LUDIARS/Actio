@@ -10,7 +10,7 @@ decided_by: K.M. (2026-12-23「5つとも進めてよい」の 4 番)
 
 # 同じ窓で Cernere へ移るログイン
 
-C++ の画面 (`cpp/areas/screens/`) のログイン。いまの画面は popup を開いて `postMessage` で authCode を受け取るが、新しい画面は同じ窓のまま Cernere へ移り、303 で戻る。ログインのための JavaScript は無い。
+C++ の画面 (`cpp/areas/screens/`) のログイン。前の画面は popup を開いて `postMessage` で authCode を受け取っていた。C++ の画面は同じ窓のまま Cernere へ移り、303 で戻る。ログインのための JavaScript は無い。
 
 ## 1. 流れ
 

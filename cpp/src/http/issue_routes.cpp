@@ -1,5 +1,4 @@
-// Links, comments and custom fields of an event or a task (src/plugins/links-routes.ts, comments-routes.ts,
-// custom-fields-routes.ts).
+// Links, comments and custom fields of an event or a task.
 #include "actio/caller.hpp"
 #include "core_areas.hpp"
 #include "issue_comments.hpp"

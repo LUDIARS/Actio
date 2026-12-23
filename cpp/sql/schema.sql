@@ -1,6 +1,5 @@
 -- Actio の表の全体。空の DB に actio_admin db-apply が流す。すでに表がある DB には流さない。
--- Node 版の起動時の変更と宣言から作った DB と同じになる。ここを直しても既存の DB は変わらないので、変更は migrations/ に足す。
--- 作り直し: node scripts/cpp-parity/run.mjs --write-schema
+-- ここを直しても既存の DB は変わらないので、変更は migrations/ に足す。
 CREATE FUNCTION public.pf_implementation_task_changed() RETURNS trigger
     LANGUAGE plpgsql
     AS $$

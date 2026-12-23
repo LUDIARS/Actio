@@ -1,6 +1,6 @@
 #pragma once
 // The log of the backend: every line goes to the console and, once a file is set, to the day's Vestigium file that
-// Concordia and Excubitor read (`installVestigium` in src/index.ts). The levels are those of Node's console calls.
+// Concordia and Excubitor read. The levels are those of Node's console calls.
 #include <memory>
 #include <string>
 #include <string_view>

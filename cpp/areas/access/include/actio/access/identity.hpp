@@ -1,5 +1,5 @@
 #pragma once
-// Who a request comes from: the local owner, a Cernere login, or nobody (src/auth/local-mode.ts, src/middleware/auth.ts).
+// Who a request comes from: the local owner, a Cernere login, or nobody.
 #include <memory>
 #include <string>
 #include <string_view>

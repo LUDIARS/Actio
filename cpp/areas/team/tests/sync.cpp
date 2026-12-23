@@ -25,7 +25,6 @@ void checkTeamShapes() {
 
 std::vector<CcProject> projects(std::initializer_list<CcProject> list) { return list; }
 
-// The cases of tests/unit/cc-project-plan.test.ts.
 void checkProjectPlans() {
     const auto renames = [](const std::vector<CcProject>& input) {
         std::string text;

@@ -18,11 +18,11 @@
 判定の部品は非公開の submodule にあり、取得できない環境がある。`register.cpp` は、部品を使う経路の登録と include を
 `#if ACTIO_HAS_TERPSICHORE` で囲む。公開の API は `#include "terpsichore/….hpp"`。部品は Actio のヘッダを使わないので、
 DB・HTTP・権限の確認は area の側に置く。別の場所の部品で試すときは `ACTIO_TERPSICHORE_DIR` にそのパスを入れて
-`scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` を流す。
+`scripts/cpp-cloud.sh golden` を流す。
 
 `<name>` は英小文字・数字・下線。経路は具体的な区切りが変数より先に一致し、同じ method と path を 2 か所で
-登録すると起動時に失敗する。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ動く。Node 版と同じ DB に対して
-両方で動かさない。
+登録すると起動時に失敗する。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ動く。1 つの DB に対して
+1 つのプロセスだけで動かす。
 
 middleware の order (小さいほど外側):
 

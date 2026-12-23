@@ -1,5 +1,5 @@
 #pragma once
-// Notification templates and their rendering (modules/notification/routes.ts, core/template-engine.ts).
+// Notification templates and their rendering.
 #include <string>
 #include <string_view>
 #include "portus/json.hpp"

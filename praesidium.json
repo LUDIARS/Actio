@@ -7429,29 +7429,6 @@
       ]
     },
     {
-      "file": "cpp/src/http/pm_operations.cpp",
-      "standard": "c++23",
-      "includes": [
-        "cpp/include",
-        "cpp/areas/access/include",
-        "cpp/areas/platform/include",
-        "cpp/areas/sprint/include",
-        "cpp/areas/team/include",
-        "cpp/src/db",
-        "cpp/src/http",
-        "cpp/src/ws",
-        "cpp/contracts"
-      ],
-      "defines": [
-        "ACTIO_HAS_TERPSICHORE=0"
-      ],
-      "packages": [
-        "pt-19a7c0296f04",
-        "lorica-5e8281b",
-        "odeum-openssl-3"
-      ]
-    },
-    {
       "file": "cpp/src/http/pm_routes.cpp",
       "standard": "c++23",
       "includes": [
@@ -8006,29 +7983,6 @@
     },
     {
       "file": "cpp/tests/planning_read_group.cpp",
-      "standard": "c++23",
-      "includes": [
-        "cpp/include",
-        "cpp/areas/access/include",
-        "cpp/areas/platform/include",
-        "cpp/areas/sprint/include",
-        "cpp/areas/team/include",
-        "cpp/src/db",
-        "cpp/src/http",
-        "cpp/src/ws",
-        "cpp/contracts"
-      ],
-      "defines": [
-        "ACTIO_HAS_TERPSICHORE=0"
-      ],
-      "packages": [
-        "pt-19a7c0296f04",
-        "lorica-5e8281b",
-        "odeum-openssl-3"
-      ]
-    },
-    {
-      "file": "cpp/tests/pm_operations.cpp",
       "standard": "c++23",
       "includes": [
         "cpp/include",

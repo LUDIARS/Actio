@@ -1,4 +1,4 @@
-// Team membership, settings and projects (modules/task/team-member-routes.ts, team/project-routes.ts).
+// Team membership, settings and projects.
 #include "actio/access/guards.hpp"
 #include "actio/team/ai_member.hpp"
 #include "core_areas.hpp"

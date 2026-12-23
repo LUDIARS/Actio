@@ -1,5 +1,5 @@
 #pragma once
-// Tasks of an external project (modules/external-api/routes.ts). A task without project_id does not exist here.
+// Tasks of an external project. A task without project_id does not exist here.
 #include <functional>
 #include <string_view>
 #include "portus/json.hpp"

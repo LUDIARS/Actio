@@ -1,4 +1,4 @@
-// PM reads and edits (modules/pm/routes.ts). Every signed-in user may use every project (task-visibility.md, section 5).
+// PM reads and edits. Every signed-in user may use every project (task-visibility.md, section 5).
 // Creation, synchronization and analysis are in cpp/areas/pm.
 #include "core_areas.hpp"
 #include "pm_conflict_write.hpp"

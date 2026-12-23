@@ -1,4 +1,4 @@
-// Tasks and the caller's own categories (modules/task/routes.ts). Who sees which task: spec/feature/task-visibility.md.
+// Tasks and the caller's own categories. Who sees which task: spec/feature/task-visibility.md.
 #include <stdexcept>
 #include "actio/caller.hpp"
 #include "core_areas.hpp"

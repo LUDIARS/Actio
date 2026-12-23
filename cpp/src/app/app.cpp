@@ -28,8 +28,7 @@ std::pair<std::string, std::string> shape(const portus::RouteDef& route) {
 }
 
 // Routes migrated before cpp/areas existed. Their files keep their owners listed in the design document.
-void addMigratedRoutes(portus::HttpServerOptions& options, const std::string& version, Services& services,
-                       PmFetch pm) {
+void addMigratedRoutes(portus::HttpServerOptions& options, const std::string& version, Services& services) {
     options.routes.emplace_back("GET", "/api/health/live", [version](portus::RequestContext&) {
         return portus::json(liveStatus(version, portus::now_ms()));
     });
@@ -39,7 +38,6 @@ void addMigratedRoutes(portus::HttpServerOptions& options, const std::string& ve
     if (!services.localMode) pool.reset();
     addExternalScheduleRoutes(options, pool);
     addTimetableRoute(options);
-    addPmOperationRoutes(options, services.localMode, std::move(pm));
 }
 }
 
@@ -58,7 +56,7 @@ void orderRoutes(std::vector<portus::RouteDef>& routes) {
     for (auto& [rank, route] : ranked) routes.push_back(std::move(route));
 }
 
-App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch pm,
+App assembleApp(std::string version, std::shared_ptr<Services> services,
                 const std::vector<AreaEntry>& areas) {
     App app;
     app.services = std::move(services);
@@ -70,7 +68,7 @@ App assembleApp(std::string version, std::shared_ptr<Services> services, PmFetch
     if (auto& target = *app.services; !target.pool && target.openPool) {
         if (auto url = target.setting("DATABASE_URL"); !url.empty()) target.pool = target.openPool(std::move(url));
     }
-    addMigratedRoutes(app.options, version, *app.services, std::move(pm));
+    addMigratedRoutes(app.options, version, *app.services);
     for (auto& route : area.routes) app.options.routes.push_back(std::move(route));
     orderRoutes(app.options.routes);
 

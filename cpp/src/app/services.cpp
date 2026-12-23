@@ -26,7 +26,7 @@ private:
     const bool enabled_;
 };
 
-// Node's placeholder for an unreachable Cernere (src/auth/user-info.ts).
+// Node's placeholder for an unreachable Cernere.
 class PlaceholderUsers final : public UserDirectory {
 public:
     User find(std::string_view id) override {
@@ -35,7 +35,7 @@ public:
     }
 };
 
-// The same JSON lines Node appends (src/activity-logger.ts), so both backends can read one file.
+// The same JSON lines the Node version appended, so the older files stay readable.
 class ActivityFile final : public ActivityLog {
 public:
     void write(std::string_view user, std::string_view name, std::string_view action,

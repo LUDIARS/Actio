@@ -1,6 +1,6 @@
 # M1: カリキュラム管理 DBスキーマ
 
-スキーマファイル: `src/db/curriculum-schema.ts`
+スキーマファイル: `cpp/sql/schema.sql`
 
 ## departments テーブル
 
@@ -78,7 +78,7 @@
 
 ## rooms テーブル
 
-教室情報。スキーマファイル: `src/db/schema.ts`
+教室情報。スキーマファイル: `cpp/sql/schema.sql`
 
 | カラム | 型 | 説明 |
 |--------|-----|------|

@@ -15,7 +15,7 @@ namespace actio::collab {
 namespace {
 using portus::Json;
 
-// src/shared/constants.ts ACTIO_MODULES.
+// The modules a group can switch on.
 constexpr std::array<std::string_view, 8> selectable_modules{
     "calicula", "pm", "machina", "notification", "voting", "holiday", "facility-booking", "integrations"};
 
