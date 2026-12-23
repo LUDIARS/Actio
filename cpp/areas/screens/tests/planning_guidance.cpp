@@ -228,7 +228,7 @@ Client client(actio::Access access = actio::Access::Loopback) {
     const auto identity = std::make_shared<FixedIdentity>();
     identity->principal = {"actio-local", "Local user", "", "general", access};
     made->identity = identity;
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 bool has(const portus::Reply& reply, std::string_view text) { return reply.body.contains(text); }
