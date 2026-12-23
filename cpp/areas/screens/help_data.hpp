@@ -10,7 +10,6 @@ struct Topic {
     std::vector<std::string_view> content;
     std::vector<Step> steps;
     std::string_view role, tutorial;
-    std::vector<Topic> children;
 };
 struct Module {
     std::string_view id, title, description, icon, role;
