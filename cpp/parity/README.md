@@ -42,7 +42,8 @@ scripts/cpp-cloud.sh golden tasks          # 1 つだけ
 scripts/cpp-cloud.sh golden --update tasks # わざと変えた応答を記録に入れる。差分を読んでから commit する
 ```
 
-- 中身は `cpp/replay` の `actio_golden`。CTest からは、`ACTIO_GOLDEN_DATABASE_URL` に使い捨ての PostgreSQL (このマシンの中だけ) を渡すと動く。無ければ skip になる。
+- 中身は `cpp/replay` の `actio_golden`。流すのは `scripts/cpp-cloud.sh golden`。使い捨ての PostgreSQL を立てるので、CTest の中では skip になる。
+- 記録は、記録した日 (2026-12-23) の答え。期限切れ、日ごとの要約、日付から作る ID は、日が変わると変わる。そこで `golden` は、PostgreSQL、`actio_backend`、`actio_golden` の時計を、記録した時刻に合わせてから流す (`cpp/replay/clock.cpp`、Linux だけ)。時計が合っていなければ、比べずに止まる。
 - 1 つの記録は、初期の行、要求、応答、終わったあとの行、外部への要求、代役が返した応答を持つ。伏せ方は照合と同じ。
 - 今の時刻から作る値は `<<now+60000 iso>>` のように、記録した時からの差で書く。流すときに埋める。
 - `differs` の付いた要求は、C++ 版の応答を記録する。
