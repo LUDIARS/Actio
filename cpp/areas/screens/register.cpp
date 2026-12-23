@@ -16,6 +16,14 @@ portus::Reply admitVisit(portus::RequestContext& request, const portus::Next& ne
     }
     return next();
 }
+
+// The news that a successful change of this address is, or nothing.
+std::string_view changedLists(std::string_view path) {
+    if (path == "/api/tasks" || path.starts_with("/api/tasks/")) return "tasks.changed";
+    // Checking a text or a reminder changes nothing that a list shows.
+    if (path.starts_with("/api/pm/") && !path.ends_with("/validate") && !path.ends_with("/reminders/test")) return "pm.changed";
+    return {};
+}
 }
 
 void register_screens(Area& area) {
@@ -23,15 +31,17 @@ void register_screens(Area& area) {
     // Tells the caller's open screens that the list is out of date, whichever screen or API client changed it.
     area.middleware(650, [services = area.sharedServices()](portus::RequestContext& request, const portus::Next& next) {
         auto reply = next();
-        if (request.method != "GET" && reply.status < 300 && (request.path == "/api/tasks" || request.path.starts_with("/api/tasks/"))) {
+        const auto event = request.method == "GET" || reply.status >= 300 ? std::string_view() : changedLists(request.path);
+        if (!event.empty()) {
             auto user = request.state.at("userId").as_string();
             if (user.empty() && services->localMode) user = local_owner_id;
-            if (!user.empty()) services->push->notify({std::move(user)}, "tasks.changed", portus::Json::object());
+            if (!user.empty()) services->push->notify({std::move(user)}, event, portus::Json::object());
         }
         return reply;
     });
     screens::Screens screens(area);
     screens::addMenuScreen(screens);
     screens::addTaskScreens(screens);
+    screens::addPmScreens(screens);
 }
 }
