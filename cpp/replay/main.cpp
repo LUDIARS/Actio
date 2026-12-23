@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -14,6 +13,7 @@
 #include <thread>
 #include "../admin/schema.hpp"
 #include "normalize.hpp"
+#include "portus/env.hpp"
 #include "portus/postgres.hpp"
 #include "portus/url.hpp"
 #include "portus/util.hpp"
@@ -100,8 +100,8 @@ int main(int count, char** arguments) try {
         std::fprintf(stderr, "usage: actio_golden [--update] <backend> <sql folder> <records folder>... [-- suite...]\n");
         return 2;
     }
-    const char* address = std::getenv("ACTIO_GOLDEN_DATABASE_URL");
-    if (!address || !*address) {
+    const auto address = portus::get_env("ACTIO_GOLDEN_DATABASE_URL");
+    if (address.empty()) {
         std::printf("ACTIO_GOLDEN_DATABASE_URL is not set: nothing was checked\n");
         return skipped;
     }
