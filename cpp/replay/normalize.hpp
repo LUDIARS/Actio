@@ -2,6 +2,7 @@
 // Makes two runs comparable: what was generated during a run becomes a mark.
 #include <cstdint>
 #include <map>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -33,8 +34,13 @@ void mask(portus::Json& value, std::string_view path);
 std::string placeTimes(std::string text, std::int64_t now);
 // A request as the stand-ins recognize it, without the UUIDs and times that every run makes anew.
 std::string loose(std::string_view text);
+// The text of a value with its members in alphabetical order.
+std::string canonical(const portus::Json& value);
 // {digest, bytes} of a value whose record holds only that, because the value is large.
 portus::Json digest(const portus::Json& value);
+// Where the entries of `actual` stand once they follow the order of `expected`. Requests to other services leave from
+// several threads at once, and which of two goes first differs from run to run.
+std::vector<std::size_t> inOrderOf(std::span<const std::string> expected, std::span<const std::string> actual);
 // One line per difference: where, what the record holds and what came instead.
 std::vector<std::string> differences(const portus::Json& expected, const portus::Json& actual, const std::string& path = {});
 }
