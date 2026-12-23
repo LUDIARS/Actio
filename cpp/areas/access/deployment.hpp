@@ -37,6 +37,6 @@ void requireStartupSettings(const Deployment& deployment);
 
 // The shape of a request that came through cloudflared on this PC to the public host. Identifies nobody.
 bool isTunnelRequest(std::string_view peer, const portus::Headers& headers, const CfAccess& access);
-// The only address that stays reachable outside the local boundary.
+// Reading the public issue list, as data or as a page: all that stays reachable outside the local boundary.
 bool isPublicRead(std::string_view method, std::string_view path);
 }

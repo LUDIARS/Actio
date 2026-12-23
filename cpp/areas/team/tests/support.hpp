@@ -32,12 +32,13 @@ struct Outside {
     actio::Fetch fetch() {
         return [this](const std::string& url, const portus::FetchRequest& request) {
             Request call{url, request.method, request.body};
-            {
-                const std::lock_guard lock(mutex);
-                requests.push_back(call);
-            }
+            // Taken before the test can see the request, because it may set the next answer as soon as it does.
+            std::unique_lock lock(mutex);
+            const auto reply = answer;
+            requests.push_back(call);
+            lock.unlock();
             arrived.notify_all();
-            return answer(call);
+            return reply(call);
         };
     }
     std::vector<Request> wait(std::size_t count) {

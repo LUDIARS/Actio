@@ -1,0 +1,86 @@
+/* The help window and /help. */
+.help-trigger-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; font-size: .85rem; font-weight: 700; color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 50%; cursor: pointer; flex-shrink: 0; transition: background .15s, color .15s; }
+.help-trigger-btn:hover { background: var(--accent-fill); color: #000; }
+.help-overlay-panel { inset: 0 0 0 auto; width: 420px; max-width: 100vw; height: 100dvh; max-height: none; background: var(--bg-surface); color: var(--text); border: 0; border-left: 1px solid var(--border); box-shadow: -4px 0 24px rgba(0, 0, 0, .4); animation: help-slide-in .2s ease; }
+.help-overlay-panel:popover-open { display: flex; flex-direction: column; }
+.help-overlay-panel::backdrop { background: rgba(0, 0, 0, .5); }
+@keyframes help-slide-in { from { transform: translateX(100%); } to { transform: none; } }
+.help-overlay-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.help-overlay-header h3 { font-size: 1rem; font-weight: 600; }
+.help-overlay-close { background: transparent; border: none; font-size: 1.4rem; color: var(--text-muted); cursor: pointer; padding: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.help-overlay-close:hover { color: var(--text); }
+.help-overlay-body { flex: 1; overflow-y: auto; padding: 1rem 1.25rem; }
+.help-quick-tip { background: rgba(88, 166, 255, .08); border: 1px solid rgba(88, 166, 255, .2); border-radius: var(--radius); padding: .75rem; margin-bottom: 1rem; }
+.help-quick-tip-label { font-size: .7rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; margin-bottom: .35rem; }
+.help-quick-tip p { font-size: .8rem; color: var(--text); line-height: 1.5; }
+.help-topic-detail { margin-bottom: 1.25rem; }
+.help-topic-detail h4 { font-size: .95rem; font-weight: 600; margin-bottom: .5rem; }
+.help-topic-detail p { font-size: .8rem; line-height: 1.6; margin-bottom: .4rem; color: var(--text); }
+.help-steps { margin-top: .5rem; }
+.help-steps-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: .5rem; }
+.help-step { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: .5rem; }
+.help-step-number { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-fill); color: #000; font-size: .7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: .1rem; }
+.help-step-title { font-size: .8rem; font-weight: 600; }
+.help-step-desc { font-size: .75rem; color: var(--text-muted); line-height: 1.4; }
+.help-section-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: .5rem; margin-top: .5rem; }
+.help-accordion { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .35rem; overflow: hidden; }
+.help-accordion-header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: .5rem .75rem; background: var(--bg-surface-2); border: none; color: var(--text); font-size: .8rem; font-weight: 500; cursor: pointer; list-style: none; line-height: normal; }
+.help-accordion-header:hover { background: var(--border); }
+.help-accordion-body { padding: .75rem; }
+.help-accordion-body p { font-size: .78rem; line-height: 1.5; margin-bottom: .35rem; }
+.help-accordion-summary { color: var(--text-muted); font-style: italic; margin-bottom: .5rem !important; }
+.help-children { margin-top: .75rem; padding-left: .5rem; border-left: 2px solid var(--border); }
+.help-child-topic { margin-bottom: .25rem; }
+.help-child-header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: .35rem .5rem; background: transparent; border: none; color: var(--text); font-size: .75rem; cursor: pointer; list-style: none; line-height: normal; }
+.help-child-header:hover { background: var(--bg-surface-2); }
+.help-child-body { padding: .35rem .5rem .5rem; }
+.help-child-body p { font-size: .75rem; line-height: 1.5; margin-bottom: .25rem; }
+.help-footer-link { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .5rem; text-align: center; }
+.help-page-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
+.help-module-list { display: flex; flex-direction: column; gap: .5rem; width: 280px; flex-shrink: 0; }
+.help-module-card { display: flex; align-items: center; gap: .75rem; cursor: pointer; width: 100%; text-align: left; transition: border-color .15s; }
+.help-module-card:hover { border-color: var(--accent); }
+.help-module-card--active { border-color: var(--accent); background: rgba(88, 166, 255, .05); }
+.help-module-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--bg-surface-2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .9rem; color: var(--accent); flex-shrink: 0; }
+.help-topic-area { flex: 1; min-width: 0; }
+.help-topic-card { overflow: hidden; }
+.help-topic-card--child { background: var(--bg-surface-2); border-color: var(--border); }
+.help-topic-card-header { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0; background: transparent; border: none; color: var(--text); cursor: pointer; list-style: none; line-height: normal; }
+.help-topic-card-body { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+.help-search-result { cursor: pointer; text-align: left; width: 100%; transition: border-color .15s; }
+.help-search-result:hover { border-color: var(--accent); }
+.help-footer-link a { display: inline-block; padding: .5rem 0; font-size: .8rem; line-height: normal; }
+.help-module-card, .help-search-result { color: var(--text); line-height: normal; }
+.help-module-card:hover, .help-search-result:hover { text-decoration: none; }
+/* The mark that shows whether a topic is open. */
+.help-accordion-header::-webkit-details-marker, .help-child-header::-webkit-details-marker, .help-topic-card-header::-webkit-details-marker { display: none; }
+.help-accordion-header::after, .help-child-header::after, .help-topic-card-header::after { content: "▼"; font-size: .6rem; color: var(--text-muted); }
+details[open] > .help-accordion-header::after, details[open] > .help-child-header::after, details[open] > .help-topic-card-header::after { content: "▲"; }
+
+/* ---- Was written as inline styles in HelpPage.tsx ---- */
+.help-search { margin-bottom: 1.5rem; }
+.help-search input { max-width: 400px; }
+.help-count { margin-bottom: .5rem; font-size: .8rem; color: var(--text-muted); }
+.help-hits { gap: .5rem; margin-bottom: 1.5rem; }
+.help-result-place { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+.help-result-place > span + span { font-size: .7rem; color: var(--text-muted); }
+.help-result-title, .help-module-title { font-size: .85rem; font-weight: 600; }
+.help-topic-summary { font-size: .75rem; color: var(--text-muted); }
+.help-module-text { font-size: .7rem; color: var(--text-muted); }
+.help-chosen { margin-bottom: 1rem; font-size: 1.1rem; }
+.help-topic-title { font-size: .9rem; font-weight: 600; }
+.help-topic-card--child > summary .help-topic-title { font-size: .8rem; }
+.help-topic-card-body > p { margin-bottom: .5rem; font-size: .85rem; line-height: 1.6; }
+.help-topic-card-body > .help-steps { margin-top: .75rem; }
+.help-tutorial { margin-top: .75rem; padding: .5rem; background: var(--bg-surface-2); border-radius: var(--radius-sm); font-size: .7rem; color: var(--text-muted); }
+.help-details { margin-top: 1rem; }
+.help-details-label { margin-bottom: .5rem; font-size: .75rem; font-weight: 600; color: var(--text-muted); }
+.help-details .flex-col { gap: .5rem; }
+
+@media (max-width: 768px) {
+  .help-page-layout { flex-direction: column; }
+  .help-module-list { flex-direction: row; width: 100%; overflow-x: auto; padding-bottom: .5rem; }
+  .help-topic-area { width: 100%; }
+  .help-module-card { min-width: 180px; flex-shrink: 0; }
+  .help-overlay-panel { width: 90vw; max-width: 90vw; right: 5vw; }
+}
