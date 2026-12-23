@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <map>
 #include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -278,7 +279,7 @@ void refreshTeam(DbConnection& connection, DbDeadline deadline, const std::strin
 }
 }
 
-portus::Json readTeamCriticalPath(DbConnection& connection, DbDeadline deadline, std::string_view team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-37", "fb272aa5", "src/db/task_critical_path.cpp:279"}, actio::contracts::team_critical_path, [&]() -> portus::Json { /* augur-inject:contract-wrap:fb272aa5 */
+portus::Json readTeamCriticalPath(DbConnection& connection, DbDeadline deadline, std::string_view team) { return ::augur::invoke_observed(::augur::ContractSpec{"C-37", "fb272aa5", "src/db/task_critical_path.cpp:280"}, actio::contracts::team_critical_path, [&]() -> portus::Json { /* augur-inject:contract-wrap:fb272aa5 */
     auto graph = loadGraph(connection, deadline, team);
     auto analysis = analyze(graph);
     auto tasks = Json::array();

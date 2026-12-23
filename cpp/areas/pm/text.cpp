@@ -1,4 +1,5 @@
 #include "text.hpp"
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <ctime>

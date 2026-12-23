@@ -1,4 +1,5 @@
 #include "backlog_group_create.hpp"
+#include <functional>
 #include <map>
 #include "actio/local_owner.hpp"
 #include "backlog_rows.hpp"
@@ -57,7 +58,7 @@ void verifySnapshots(const Json& current, const Snapshots& snapshots) {
 }
 
 std::string createBacklogGroup(portus::DbConnection& connection, portus::DbDeadline deadline,
-                               std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "517ee458", "src/db/backlog_group_create.cpp:57"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:517ee458 */
+                               std::string_view team, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-80", "517ee458", "src/db/backlog_group_create.cpp:58"}, actio::contracts::backlog_group_create, [&]() -> std::string { /* augur-inject:contract-wrap:517ee458 */
     const auto snapshots = readSnapshots(input);
     const auto name = readLabel(input, "name", 200);
     const auto reason = readLabel(input, "reason", 2000);

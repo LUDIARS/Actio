@@ -1,6 +1,7 @@
 #pragma once
 // GitHub and Notion. Every request goes through Services::fetch, and tokens are only ever put in a header.
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include "actio/area.hpp"

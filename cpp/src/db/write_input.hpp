@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include "portus/json.hpp"
 
 namespace actio {

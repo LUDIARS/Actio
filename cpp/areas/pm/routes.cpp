@@ -1,6 +1,7 @@
 #include "routes.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <stdexcept>
 #include "analytics.hpp"
 #include "evidence.hpp"
 #include "merge.hpp"

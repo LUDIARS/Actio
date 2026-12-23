@@ -4,6 +4,8 @@
 #include "contracts/require_modules_contract.hpp"
 #include "tests/fixture.hpp"
 
+#include <optional>
+
 namespace {
 using fixture::Json;
 using fixture::require;
@@ -104,7 +106,7 @@ void checkDetailFailures() {
 void checkContracts() {
     using namespace actio::contracts;
     for (const auto* system : {"admin", "general"}) {
-        for (const std::optional<std::string> member : {std::optional<std::string>{}, {"member"}, {"leader"}, {"owner"}})
+        for (const std::optional<std::string>& member : {std::optional<std::string>{}, {"member"}, {"leader"}, {"owner"}})
             require(can_manage_group.post(actio::collab::canManageGroup(system, member), system, member), "C-140 rejects the code");
     }
     require(!can_manage_group.post(true, "general", std::optional<std::string>("member")), "C-140 accepts a member");

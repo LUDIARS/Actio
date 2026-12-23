@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <chrono>
 #include "augur/contract_runtime.hpp"
 #include "portus/db.hpp"
 #include "portus/json.hpp"

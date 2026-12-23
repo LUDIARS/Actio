@@ -1,6 +1,8 @@
 #include "remote.hpp"
 #include "portus/url.hpp"
 
+#include <stdexcept>
+
 namespace actio::chat {
 portus::FetchResponse send(const Remote& remote, const std::string& url, const RemoteRequest& request) {
     portus::FetchRequest outgoing;

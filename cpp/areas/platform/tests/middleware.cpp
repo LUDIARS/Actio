@@ -1,5 +1,6 @@
 // The layers around every route: headers, request id, CORS, failure bodies, unknown addresses and acting-for.
 #include <cstdio>
+#include <exception>
 #include "contracts/failure_reply_contract.hpp"
 #include "contracts/parse_acting_for_contract.hpp"
 #include "contracts/preflight_reply_contract.hpp"

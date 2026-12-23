@@ -1,5 +1,7 @@
 // Application settings kept in app_settings: /api/settings, the export, and the admin WebSocket commands.
+#include <algorithm>
 #include <cstdio>
+#include <stdexcept>
 #include "input.hpp"
 #include "all_rows.hpp"
 #include "portus/postgres_transaction.hpp"

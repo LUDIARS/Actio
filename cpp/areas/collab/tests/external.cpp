@@ -4,6 +4,8 @@
 #include "contracts/update_project_task_contract.hpp"
 #include "tests/fixture.hpp"
 
+#include <optional>
+
 namespace {
 using fixture::Json;
 using fixture::require;

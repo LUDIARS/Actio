@@ -1,6 +1,7 @@
 #include "pm_decomposition_read.hpp"
 #include <algorithm>
 #include <format>
+#include <functional>
 #include <map>
 #include <set>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:99070655 */
@@ -43,7 +44,7 @@ void appendReason(std::string& reason, std::string_view extra) {
 }
 
 Json calculatePmDecomposition(const std::vector<portus::DbRow>& rows,
-                              std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-70", "ff83cb55", "src/db/pm_decomposition.cpp:43"}, actio::contracts::pm_decomposition, [&]() -> Json { /* augur-inject:contract-wrap:ff83cb55 */
+                              std::chrono::system_clock::time_point now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-70", "ff83cb55", "src/db/pm_decomposition.cpp:44"}, actio::contracts::pm_decomposition, [&]() -> Json { /* augur-inject:contract-wrap:ff83cb55 */
     const DecompositionInputs inputs(rows);
     const auto path = calculatePmCriticalPath(rows, now);
     std::set<std::string_view> criticalIds;

@@ -4,6 +4,10 @@
 #include "support.hpp"
 #include "text.hpp"
 
+#include <functional>
+#include <map>
+#include <span>
+
 namespace {
 using namespace actio::pm;
 using portus::Json;

@@ -1,4 +1,5 @@
 // One lock behind REST, WebSocket and the periodic job, and the hand-over to Node.
+#include <algorithm>
 #include <future>
 #include <thread>
 #include "actio/app.hpp"

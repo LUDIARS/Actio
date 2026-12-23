@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <openssl/evp.h>
 #include "portus/crypto.hpp"
 #include "portus/env.hpp"
@@ -94,7 +95,7 @@ std::string decrypt(std::string_view key, std::string_view salt, std::string_vie
 
 bool isLocalSetting(std::string_view key) { return localSettings().contains(key); }
 
-std::vector<std::string> parseSecretKeys(std::string_view list) { return ::augur::invoke_observed(::augur::ContractSpec{"C-123", "ac6177ba", "areas/platform/settings_source.cpp:95"}, actio::contracts::parse_secret_keys_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:ac6177ba */
+std::vector<std::string> parseSecretKeys(std::string_view list) { return ::augur::invoke_observed(::augur::ContractSpec{"C-123", "ac6177ba", "areas/platform/settings_source.cpp:96"}, actio::contracts::parse_secret_keys_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:ac6177ba */
     std::vector<std::string> keys;
     std::string current;
     const auto finish = [&] {
