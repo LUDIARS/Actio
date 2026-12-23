@@ -21,9 +21,10 @@ void finds() {
     const auto found = open(reader, "/help?q=webhook&module=schedule", "help-results");
     require(has(found, "件の検索結果") && has(found, "href=\"/help?module=notifications&amp;topic=notification-setup\""), "upper and lower case differ");
     require(has(found, "data-screen=\"/help?module=schedule&amp;q=webhook\""), "the search is not in the address");
-    // カリキュラム, カレンダー, マイプラン, 教室, 日程調整, 祝日
+    // カリキュラム, カレンダー, マイプラン, 教室, 日程調整, 祝日, 招待コード, 新規グループ
     for (const char* gone : {"%E3%82%AB%E3%83%AA%E3%82%AD%E3%83%A5%E3%83%A9%E3%83%A0", "%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC", "%E3%83%9E%E3%82%A4%E3%83%97%E3%83%A9%E3%83%B3",
-                             "%E6%95%99%E5%AE%A4", "%E6%97%A5%E7%A8%8B%E8%AA%BF%E6%95%B4", "%E7%A5%9D%E6%97%A5"})
+                             "%E6%95%99%E5%AE%A4", "%E6%97%A5%E7%A8%8B%E8%AA%BF%E6%95%B4", "%E7%A5%9D%E6%97%A5",
+                             "%E6%8B%9B%E5%BE%85%E3%82%B3%E3%83%BC%E3%83%89", "%E6%96%B0%E8%A6%8F%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97"})
         require(has(open(reader, std::string("/help?q=") + gone), "0 件の検索結果"), "the help explains a feature that no longer exists");
     const auto nothing = open(reader, "/help?q=%3Cscript%3E");
     require(has(nothing, "0 件の検索結果") && has(nothing, "「&lt;script&gt;」に一致する") && !has(nothing, "<script>"), "a search word became markup");
@@ -38,6 +39,7 @@ void opensAWindow() {
     require(!window.contains("<summary class=\"help-accordion-header\">Actio とは"), "the window repeats its topic");
     const auto alone = actio::screens::helpButton(reader, "/groups").str();
     require(alone.contains("<h4>グループスケジュール</h4>") && !alone.contains("他のトピック"), "a heading stands over nothing");
+    require(!alone.contains("招待コード") && alone.contains("ID を入力すると参加できます"), "the window explains a way to join that does not exist");
     require(actio::screens::helpButton(reader, "/tasks").empty(), "a page without help has a button");
 }
 }
