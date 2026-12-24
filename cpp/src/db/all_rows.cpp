@@ -1,3 +1,4 @@
+// Domain: persistence
 #include "all_rows.hpp"
 #include <algorithm>
 #include <iterator>

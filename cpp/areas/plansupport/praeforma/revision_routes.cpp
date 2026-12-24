@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include "../input/js_text.hpp"
 #include "../input/read.hpp"
 #include "portus/util.hpp"

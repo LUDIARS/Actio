@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The help texts.
 #include "help_data.hpp"
 

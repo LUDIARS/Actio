@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 // One judgement, stored once: its request hash, repeats, stored refusals and what a late failure leaves behind.
 #include <cstdio>
 #include <set>

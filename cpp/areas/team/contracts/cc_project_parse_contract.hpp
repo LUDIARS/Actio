@@ -1,3 +1,4 @@
+// Domain: team-management
 #pragma once
 #include <algorithm>
 #include "augur/contract_runtime.hpp"

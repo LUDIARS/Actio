@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #pragma once
 #include <string>
 #include "augur/contract_runtime.hpp"

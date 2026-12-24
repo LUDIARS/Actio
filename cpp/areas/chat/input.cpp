@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "input.hpp"
 #include <algorithm>
 #include <cmath>

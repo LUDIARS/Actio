@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "sprint_impact.hpp"
 #include <algorithm>
 #include <charconv>

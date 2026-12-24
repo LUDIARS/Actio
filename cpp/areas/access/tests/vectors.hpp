@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Tokens made by the packages Node uses (jsonwebtoken 9.0.3, paseto 3.1.4) with throwaway test keys. Issued 2026-01-01T00:00:00Z.
 #include <string>

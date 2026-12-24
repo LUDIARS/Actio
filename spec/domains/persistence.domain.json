@@ -5,10 +5,19 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/src/db/"
+      "pathPattern": "(^|/)cpp/src/db/(?!(?:backlog|external|group|issue|planning|pm|public_issue|sprint|task|team)_)[^/]+$"
     },
     {
-      "pathPattern": "^cpp/sql/"
+      "pathPattern": "(^|/)cpp/include/actio/(?:postgres)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:postgres_policy)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:all_rows|postgres)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/sql/"
     }
   ],
   "specRefs": [

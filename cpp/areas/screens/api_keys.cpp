@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /api-keys: the keys other applications use to call Actio. A new secret is shown once, in the answer to the form that
 // made it: never in an address, a cookie or a log, and no-store keeps it out of the browser's cache.
 #include <array>

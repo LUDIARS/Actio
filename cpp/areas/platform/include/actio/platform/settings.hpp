@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 #include "actio/area.hpp"
 

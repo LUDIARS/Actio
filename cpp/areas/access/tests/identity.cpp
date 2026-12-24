@@ -1,3 +1,4 @@
+// Domain: identity-access
 // The five ways in, and the settings that decide between them.
 #include <cstdio>
 #include "access_team.hpp"

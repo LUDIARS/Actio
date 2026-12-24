@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // Work that comes from Praeforma (Pf): review a spec into the backlog, follow whether specs are built, and take over
 // remarks from live reviews. Pf answers over the network, so every list waits until the reader asks for it.
 //

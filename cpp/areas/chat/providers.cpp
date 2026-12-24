@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "providers.hpp"
 #include "concordia.hpp"
 #include "slack_transport.hpp"

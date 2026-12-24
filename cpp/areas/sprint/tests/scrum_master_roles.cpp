@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 // The role assignment, its boundary, and the breaker answer, over a fake database.
 #include <cstdio>
 #include <stdexcept>

@@ -1,3 +1,4 @@
+// Domain: public-issues
 #pragma once
 #include <set>
 #include "augur/contract_runtime.hpp"

@@ -1,3 +1,4 @@
+// Domain: external-api
 #include "external_input.hpp"
 #include <limits>
 #include "write_input.hpp"

@@ -1,3 +1,4 @@
+// Domain: team-management
 #pragma once
 #include <condition_variable>
 #include <cstdio>

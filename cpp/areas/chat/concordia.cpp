@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "concordia.hpp"
 #include "input.hpp"
 #include "text.hpp"

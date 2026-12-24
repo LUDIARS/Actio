@@ -1,3 +1,4 @@
+// Domain: administration
 // The switches of the modules. The only module is the bundled example; there is no way to add another.
 #include <atomic>
 #include <optional>

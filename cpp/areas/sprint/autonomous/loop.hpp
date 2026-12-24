@@ -1,3 +1,4 @@
+// Domain: autonomous-sprint
 #pragma once
 // The row that puts a team's sprint under autonomous control (autonomous_sprint_runs), and its event log.
 #include <optional>

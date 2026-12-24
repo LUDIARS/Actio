@@ -1,3 +1,4 @@
+// Domain: planning-support
 #pragma once
 #include <cstdint>
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /login and /logout. The button leads to /login/start (access), which sends this window to Cernere and back.
 #include <algorithm>
 #include <array>

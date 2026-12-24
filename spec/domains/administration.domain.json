@@ -5,10 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/admin/"
+      "pathPattern": "(^|/)cpp/admin/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^cpp/areas/platform/(?!envelope|rate_limit|tests/middleware)"
+      "pathPattern": "(^|/)cpp/areas/platform/(?!(?:envelope|rate_limit)\\.|tests/middleware\\.)(?:.*/)?[^/]+$"
     }
   ]
 }

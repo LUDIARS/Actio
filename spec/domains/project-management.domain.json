@@ -1,0 +1,26 @@
+{
+  "name": "project-management",
+  "description": "プロジェクト管理。 外部の管理ツールや GitHub との同期、 競合の解消、 進み具合の分析。",
+  "specRefs": [
+    "spec/feature/pm/spec.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/pm/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/db/(?:pm_[^/]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:pm_routes)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:pm_[a-z_]+?)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:stage5_http)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

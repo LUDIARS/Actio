@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "menu.hpp"
 #include <algorithm>
 #include <array>

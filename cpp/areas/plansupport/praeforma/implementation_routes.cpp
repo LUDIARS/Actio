@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include <algorithm>
 #include "../input/read.hpp"
 #include "actio/access/guards.hpp"

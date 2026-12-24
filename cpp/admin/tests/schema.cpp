@@ -1,3 +1,4 @@
+// Domain: administration
 // The script reader, and what a database in each state gets. argv[1] is cpp/sql.
 #include <algorithm>
 #include <cstdio>

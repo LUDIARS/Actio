@@ -1,3 +1,4 @@
+// Domain: notification-delivery
 #pragma once
 // The task-notify job: find deadlines coming up, then deliver the outbox.
 #include "actio/area.hpp"

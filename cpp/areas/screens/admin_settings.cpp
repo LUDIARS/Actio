@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/settings: application settings, a new group, the reader's own notification choice, and the export.
 #include <array>
 #include "admin.hpp"

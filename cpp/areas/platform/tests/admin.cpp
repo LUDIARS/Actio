@@ -1,3 +1,4 @@
+// Domain: administration
 // The administration and settings routes: who may enter, what each refuses, and that secrets stay masked.
 #include <cstdio>
 #include "actio/access/cernere.hpp"

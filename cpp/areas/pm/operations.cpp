@@ -1,3 +1,4 @@
+// Domain: project-management
 #include "operations.hpp"
 #include "actio/log.hpp"
 #include "evidence.hpp"
@@ -66,7 +67,7 @@ Json syncAnswer(Operations& operations, Services& services, const Project& proje
     return Json::object({{"result", std::move(result)}, {"lastSyncedAt", syncedAt}});
 }
 
-Json deleteAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-177", "37500a27", "areas/pm/operations.cpp:70"}, actio::contracts::pm_project_deleted, [&]() -> Json { /* augur-inject:contract-wrap:37500a27 */
+Json deleteAnswer(Operations& operations, Services& services, const Project& project, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-177", "37500a27", "areas/pm/operations.cpp:71"}, actio::contracts::pm_project_deleted, [&]() -> Json { /* augur-inject:contract-wrap:37500a27 */
     operations.remove(services, project.id);
     services.activity->write(user, "", "PMプロジェクト削除", "「" + project.name + "」");
     return Json::object({{"deleted", project.id}});

@@ -1,3 +1,4 @@
+// Domain: notification-delivery
 #include "webhooks.hpp"
 #include "portus/crypto.hpp"
 #include "portus/id.hpp"
@@ -15,7 +16,7 @@ using portus::Json;
 std::string newSecret() { return portus::hex(portus::random_bytes(32)); }
 }
 
-Json createWebhook(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-146", "1639218e", "areas/collab/webhooks.cpp:16"}, actio::contracts::create_webhook, [&]() -> Json { /* augur-inject:contract-wrap:1639218e */
+Json createWebhook(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-146", "1639218e", "areas/collab/webhooks.cpp:17"}, actio::contracts::create_webhook, [&]() -> Json { /* augur-inject:contract-wrap:1639218e */
     // A missing list takes the column's default; null is refused by the column.
     const auto* events = input.find("events");
     if (events && events->is_null()) refuseAsNode();

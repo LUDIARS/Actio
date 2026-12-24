@@ -1,3 +1,4 @@
+// Domain: identity-access
 // The project connection to Cernere, against a real WebSocket server on this machine.
 #include <atomic>
 #include <cstdio>

@@ -1,3 +1,4 @@
+// Domain: team-management
 #include "text.hpp"
 #include <charconv>
 #include <chrono>

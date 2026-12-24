@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #pragma once
 #include <memory>
 #include "records.hpp"

@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "slack_transport.hpp"
 #include <algorithm>
 #include <limits>

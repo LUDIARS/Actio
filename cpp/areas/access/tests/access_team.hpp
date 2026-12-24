@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // A deployment behind Cloudflare Access, and the team that signs its assertions.
 #include <map>

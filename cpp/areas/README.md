@@ -20,6 +20,9 @@
 DB・HTTP・権限の確認は area の側に置く。別の場所の部品で試すときは `ACTIO_TERPSICHORE_DIR` にそのパスを入れて
 `scripts/cpp-cloud.sh golden` を流す。
 
+C++ のファイルは、必ず 1 つの Anatomia のドメインに入れる。正本は `spec/domains/*.domain.json` の `membership` で、1 行目の
+`// Domain: <name>` はその写し (AIFormat §C8.7)。area の外のファイルを足すときは、両方を同じ PR で書く。
+
 `<name>` は英小文字・数字・下線。経路は具体的な区切りが変数より先に一致し、同じ method と path を 2 か所で
 登録すると起動時に失敗する。定期処理は `ACTIO_BACKGROUND_JOBS=1` のときだけ動く。1 つの DB に対して
 1 つのプロセスだけで動かす。

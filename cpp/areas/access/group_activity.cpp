@@ -1,3 +1,4 @@
+// Domain: identity-access
 #include "actio/access/group_activity.hpp"
 
 namespace actio::access {

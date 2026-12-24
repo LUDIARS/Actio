@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /: today's and this month's group schedules, the open tasks by priority, and the way to every module.
 #include <algorithm>
 #include <array>

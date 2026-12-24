@@ -3,7 +3,7 @@ type: feature
 id: AT-TERPSICHORE
 title: テルプシコラのスクラム判断・実装委託
 service: actio
-domain: task-modules
+domain: planning-support
 updated: 2026-09-26
 ---
 

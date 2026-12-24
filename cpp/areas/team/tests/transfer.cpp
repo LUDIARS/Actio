@@ -1,3 +1,4 @@
+// Domain: team-management
 // Sprint transfers: input, locks, preview, receipt, reversal and rollback. The refusals run against PostgreSQL in
 // cpp/golden/team_planning.json; here the statements and the transaction are checked.
 #include "contracts/sprint_transfer_contract.hpp"

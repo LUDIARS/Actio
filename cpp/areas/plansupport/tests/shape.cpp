@@ -1,3 +1,4 @@
+// Domain: planning-support
 // The input declarations answer with zod 4.3.6's messages, output order and accepted values.
 #include "input/shape.hpp"
 #include "fakes.hpp"

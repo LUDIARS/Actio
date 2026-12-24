@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "routing.hpp"
 #include <algorithm>
 #include <array>
@@ -55,21 +56,21 @@ std::string hostnameOf(std::string_view host) {
     return name.substr(0, colon);
 }
 
-bool isAllowedHost(std::string_view host, const std::vector<std::string>& allowed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-90", "d4be3f78", "web/routing.cpp:54"}, actio::contracts::allowed_host_contract, [&]() -> bool { /* augur-inject:contract-wrap:d4be3f78 */
+bool isAllowedHost(std::string_view host, const std::vector<std::string>& allowed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-90", "d4be3f78", "web/routing.cpp:55"}, actio::contracts::allowed_host_contract, [&]() -> bool { /* augur-inject:contract-wrap:d4be3f78 */
     const auto name = hostnameOf(host);
     if (name.empty()) return false;
     if (name == "localhost" || name.ends_with(".localhost") || isIpv4(name) || isIpv6(name)) return true;
     return std::ranges::any_of(allowed, [&](const std::string& entry) { return portus::to_lower(entry) == name; });
 }, host, allowed); /* augur-inject:contract-end:d4be3f78 */ }
 
-bool isProxiedPath(std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-91", "f91f41fb", "web/routing.cpp:61"}, actio::contracts::proxied_path_contract, [&]() -> bool { /* augur-inject:contract-wrap:f91f41fb */
+bool isProxiedPath(std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-91", "f91f41fb", "web/routing.cpp:62"}, actio::contracts::proxied_path_contract, [&]() -> bool { /* augur-inject:contract-wrap:f91f41fb */
     for (const std::string_view prefix : {"/api", "/ws", "/.well-known"}) {
         if (path.starts_with(prefix) && (path.size() == prefix.size() || path[prefix.size()] == '/')) return true;
     }
     return false;
 }, path); /* augur-inject:contract-end:f91f41fb */ }
 
-std::optional<StaticResolution> resolveStaticPath(const fs::path& dist, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-89", "d75deef4", "web/routing.cpp:68"}, actio::contracts::static_path_contract, [&]() -> std::optional<StaticResolution> { /* augur-inject:contract-wrap:d75deef4 */
+std::optional<StaticResolution> resolveStaticPath(const fs::path& dist, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-89", "d75deef4", "web/routing.cpp:69"}, actio::contracts::static_path_contract, [&]() -> std::optional<StaticResolution> { /* augur-inject:contract-wrap:d75deef4 */
     std::string decoded;
     if (!portus::percent_decode_strict(path, decoded) || !decoded.starts_with('/') || !isPlainPath(decoded)) return std::nullopt;
     const auto start = decoded.find_first_not_of('/');

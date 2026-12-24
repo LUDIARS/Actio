@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Actio's project connection to Cernere, the only source of names, addresses and roles.
 #include <map>

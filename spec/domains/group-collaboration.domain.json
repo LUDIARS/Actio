@@ -1,0 +1,23 @@
+{
+  "name": "group-collaboration",
+  "description": "グループと参加者。 作成、 招待、 役割、 使うモジュールの選択。",
+  "specRefs": [
+    "spec/feature/group/spec.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/(?:group_routes|group_socket|groups|register|session|support)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/contracts/(?:can_manage_group|change_member_role|require_modules)_contract\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/(?:tests/(?:fixture|group_commands|groups))\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/NOTES\\.md$"
+    }
+  ]
+}

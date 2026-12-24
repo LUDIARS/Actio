@@ -1,3 +1,4 @@
+// Domain: service-runtime
 // The seam in actio/area.hpp: discovery, route order, guards, one lease per call, and jobs staying off by default.
 #include <atomic>
 #include <cstdio>

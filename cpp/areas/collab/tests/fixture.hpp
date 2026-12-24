@@ -1,3 +1,4 @@
+// Domain: group-collaboration
 #pragma once
 // A database answered by each test, plus the services a route or command needs. Nothing leaves the process.
 #include <cstdio>

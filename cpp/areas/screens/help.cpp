@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /help: the documentation with its search, and the help window the other pages open.
 #include "help.hpp"
 #include <algorithm>

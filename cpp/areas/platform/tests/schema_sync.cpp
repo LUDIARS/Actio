@@ -1,3 +1,4 @@
+// Domain: administration
 // What is sent to Cernere at the start, and when nothing is.
 #include <cstdio>
 #include "actio/access/cernere.hpp"

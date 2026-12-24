@@ -1,3 +1,4 @@
+// Domain: group-schedule
 #pragma once
 #include <array>
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "task_read.hpp"
 #include "task_projection.hpp"
 #include "task_read_sql.hpp"
@@ -7,7 +8,7 @@
 
 namespace actio {
 portus::Json readTaskPage(portus::DbConnection& connection, portus::DbDeadline deadline,
-                          const TaskListQuery& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-32", "71b604c0", "src/db/task_read.cpp:7"}, actio::contracts::task_page, [&]() -> portus::Json { /* augur-inject:contract-wrap:71b604c0 */
+                          const TaskListQuery& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-32", "71b604c0", "src/db/task_read.cpp:8"}, actio::contracts::task_page, [&]() -> portus::Json { /* augur-inject:contract-wrap:71b604c0 */
     const auto projection = input.includeDescription ? TaskProjection::description : TaskProjection::summary;
     const auto page = portus::read_keyset_page<portus::DbRow>(input.limit, task_page_max, [&](std::size_t count) {
         TaskReadSql sql{"SELECT " + taskDocument(projection) + ", " + taskPageKeys(input.sort)

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // /tasks/planning: one page made of parts that load and refresh on their own. This header is what the parts share.
 //

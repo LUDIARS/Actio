@@ -1,3 +1,4 @@
+// Domain: project-management
 // The predicates accept what the functions return and refuse a broken result.
 #include "contracts/pm_conflict_plan_contract.hpp"
 #include "contracts/pm_auto_merge_contract.hpp"

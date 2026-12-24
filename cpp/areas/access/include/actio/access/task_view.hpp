@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Which tasks a caller may see (spec/feature/task-visibility.md). Reject anonymous callers before asking.
 #include <optional>

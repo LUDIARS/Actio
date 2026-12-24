@@ -1,3 +1,4 @@
+// Domain: public-issues
 #pragma once
 #include "augur/contract_runtime.hpp"
 #include "portus/json.hpp"

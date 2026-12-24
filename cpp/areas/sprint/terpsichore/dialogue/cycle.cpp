@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "cycle.hpp"
 #include <set>
 #include <stdexcept>

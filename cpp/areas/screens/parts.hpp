@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // Pieces several screens draw the same way.
 #include <span>

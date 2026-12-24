@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 // People's answers from Concordia: who may decide, what survives a lost confirmation, and what is refused unread.
 #include <cstdio>
 #include "contracts/cc_admins_contract.hpp"

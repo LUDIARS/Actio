@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The screens. The server builds finished HTML from its own API, so a browser needs no script to show or change anything.
 #include "actio/area.hpp"
 #include "actio/local_owner.hpp"

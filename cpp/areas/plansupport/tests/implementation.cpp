@@ -1,3 +1,4 @@
+// Domain: planning-support
 // The review state of a Pf subject, and who may accept it.
 #include "praeforma/implementation.hpp"
 #include "contracts/align_executor_contract.hpp"

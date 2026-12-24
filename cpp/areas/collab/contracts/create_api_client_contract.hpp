@@ -1,3 +1,4 @@
+// Domain: external-api
 #pragma once
 #include <algorithm>
 #include <string_view>

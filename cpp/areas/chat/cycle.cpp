@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "cycle.hpp"
 #include <algorithm>
 #include "discussion.hpp"

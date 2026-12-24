@@ -1,3 +1,4 @@
+// Domain: notification-delivery
 #include "actio/team/notifications.hpp"
 #include "actio/log.hpp"
 #include "actio/team/ai_member.hpp"
@@ -31,7 +32,7 @@ bool insert(portus::DbConnection& connection, portus::DbDeadline deadline, const
 }
 }
 
-std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipientIds) { return ::augur::invoke_observed(::augur::ContractSpec{"C-192", "afe0d7a7", "areas/team/notifications.cpp:32"}, actio::contracts::ai_only_reason, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:afe0d7a7 */
+std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipientIds) { return ::augur::invoke_observed(::augur::ContractSpec{"C-192", "afe0d7a7", "areas/team/notifications.cpp:33"}, actio::contracts::ai_only_reason, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:afe0d7a7 */
     std::string skipped;
     for (const auto& id : recipientIds) {
         if (!isAiMember(id)) return std::nullopt;

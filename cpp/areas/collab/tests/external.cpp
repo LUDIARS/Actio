@@ -1,3 +1,4 @@
+// Domain: external-api
 // The external API: who may call, what a key may do, where a secret appears, and the order of task checks.
 #include "bcrypt_verify.hpp"
 #include "contracts/create_api_client_contract.hpp"

@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #pragma once
 // task_chat_records: one JSON body per (team, kind, id). Node reads the same rows during a rollback, so the
 // bodies keep Node's keys and order. Every operation, reads included, runs in a transaction that holds the

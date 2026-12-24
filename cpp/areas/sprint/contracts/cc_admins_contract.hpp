@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 #include <algorithm>
 #include "augur/contract_runtime.hpp"

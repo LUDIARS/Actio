@@ -1,3 +1,4 @@
+// Domain: autonomous-sprint
 #include "step.hpp"
 #include <algorithm>
 #include "../store/effects.hpp"
@@ -78,7 +79,7 @@ void watchClaim(Gate& gate, const Json& run, const Moment& now) {
 }
 }
 
-bool canAdvanceLoop(std::string_view status, std::string_view effect, std::optional<Breaker> breaker) { return ::augur::invoke_observed(::augur::ContractSpec{"C-232", "aca771f1", "areas/sprint/terpsichore/autonomous/step.cpp:79"}, actio::contracts::advance_loop, [&]() -> bool { /* augur-inject:contract-wrap:aca771f1 */
+bool canAdvanceLoop(std::string_view status, std::string_view effect, std::optional<Breaker> breaker) { return ::augur::invoke_observed(::augur::ContractSpec{"C-232", "aca771f1", "areas/sprint/terpsichore/autonomous/step.cpp:80"}, actio::contracts::advance_loop, [&]() -> bool { /* augur-inject:contract-wrap:aca771f1 */
     return status == "running" && (effect == "observe" || breaker == Breaker::Allowed);
 }, status, effect, breaker); /* augur-inject:contract-end:aca771f1 */ }
 

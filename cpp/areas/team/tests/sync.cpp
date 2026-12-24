@@ -1,3 +1,4 @@
+// Domain: team-management
 // The Concordia caches: which answers are trusted, how a scope fails alone, and what a project change does to tasks.
 #include "contracts/cc_project_bindings_contract.hpp"
 #include "contracts/cc_project_parse_contract.hpp"

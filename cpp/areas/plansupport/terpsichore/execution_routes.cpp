@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include <algorithm>
 #include "actio/team/ledger.hpp"
 #include "engine.hpp"

@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include "client.hpp"
 #include <algorithm>
 #include <array>
@@ -57,7 +58,7 @@ Json everyPage(const shape::Type& page, Read read) {
 }
 }
 
-portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std::string& token, const std::string& method) { return ::augur::invoke_observed(::augur::ContractSpec{"C-210", "09cc997c", "areas/plansupport/praeforma/client.cpp:58"}, actio::contracts::praeforma_request_headers, [&]() -> portus::HeaderList { /* augur-inject:contract-wrap:09cc997c */
+portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std::string& token, const std::string& method) { return ::augur::invoke_observed(::augur::ContractSpec{"C-210", "09cc997c", "areas/plansupport/praeforma/client.cpp:59"}, actio::contracts::praeforma_request_headers, [&]() -> portus::HeaderList { /* augur-inject:contract-wrap:09cc997c */
     portus::HeaderList headers{{"Accept", "*/*"}};
     if (!token.empty()) headers.emplace_back("Authorization", "Bearer " + token);
     if (method != "GET") {

@@ -1,3 +1,4 @@
+// Domain: identity-access
 // Signing in within one window, over a stand-in for Cernere that checks what the real one checks.
 #include <cstdio>
 #include "fixture.hpp"

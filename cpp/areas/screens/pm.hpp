@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // What the project management screens share: their words, and how they write values.
 #include <array>

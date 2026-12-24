@@ -1,3 +1,4 @@
+// Domain: team-management
 #pragma once
 // AI members sit in team_members as `ai:<call_name>` with the role "ai". They may be an assignee, but never act.
 #include <algorithm>

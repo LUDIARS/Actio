@@ -1,3 +1,4 @@
+// Domain: planning-support
 #pragma once
 #include <optional>
 #include <string>

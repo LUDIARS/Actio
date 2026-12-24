@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "contracts.hpp"
 #include <algorithm>
 #include "input.hpp"

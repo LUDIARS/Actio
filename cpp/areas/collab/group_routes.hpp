@@ -1,3 +1,4 @@
+// Domain: group-collaboration
 #pragma once
 #include "actio/area.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // GET / answers a browser with the dashboard and everything else as before.
 #include "stand_in.hpp"
 

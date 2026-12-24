@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include "prompt.hpp"
 #include "portus/json.hpp"
 #include "portus/util.hpp"

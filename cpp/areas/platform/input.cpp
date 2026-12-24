@@ -1,3 +1,4 @@
+// Domain: administration
 #include "input.hpp"
 #include <cmath>
 #include <cstdlib>

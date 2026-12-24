@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "task_write_input.hpp"
 #include <regex>
 #include "js_date.hpp"
@@ -104,7 +105,7 @@ void applySizing(Json& changes, const Json& input) {
 }
 }
 
-portus::Json taskDeadline(const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-198", "ea8f3b50", "src/db/task_write_input.cpp:105"}, actio::contracts::task_deadline, [&]() -> portus::Json { /* augur-inject:contract-wrap:ea8f3b50 */
+portus::Json taskDeadline(const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-198", "ea8f3b50", "src/db/task_write_input.cpp:106"}, actio::contracts::task_deadline, [&]() -> portus::Json { /* augur-inject:contract-wrap:ea8f3b50 */
     if (value.is_null()) return {};
     constexpr double earliest = -62'135'596'800, latest = 253'402'300'799;  // Years 1 to 9999.
     auto seconds = value.as_number();

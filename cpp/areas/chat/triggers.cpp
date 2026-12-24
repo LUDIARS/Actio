@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #include "triggers.hpp"
 #include "text.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:8f95f428 */
@@ -38,7 +39,7 @@ std::optional<std::string> commandRest(std::string_view text, std::string_view w
     return trimmed(text);
 }
 
-std::optional<std::string> backlogCommand(std::string_view content) { return ::augur::invoke_observed(::augur::ContractSpec{"C-263", "78f7f294", "areas/chat/triggers.cpp:39"}, actio::chat::contracts::backlog_command, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:78f7f294 */
+std::optional<std::string> backlogCommand(std::string_view content) { return ::augur::invoke_observed(::augur::ContractSpec{"C-263", "78f7f294", "areas/chat/triggers.cpp:40"}, actio::chat::contracts::backlog_command, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:78f7f294 */
     const auto text = withoutLeadingSpace(content);
     if (auto rest = commandRest(text, "++バックログ追加")) return rest;
     if (auto rest = commandRest(text, "++バックログ")) return rest;

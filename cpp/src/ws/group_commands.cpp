@@ -1,3 +1,4 @@
+// Domain: realtime-channel
 #include "group_commands.hpp"
 #include <algorithm>
 #include <array>
@@ -73,7 +74,7 @@ bool isGroupScheduleCommand(std::string_view action) {
     return std::ranges::find(commands, action) != commands.end();
 }
 
-std::vector<std::string> groupPushRecipients(const std::vector<std::string>& members, std::string_view actor) { return ::augur::invoke_observed(::augur::ContractSpec{"C-67", "70050043", "src/ws/group_commands.cpp:75"}, actio::contracts::ws_recipients_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:70050043 */
+std::vector<std::string> groupPushRecipients(const std::vector<std::string>& members, std::string_view actor) { return ::augur::invoke_observed(::augur::ContractSpec{"C-67", "70050043", "src/ws/group_commands.cpp:76"}, actio::contracts::ws_recipients_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:70050043 */
     std::vector<std::string> recipients;
     for (const auto& member : members) {
         if (!member.empty() && member != actor) recipients.push_back(member);

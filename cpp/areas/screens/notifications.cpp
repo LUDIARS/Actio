@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /notifications: the reader's notices, their webhook endpoints and the message templates.
 #include <algorithm>
 #include <array>

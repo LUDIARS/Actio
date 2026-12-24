@@ -1,3 +1,4 @@
+// Domain: planning-support
 #include "shape.hpp"
 #include <algorithm>
 #include <cmath>

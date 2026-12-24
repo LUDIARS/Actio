@@ -1,3 +1,4 @@
+// Domain: notification-delivery
 // Notification management. Webhook routes answer an anonymous caller with 401, the others with 400.
 #include "notify_routes.hpp"
 #include "preferences.hpp"

@@ -1,3 +1,4 @@
+// Domain: team-management
 #include "project_plan.hpp"
 #include <algorithm>
 #include <set>
@@ -51,7 +52,7 @@ bool sameTeams(const std::vector<std::string>& a, const std::vector<std::string>
 }
 }
 
-std::optional<std::vector<CcProject>> parseCcProjects(const Json& payload) { return ::augur::invoke_observed(::augur::ContractSpec{"C-194", "14230dbd", "areas/team/project_plan.cpp:50"}, actio::contracts::cc_project_parse, [&]() -> std::optional<std::vector<CcProject>> { /* augur-inject:contract-wrap:14230dbd */
+std::optional<std::vector<CcProject>> parseCcProjects(const Json& payload) { return ::augur::invoke_observed(::augur::ContractSpec{"C-194", "14230dbd", "areas/team/project_plan.cpp:51"}, actio::contracts::cc_project_parse, [&]() -> std::optional<std::vector<CcProject>> { /* augur-inject:contract-wrap:14230dbd */
     const auto* entries = payload.find("entries");
     if (!entries || !entries->is_array()) return std::nullopt;
     std::vector<CcProject> projects;
@@ -65,7 +66,7 @@ std::optional<std::vector<CcProject>> parseCcProjects(const Json& payload) { ret
     return projects;
 }, payload); /* augur-inject:contract-end:14230dbd */ }
 
-std::vector<ProjectRename> planProjectRenames(const std::vector<CcProject>& projects) { return ::augur::invoke_observed(::augur::ContractSpec{"C-195", "feb92b9e", "areas/team/project_plan.cpp:64"}, actio::contracts::cc_project_renames, [&]() -> std::vector<ProjectRename> { /* augur-inject:contract-wrap:feb92b9e */
+std::vector<ProjectRename> planProjectRenames(const std::vector<CcProject>& projects) { return ::augur::invoke_observed(::augur::ContractSpec{"C-195", "feb92b9e", "areas/team/project_plan.cpp:65"}, actio::contracts::cc_project_renames, [&]() -> std::vector<ProjectRename> { /* augur-inject:contract-wrap:feb92b9e */
     // Codes compare case-sensitively, so `LD` and `Ld` stay apart.
     std::set<std::string> settled;
     for (const auto& project : projects) settled.insert(project.code);
@@ -78,7 +79,7 @@ std::vector<ProjectRename> planProjectRenames(const std::vector<CcProject>& proj
     return renames;
 }, projects); /* augur-inject:contract-end:feb92b9e */ }
 
-std::vector<ProjectBinding> planTeamBindings(const std::vector<CcProject>& projects, const ProjectTeams& previous) { return ::augur::invoke_observed(::augur::ContractSpec{"C-196", "f29f29aa", "areas/team/project_plan.cpp:77"}, actio::contracts::cc_project_bindings, [&]() -> std::vector<ProjectBinding> { /* augur-inject:contract-wrap:f29f29aa */
+std::vector<ProjectBinding> planTeamBindings(const std::vector<CcProject>& projects, const ProjectTeams& previous) { return ::augur::invoke_observed(::augur::ContractSpec{"C-196", "f29f29aa", "areas/team/project_plan.cpp:78"}, actio::contracts::cc_project_bindings, [&]() -> std::vector<ProjectBinding> { /* augur-inject:contract-wrap:f29f29aa */
     std::vector<ProjectBinding> bindings;
     for (const auto& project : projects) {
         if (project.teamIds.size() != 1) continue;

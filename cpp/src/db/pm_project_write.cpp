@@ -1,3 +1,4 @@
+// Domain: project-management
 #include "pm_project_write.hpp"
 #include "pm_project_read.hpp"
 #include "pm_source_config.hpp"
@@ -26,7 +27,7 @@ void validateProjectInput(const portus::Json& input, bool creating) {
 
 portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
                              const portus::Json& input, std::string_view owner,
-                             std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "868eb21e", "src/db/pm_project_write.cpp:25"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:868eb21e */
+                             std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-74", "868eb21e", "src/db/pm_project_write.cpp:26"}, actio::contracts::pm_project_created, [&]() -> portus::Json { /* augur-inject:contract-wrap:868eb21e */
     validateProjectInput(input, true);
     const auto& source = input.at("source").as_string();
     const auto config = sealPmSourceConfig(source, input.at("sourceConfig"), {}, configKey);
@@ -44,7 +45,7 @@ portus::Json createPmProject(portus::DbConnection& connection, portus::DbDeadlin
 }, connection, deadline, input, owner, configKey); /* augur-inject:contract-end:868eb21e */ }
 
 portus::Json updatePmProject(portus::DbConnection& connection, portus::DbDeadline deadline,
-                             std::string_view id, const portus::Json& input, std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "9ad65b69", "src/db/pm_project_write.cpp:45"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:9ad65b69 */
+                             std::string_view id, const portus::Json& input, std::string_view configKey) { return ::augur::invoke_observed(::augur::ContractSpec{"C-75", "9ad65b69", "src/db/pm_project_write.cpp:46"}, actio::contracts::pm_project_updated, [&]() -> portus::Json { /* augur-inject:contract-wrap:9ad65b69 */
     if (id.empty() || id.contains('\0')) throw WriteError("Project not found", 404);
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         const auto* proposed = input.find("sourceConfig");

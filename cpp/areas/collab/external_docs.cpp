@@ -1,3 +1,4 @@
+// Domain: external-api
 // GET /api/external/docs in OpenAPI. cpp/golden/collab_external.json holds the whole text.
 #include "external_docs.hpp"
 

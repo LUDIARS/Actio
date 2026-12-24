@@ -1,3 +1,4 @@
+// Domain: planning-support
 #pragma once
 #include <string>
 #include "augur/contract_runtime.hpp"

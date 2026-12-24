@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 #include <string>
 #include <string_view>

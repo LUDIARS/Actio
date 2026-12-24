@@ -1,3 +1,4 @@
+// Domain: chat-integration
 #pragma once
 // An in-memory stand-in for the chat tables, an identity the test chooses, and direct access to the routes.
 #include <algorithm>

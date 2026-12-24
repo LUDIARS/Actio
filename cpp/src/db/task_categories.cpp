@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "task_categories.hpp"
 #include <algorithm>
 #include "portus/postgres_transaction.hpp"
@@ -77,7 +78,7 @@ Json changeRegistration(DbConnection& connection, DbDeadline deadline, std::stri
 }
 }
 
-Json readTaskCategories(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-42", "6686ed77", "src/db/task_categories.cpp:79"}, actio::contracts::task_categories, [&]() -> Json { /* augur-inject:contract-wrap:6686ed77 */
+Json readTaskCategories(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-42", "6686ed77", "src/db/task_categories.cpp:80"}, actio::contracts::task_categories, [&]() -> Json { /* augur-inject:contract-wrap:6686ed77 */
     const auto registered = readRegistered(connection, deadline, user).dump();
     const auto rows = connection.query({R"sql(
         SELECT coalesce(json_agg(label ORDER BY label), '[]'::json)

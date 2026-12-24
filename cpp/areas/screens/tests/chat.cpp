@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The chat screen over a stand-in API: what it asks for, what it shows and to whom, and what a refusal keeps.
 #include <cstdio>
 #include <exception>

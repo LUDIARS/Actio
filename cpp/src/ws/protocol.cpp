@@ -1,3 +1,4 @@
+// Domain: realtime-channel
 #include "protocol.hpp"
 #include "portus/util.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:a1fb325f */
@@ -6,7 +7,7 @@
 namespace actio {
 using portus::Json;
 
-Json connectedMessage(std::string_view session, const Json& user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-66", "da0a6663", "src/ws/protocol.cpp:7"}, actio::contracts::ws_connected_contract, [&]() -> Json { /* augur-inject:contract-wrap:da0a6663 */
+Json connectedMessage(std::string_view session, const Json& user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-66", "da0a6663", "src/ws/protocol.cpp:8"}, actio::contracts::ws_connected_contract, [&]() -> Json { /* augur-inject:contract-wrap:da0a6663 */
     return Json::object({
         {"type", "connected"}, {"session_id", session},
         {"user", Json::object({{"id", user.at("id")}, {"name", user.at("name")}, {"role", user.at("role")}})}

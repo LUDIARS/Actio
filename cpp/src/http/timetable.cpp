@@ -1,3 +1,4 @@
+// Domain: group-schedule
 #include "actio/timetable.hpp"
 #include <format>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:6ef8efb5 */
@@ -5,7 +6,7 @@
 
 namespace actio {
 namespace {
-portus::Json timetable() { return ::augur::invoke_observed(::augur::ContractSpec{"C-41", "61264694", "src/http/timetable.cpp:6"}, actio::contracts::timetable, [&]() -> portus::Json { /* augur-inject:contract-wrap:61264694 */
+portus::Json timetable() { return ::augur::invoke_observed(::augur::ContractSpec{"C-41", "61264694", "src/http/timetable.cpp:7"}, actio::contracts::timetable, [&]() -> portus::Json { /* augur-inject:contract-wrap:61264694 */
     constexpr int startHour = 9;
     constexpr int periodCount = 11;
     auto periods = portus::Json::array();

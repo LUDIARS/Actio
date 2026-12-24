@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 // Runs one request through the assembled middlewares and router, as the HTTP server does.
 #include <functional>

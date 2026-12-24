@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 #include <string_view>
 #include "actio/area.hpp"

@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // The phase rules of Terpsichore with their refusals turned into answers, so the stores never see its exceptions.
 #include "../../store/gate.hpp"

@@ -3,7 +3,7 @@ type: feature
 id: AT-SPRINT-CHAT-INTEGRATION
 title: チャンネルからのバックログ精査とスプリント運営
 service: actio
-domain: task-modules
+domain: chat-integration
 updated: 2026-09-27
 ---
 

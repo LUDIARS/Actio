@@ -1,3 +1,4 @@
+// Domain: administration
 // Which layer answers a setting, what stops the startup, and that no secret value reaches an error text.
 #include <cstdio>
 #include <filesystem>

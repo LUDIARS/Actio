@@ -1,3 +1,4 @@
+// Domain: group-schedule
 #pragma once
 #include "augur/contract_runtime.hpp"
 #include "portus/db.hpp"

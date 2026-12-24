@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Who a request comes from: the local owner, a Cernere login, or nobody.
 #include <memory>

@@ -1,3 +1,4 @@
+// Domain: identity-access
 // /api/profile. Profiles live in Cernere; the roles a person holds in a group live here.
 #include <set>
 #include "actio/access/cernere.hpp"

@@ -1,3 +1,4 @@
+// Domain: team-management
 #pragma once
 #include <cstdint>
 #include <optional>

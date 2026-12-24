@@ -1,3 +1,4 @@
+// Domain: group-collaboration
 #include "external_area.hpp"
 #include "group_routes.hpp"
 #include "notify_routes.hpp"

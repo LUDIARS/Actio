@@ -1,3 +1,4 @@
+// Domain: notification-delivery
 #pragma once
 #include "actio/area.hpp"
 

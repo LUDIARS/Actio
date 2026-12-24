@@ -1,0 +1,15 @@
+{
+  "name": "planning-support",
+  "description": "スプリント計画の支援。 Praeforma の仕様の取り込みと書き戻し、 計画と評価の助言、 Concordia への委託。",
+  "specRefs": [
+    "spec/feature/terpsichore.md",
+    "spec/feature/praeforma-implementation-review.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/plansupport/(?:.*/)?[^/]+$"
+    }
+  ]
+}

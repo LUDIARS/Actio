@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /public/issues for a reader nobody knows: only the public fields appear, whatever the API or the visitor adds.
 #include <cstdio>
 #include <exception>

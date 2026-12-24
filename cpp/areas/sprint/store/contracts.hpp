@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // The request bodies of the phase routes. Members come back in the schema's
 // order because the decision's stored request hash covers them.

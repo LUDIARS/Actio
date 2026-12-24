@@ -5,10 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/areas/screens/"
+      "pathPattern": "(^|/)cpp/areas/screens/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^cpp/web/"
+      "pathPattern": "(^|/)cpp/web/(?:.*/)?[^/]+$"
     }
   ],
   "specRefs": [

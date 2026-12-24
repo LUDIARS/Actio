@@ -1,3 +1,4 @@
+// Domain: project-management
 #include "reminders.hpp"
 #include <cmath>
 #include <format>
@@ -8,7 +9,7 @@
 
 namespace actio::pm {
 std::vector<Notification> projectReminders(const Project& project, std::int64_t now,
-                                           const std::function<std::vector<portus::Json>()>& loadTasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-176", "e4280b75", "areas/pm/reminders.cpp:8"}, actio::contracts::pm_project_reminders, [&]() -> std::vector<Notification> { /* augur-inject:contract-wrap:e4280b75 */
+                                           const std::function<std::vector<portus::Json>()>& loadTasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-176", "e4280b75", "areas/pm/reminders.cpp:9"}, actio::contracts::pm_project_reminders, [&]() -> std::vector<Notification> { /* augur-inject:contract-wrap:e4280b75 */
     const auto settings = pmReminderSettings(project.reminderSettings);
     const auto& check = settings.at("dailyCheckTime").as_string();
     const auto local = localTime(now);

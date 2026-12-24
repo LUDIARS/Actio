@@ -1,3 +1,4 @@
+// Domain: project-management
 #pragma once
 // PM changes as outbox entries. PM projects have no team, so every
 // entry goes to Memoria.

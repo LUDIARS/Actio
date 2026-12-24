@@ -1,0 +1,32 @@
+{
+  "name": "external-api",
+  "description": "外部のサービスに見せる API。 API キーの管理と、 予定・時間割・リマインダー・タスクの受け口、 その説明書。",
+  "specRefs": [
+    "spec/feature/portus-migration-design.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/(?:api_clients|external_[a-z]+|tests/external)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/contracts/(?:create_api_client|update_project_task)_contract\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/db/(?:external_[^/]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:external_routes)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:external_routes)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:external_[a-z_]+?)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:external_api)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

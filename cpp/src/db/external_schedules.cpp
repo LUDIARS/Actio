@@ -1,3 +1,4 @@
+// Domain: external-api
 #include "external_schedules.hpp"
 #include <string>
 #include <vector>
@@ -40,7 +41,7 @@ Json listPlans(DbConnection& connection, DbDeadline deadline, std::string_view u
     return Json::object({{"plans", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }
 
-Json createPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-60", "f0bf8a36", "src/db/external_schedules.cpp:38"}, actio::contracts::external_plan_create, [&]() -> Json { /* augur-inject:contract-wrap:f0bf8a36 */
+Json createPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-60", "f0bf8a36", "src/db/external_schedules.cpp:39"}, actio::contracts::external_plan_create, [&]() -> Json { /* augur-inject:contract-wrap:f0bf8a36 */
     const auto plan = planCreate(input);
     const std::vector<std::optional<std::string>> values{
         portus::uuidv4(), std::string(user), plan.name, plan.description, plan.days, plan.startPeriod,
@@ -54,14 +55,14 @@ Json createPlan(DbConnection& connection, DbDeadline deadline, std::string_view 
     return inserted(connection.query({sql, bindText(values), 1}, deadline));
 }, connection, deadline, user, input); /* augur-inject:contract-end:f0bf8a36 */ }
 
-Json listMyPlans(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-62", "ee17cd84", "src/db/external_schedules.cpp:52"}, actio::contracts::external_myplan_list, [&]() -> Json { /* augur-inject:contract-wrap:ee17cd84 */
+Json listMyPlans(DbConnection& connection, DbDeadline deadline, std::string_view user) { return ::augur::invoke_observed(::augur::ContractSpec{"C-62", "ee17cd84", "src/db/external_schedules.cpp:53"}, actio::contracts::external_myplan_list, [&]() -> Json { /* augur-inject:contract-wrap:ee17cd84 */
     // Node sorts special patterns first and then by priority, keeping the database order for ties.
     const auto sql = "SELECT " + std::string(myPlanJson) + R"sql( FROM my_plans WHERE user_id = $1
         ORDER BY (pattern_type = 'special') DESC, priority DESC, created_at, id)sql";
     return Json::object({{"plans", parseRows(readAllRows(connection, deadline, sql, {user}))}});
 }, connection, deadline, user); /* augur-inject:contract-end:ee17cd84 */ }
 
-Json createMyPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-63", "ed9b241e", "src/db/external_schedules.cpp:59"}, actio::contracts::external_myplan_create, [&]() -> Json { /* augur-inject:contract-wrap:ed9b241e */
+Json createMyPlan(DbConnection& connection, DbDeadline deadline, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-63", "ed9b241e", "src/db/external_schedules.cpp:60"}, actio::contracts::external_myplan_create, [&]() -> Json { /* augur-inject:contract-wrap:ed9b241e */
     const auto plan = myPlanCreate(input);
     const std::vector<std::optional<std::string>> values{
         portus::uuidv4(), std::string(user), plan.groupId, plan.name, plan.patternType, plan.validFrom,
@@ -76,7 +77,7 @@ Json createMyPlan(DbConnection& connection, DbDeadline deadline, std::string_vie
 }, connection, deadline, user, input); /* augur-inject:contract-end:ed9b241e */ }
 
 Json deletePlan(DbConnection& connection, DbDeadline deadline, std::string_view user, std::string_view plan,
-                PlanKind kind) { return ::augur::invoke_observed(::augur::ContractSpec{"C-61", "48a277f2", "src/db/external_schedules.cpp:73"}, actio::contracts::external_plan_delete, [&]() -> Json { /* augur-inject:contract-wrap:48a277f2 */
+                PlanKind kind) { return ::augur::invoke_observed(::augur::ContractSpec{"C-61", "48a277f2", "src/db/external_schedules.cpp:74"}, actio::contracts::external_plan_delete, [&]() -> Json { /* augur-inject:contract-wrap:48a277f2 */
     const bool mine = kind == PlanKind::MyPlan;
     const auto* missing = mine ? "MyPlan not found" : "Plan not found";
     if (plan.empty() || plan.contains('\0')) throw WriteError(missing, 404);

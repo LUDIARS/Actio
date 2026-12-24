@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // Node's SprintGateStore: reading, preparing and deciding the phase of a sprint people run.
 #include <functional>

@@ -1,3 +1,4 @@
+// Domain: team-management
 #pragma once
 #include <string>
 #include "actio/area.hpp"

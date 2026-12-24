@@ -1,3 +1,4 @@
+// Domain: administration
 // Addresses that describe the service: /, readiness, the Corpus manifest, first-time setup and task plugins.
 #include <stdexcept>
 #include "corpus_manifest.hpp"

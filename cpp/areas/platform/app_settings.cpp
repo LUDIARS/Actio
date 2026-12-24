@@ -1,3 +1,4 @@
+// Domain: administration
 // Application settings kept in app_settings: /api/settings, the export, and the admin WebSocket commands.
 #include <algorithm>
 #include <stdexcept>

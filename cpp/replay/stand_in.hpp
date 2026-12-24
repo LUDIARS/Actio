@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // An outside service that answers what the record says it answered, and remembers what it was asked.
 #include <atomic>

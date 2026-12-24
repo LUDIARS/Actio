@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /tasks/chat: how a team's chat is connected, what came in as a backlog request, the conversations and the deliveries.
 #include <algorithm>
 #include <array>

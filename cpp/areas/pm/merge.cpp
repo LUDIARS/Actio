@@ -1,3 +1,4 @@
+// Domain: project-management
 #include "merge.hpp"
 #include <algorithm>
 #include <stdexcept>
@@ -94,7 +95,7 @@ ParsedMerge parseMerge(const std::string& content, std::span<const std::string> 
     return {values, reason ? reason->as_string() : std::string()};
 }
 
-Json autoMerge(Database& database, std::string_view id) { return ::augur::invoke_observed(::augur::ContractSpec{"C-172", "0ba822f5", "areas/pm/merge.cpp:95"}, actio::contracts::pm_auto_merge, [&]() -> Json { /* augur-inject:contract-wrap:0ba822f5 */
+Json autoMerge(Database& database, std::string_view id) { return ::augur::invoke_observed(::augur::ContractSpec{"C-172", "0ba822f5", "areas/pm/merge.cpp:96"}, actio::contracts::pm_auto_merge, [&]() -> Json { /* augur-inject:contract-wrap:0ba822f5 */
     const auto rows = id.empty() || id.contains('\0') ? std::vector<portus::DbRow>() : database.query(R"sql(
         SELECT task_id, project_id, status, base_version, local_version, external_version FROM pm_conflicts WHERE id = $1
         )sql", {id}, 1);

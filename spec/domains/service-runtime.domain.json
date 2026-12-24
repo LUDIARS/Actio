@@ -5,19 +5,37 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/src/(?:app/|main\\.cpp$|liveness\\.cpp$)"
+      "pathPattern": "(^|/)cpp/src/(?:main|liveness)\\.cpp$"
     },
     {
-      "pathPattern": "^cpp/include/actio/(?:app|area|liveness)\\.hpp$"
+      "pathPattern": "(^|/)cpp/src/app/(?!caller\\.)[^/]+$"
     },
     {
-      "pathPattern": "^cpp/areas/platform/(?:envelope|rate_limit)\\."
+      "pathPattern": "(^|/)cpp/src/http/(?:core_areas|core_routes|write_body)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "^cpp/(?:tests|replay|golden|tools)/"
+      "pathPattern": "(^|/)cpp/include/actio/(?:app|area|core_routes|liveness|log)\\.hpp$"
     },
     {
-      "pathPattern": "^scripts/"
+      "pathPattern": "(^|/)cpp/contracts/(?:liveness)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/platform/(?:envelope|rate_limit)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/platform/tests/middleware\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/(?:replay|tools)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:areas|core_fixture|liveness|log)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/golden/"
+    },
+    {
+      "pathPattern": "(^|/)scripts/"
     }
   ],
   "specRefs": [

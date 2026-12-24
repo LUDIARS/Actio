@@ -1,3 +1,4 @@
+// Domain: group-collaboration
 #pragma once
 #include <string>
 #include <string_view>

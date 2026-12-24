@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "backlog_suggestions.hpp"
 #include <algorithm>
 #include <functional>
@@ -66,7 +67,7 @@ bool openTask(const portus::Json& task) {
 }
 }
 
-std::vector<BacklogSuggestion> suggestBacklogGroups(const portus::Json& tasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-79", "7f56f60a", "src/db/backlog_suggestions.cpp:67"}, actio::contracts::backlog_suggestions, [&]() -> std::vector<BacklogSuggestion> { /* augur-inject:contract-wrap:7f56f60a */
+std::vector<BacklogSuggestion> suggestBacklogGroups(const portus::Json& tasks) { return ::augur::invoke_observed(::augur::ContractSpec{"C-79", "7f56f60a", "src/db/backlog_suggestions.cpp:68"}, actio::contracts::backlog_suggestions, [&]() -> std::vector<BacklogSuggestion> { /* augur-inject:contract-wrap:7f56f60a */
     const auto& rows = tasks.items();
     const auto pattern = titlePattern();
     std::vector<Terms> tokens;

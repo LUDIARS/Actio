@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 #include <exception>
 #include "augur/contract_runtime.hpp"

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // What the screens under /admin share.
 #include "screen.hpp"
