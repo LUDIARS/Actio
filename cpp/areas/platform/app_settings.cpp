@@ -51,7 +51,6 @@ Json saved(Json settings) {
     return Json::object({{"settings", std::move(settings)}, {"message", "設定を保存しました"}});
 }
 
-// Node wraps each settings route in its own catch, so even broken JSON ends as this 500.
 template<class Work>
 portus::Reply orFailure(const char* message, Work&& work) {
     try {
@@ -65,10 +64,10 @@ portus::Reply orFailure(const char* message, Work&& work) {
 }
 
 portus::Reply updateSettings(HttpCall& call) {
+    // Outside the catch, so input that cannot be read is the caller's 400 and not a failure to save.
+    const auto body = Json::parse(call.request.body);
+    if (!isObjectLike(body.at("settings"))) throw HttpReject(400, "settings オブジェクトが必要です");
     return orFailure("設定の保存に失敗しました", [&] {
-        const auto body = Json::parse(call.request.body);
-        if (body.is_null()) throw std::invalid_argument("the body is null");
-        if (!isObjectLike(body.at("settings"))) throw HttpReject(400, "settings オブジェクトが必要です");
         const auto entries = entriesOf(body.at("settings"));
         saveSettings(call, entries);
         auto settings = currentSettings(call);

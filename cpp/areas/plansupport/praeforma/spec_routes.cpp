@@ -25,6 +25,8 @@ template<class Read>
 Json orUnavailable(const char* message, Read read) {
     try {
         return read();
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, message);
     }
@@ -33,7 +35,13 @@ Json orUnavailable(const char* message, Read read) {
 portus::Reply listProjects(HttpCall& call) {
     call.releaseDb();
     return privateJson(orUnavailable("Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください",
-        [&] { return Json::object({{"items", PraeformaClient(call.services).projects()}}); }));
+        [&] {
+            try {
+                return Json::object({{"items", PraeformaClient(call.services).projects()}});
+            } catch (const PraeformaMissing&) {
+                throw PraeformaError("the list itself is missing, so PRAEFORMA_URL points elsewhere");
+            }
+        }));
 }
 
 portus::Reply listSpecs(HttpCall& call) {

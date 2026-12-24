@@ -391,11 +391,13 @@ void checkCalendarChanges(const portus::Router& router, const Caller& call, Fixt
     require(rejects(other("PUT", path, "not json"), 404, "Event not found"),
         "a foreign event must answer 404 before the body");
     require(rejects(call("PUT", path, R"({"title":null})"), 400, "title must be a string")
-        && rejects(call("PUT", path, R"({"day":null})"), 400, "day must be an integer"), "NOT NULL column cleared");
+        && rejects(call("PUT", path, R"({"day":null})"), 400, "day must be 0-6")
+        && rejects(call("PUT", path, R"({"day":9})"), 400, "day must be 0-6")
+        && rejects(call("PUT", path, R"({"period":-1})"), 400, "period must be 0-10"), "NOT NULL column cleared");
     const auto before = pool.events.at(id).at("updatedAt");
-    const auto updated = call("PUT", path, R"({"description":null,"day":9,"endTime":"","isPrivate":false})");
+    const auto updated = call("PUT", path, R"({"description":null,"day":6,"endTime":"","isPrivate":false})");
     const auto event = body(updated).at("event");
-    require(updated.status == 200 && event.at("title") == "会議" && event.at("day") == 9.0
+    require(updated.status == 200 && event.at("title") == "会議" && event.at("day") == 6.0
         && event.at("endTime") == "" && event.at("isPrivate") == false && event.at("period") == 2.0
         && event.at("updatedAt") != before, "update must set only the submitted fields and move updatedAt");
 

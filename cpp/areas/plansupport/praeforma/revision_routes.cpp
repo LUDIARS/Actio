@@ -43,6 +43,8 @@ portus::Reply listTasks(HttpCall& call) {
     try {
         page = PraeformaClient(call.services).revisionTasks(project, query.at("status").as_string(),
             static_cast<int>(query.at("offset").as_number()));
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, "Pf の仕様修正タスク一覧を取得できません");
     }
@@ -58,6 +60,8 @@ portus::Reply showTask(HttpCall& call) {
     Json detail;
     try {
         detail = PraeformaClient(call.services).revisionTask(target.project, target.task);
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, "Pf の仕様修正タスクを取得できません");
     }
@@ -82,6 +86,8 @@ portus::Reply showImage(HttpCall& call) {
         return portus::Reply(200, std::move(image.bytes), {{"Content-Type", image.contentType},
             {"X-Content-Type-Options", "nosniff"}, {"Content-Security-Policy", "default-src 'none'; sandbox"},
             {"Cache-Control", "no-store"}});
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, "Pf の画像を取得できません");
     }
@@ -97,6 +103,8 @@ portus::Reply registerTask(HttpCall& call) {
     // Read again right before registering; the revision read here is the one written back.
     try {
         detail = pf.revisionTask(target.project, target.task);
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, "登録前の Pf 仕様修正タスクの再確認に失敗しました");
     }

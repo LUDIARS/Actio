@@ -121,7 +121,7 @@ void checkSignIn() {
 
     status = 401;
     require(answers(fixture.call("POST", "/api/auth/exchange", nullptr, R"({"authCode":"code"})"), 401,
-        R"({"error":"Cernere exchange failed: 401 denied"})"), "refused code differs");
+        R"({"error":"Cernere exchange failed: 401"})"), "refused code differs");
     fixture.respond = {};
     require(answers(fixture.call("POST", "/api/auth/exchange", nullptr, R"({"authCode":"code"})"), 401, R"({"error":"fetch failed"})"),
         "unreachable Cernere differs");

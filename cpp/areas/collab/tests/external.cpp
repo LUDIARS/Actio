@@ -69,7 +69,7 @@ void checkClients() {
     app.expect("POST", base + "/other/regenerate", "", 404, "API client not found");
     app.expect("PUT", base + "/other", "{", 404, "API client not found");
     app.expect("PUT", base + "/mine", R"({"scopes":["x"]})", 400, R"({"error":"Invalid scope: x"})");
-    app.expect("PUT", base + "/mine", R"({"name":null})", 500, "Internal server error");
+    app.expect("PUT", base + "/mine", R"({"name":null})", 400, "name must not be null");
     app.expect("DELETE", base + "/other", "", 404, "API client not found");
     app.expect("DELETE", base + "/mine", "", 200, "API client deleted");
     for (const auto& line : app.log->lines)

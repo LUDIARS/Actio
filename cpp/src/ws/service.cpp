@@ -229,19 +229,19 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         const bool migratedGroup = found == commands.end() && module == "group" && isGroupScheduleCommand(action);
         if (found == commands.end() && !migratedGroup) {
             sessions.send(id, wsError("command_error",
-                modules.contains(module) ? "Unknown action: " + name : "Unknown module: " + module));
+                modules.contains(module) ? "Unknown action: " + name : "Unknown module: " + module, module, action));
             return;
         }
         const auto user = users.at(id);
         if (namesNobody(user.at("id").as_string())) {
-            sessions.send(id, wsError("auth_required", "Authentication required for " + name));
+            sessions.send(id, wsError("auth_required", "Authentication required for " + name, module, action));
             return;
         }
         bool accepted = false;
         if (migratedGroup) {
             // These commands act as the local owner and know no other caller.
             if (user.at("localMode") != Json(true)) {
-                sessions.send(id, wsError("command_error", "This command serves only the local owner for now"));
+                sessions.send(id, wsError("command_error", "This command serves only the local owner for now", module, action));
                 return;
             }
             accepted = enqueue(id + ' ' + name, worker, [this, id, action, payload = message.at("payload")] {
@@ -250,7 +250,7 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
         } else {
             const auto& command = found->second;
             if (!command.role.empty() && !roleSatisfies(command.role, user.at("role").as_string())) {
-                sessions.send(id, wsError("forbidden", "Role \"" + command.role + "\" required for " + name));
+                sessions.send(id, wsError("forbidden", "Role \"" + command.role + "\" required for " + name, module, action));
                 return;
             }
             accepted = enqueue(id + ' ' + name, command.timeout > commandTimeout ? longWorker : worker,
@@ -258,7 +258,7 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
                     execute(id, user, command, payload, Clock::now() + command.timeout);
                 });
         }
-        if (!accepted) sessions.send(id, wsError("command_error", "Server busy"));
+        if (!accepted) sessions.send(id, wsError("command_error", "Server busy", module, action));
     }
 
     void execute(const std::string& id, const Json& user, const WsCommand& command, const Json& payload,
@@ -268,11 +268,11 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
             Call call(*services, sessionPrincipal(user), deadline);
             response = wsResponse(command.module, command.action, command.run(call, payload));
         } catch (const WriteError& error) {
-            response = wsError("command_error", error.what());
+            response = wsError("command_error", error.what(), command.module, command.action);
         } catch (const HttpReject& rejected) {
-            response = wsError("command_error", rejected.body.at("error").as_string());
+            response = wsError("command_error", rejected.body.at("error").as_string(), command.module, command.action);
         } catch (const std::exception&) {
-            response = wsError("command_error", "Database operation failed");
+            response = wsError("command_error", "Database operation failed", command.module, command.action);
         }
         loop.post([service = weak_from_this(), id, response = std::move(response)] {
             if (const auto state = service.lock()) state->sessions.send(id, response);
@@ -290,9 +290,9 @@ struct WebSocketService::Impl : std::enable_shared_from_this<WebSocketService::I
             if (services) access::logGroupEntry(*services->activity, local_owner_id, name, result.response);
             response = wsResponse("group", action, std::move(result.response));
         } catch (const WriteError& error) {
-            response = wsError("command_error", error.what());
+            response = wsError("command_error", error.what(), "group", action);
         } catch (const std::exception&) {
-            response = wsError("command_error", "Database operation failed");
+            response = wsError("command_error", "Database operation failed", "group", action);
         }
         loop.post([service = weak_from_this(), id, response = std::move(response), result = std::move(result)] {
             // Notify even if the caller disconnected after submitting the committed command.

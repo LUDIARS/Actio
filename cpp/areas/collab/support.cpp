@@ -41,8 +41,6 @@ std::string jsJoin(const Json& array) {
     return joined;
 }
 
-void refuseAsNode() { throw HttpReject(500, "Internal server error"); }
-
 std::optional<std::string> textField(const Json& body, std::string_view key) {
     const auto& value = body.at(key);
     if (value.is_null()) return std::nullopt;
@@ -66,7 +64,7 @@ std::optional<std::string> integerField(const Json& body, std::string_view key) 
 
 std::string columnText(const Json& body, std::string_view key) {
     auto value = textField(body, key);
-    if (!value) refuseAsNode();
+    if (!value) throw WriteError(std::string(key) + " is required");
     return std::move(*value);
 }
 

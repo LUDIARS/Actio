@@ -143,7 +143,8 @@ void checkCommands() {
         request(module, action, 0);
         until([&] { return received.size() > before; }, "no answer");
         const std::lock_guard lock(mutex);
-        require(received.back() == Json::object({{"type", "error"}, {"code", code}, {"message", message}}), message);
+        require(received.back() == Json::object({{"type", "error"}, {"code", code}, {"message", message},
+            {"module", module}, {"action", action}}), message);
     };
     try {
         until([&] { return received.size() == 1; }, "no session");

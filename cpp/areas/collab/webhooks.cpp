@@ -19,7 +19,7 @@ std::string newSecret() { return portus::hex(portus::random_bytes(32)); }
 Json createWebhook(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-146", "1639218e", "areas/collab/webhooks.cpp:17"}, actio::contracts::create_webhook, [&]() -> Json { /* augur-inject:contract-wrap:1639218e */
     // A missing list takes the column's default; null is refused by the column.
     const auto* events = input.find("events");
-    if (events && events->is_null()) refuseAsNode();
+    if (events && events->is_null()) throw WriteError("events must not be null");
     const auto secret = newSecret();
     const std::vector<std::optional<std::string>> values{
         portus::uuidv4(), columnText(input, "url"), events ? events->dump() : "[]", secret, std::string(user)};

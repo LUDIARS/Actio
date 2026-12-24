@@ -10,10 +10,8 @@ Node の応答と C++ の応答の関係を、経路のまとまりごとに書�
 |---|---|---|
 | `GET /api/groups/:id` | メンバーの `name` は常に `"Unknown"`、`email` は `""` | `groups.cpp` `readMembers` |
 | `GET /api/groups/users/search` | `{id}` だけを返す | `groups.cpp` `listInvitableUsers` |
-| `POST /api/groups/:id/invite` | 応答は `null をグループに招待しました`、活動ログは `「null」を…` | `group_routes.cpp` `invite` |
 | グループの REST の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
 | `GET /api/groups/:id`、`GET /api/groups/:id/modules` | `enabledModules` は常に `[]` | `groups.cpp` `readGroupDetail`、`group_routes.cpp` `readModules` |
-| `PUT /api/groups/:id/modules`、WebSocket の `group.update_modules` | 検査を通ると必ず失敗する | `group_routes.cpp`・`group_socket.cpp` `updateModules` |
 | `/api/external/clients` の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
 | `GET /api/external/reminders/webhooks` | `platform`・`sendMethod`・`channelId` を出さない。PostgreSQL の宣言に列が無い | `preferences.cpp` `listWebhooks` |
 | `/api/m5`・`/api/webhooks` の `/webhooks` | 同じ理由で `platform`・`sendMethod`・`botToken`・`channelId` は受け取っても保存せず、応答にも出さない | `webhooks.cpp` |
@@ -21,7 +19,6 @@ Node の応答と C++ の応答の関係を、経路のまとまりごとに書�
 | `/api/m5/test-send`、`/webhooks/:id/test` | 廃止済みで 501 | `notify_routes.cpp` |
 | 通知管理の活動ログ | 操作者の名前は `"Unknown"` | `support.hpp` `unknown_name` |
 | テンプレートの描画 | 値の `$&` などを JavaScript の `replaceAll` と同じに展開し、置き換えた文を次のキーでもう一度調べる | `templates.cpp` `substituteVars` |
-| `GET /api/external/docs` | scope の既定を「全スコープ」と書いているが、実際は 3 つ | `external_docs.cpp` |
 | `POST /api/external/tasks` | `ownerId` の存在を確かめない。空文字の `priority` はそのまま保存する | `external_tasks.cpp` `createProjectTask` |
 
 `enabledModules` の 2 行は設計書 2.2 に無い。SQLite の宣言 (`src/db/schema.ts`) には `groups.enabled_modules` があるが、PostgreSQL の宣言
@@ -40,10 +37,13 @@ Node は `users.name` を読む。本番の行に値が残っていると、Node
   PostgreSQL の並びは再現しない。
 - 外部タスクの期限: Node の `new Date()` は `Jan 8, 2027` のような書き方も受ける。C++ は年月日と時刻を数字で書く形と
   エポックのミリ秒だけを受け、ほかは 400 `Invalid deadline`。受ける形は Node と同じ時刻になる (`cpp/src/db/js_date.hpp`)。
-- 必須の列に null を入れる更新: Node は DB の制約違反で 500。C++ も本文を合わせて 500 `Internal server error`。
+- 必須の列に null を入れるか、省く: Node は DB の制約違反で 500。C++ は 400 `<key> is required` か `<key> must not be null`。
 - 型の違う入力: `name` に数を渡すような入力は、移行済みの経路と同じく 400 `<key> must be a string`。Node は変換して保存するか 500。
-- `GET /api/groups/:id` の 500 の `detail`: Node は SQL を含む例外の文、C++ は値も SQL も含まない Portus の文。
-- `PUT /api/groups/:id/modules` の 500: `error` は同じ。Node が開発時に足す `message` (SQL を含む) は付けない。
+- `GET /api/groups/:id` の 500 の `detail`: C++ は出さず、ログにだけ書く。
+- `POST /api/groups/:id/invite`: Node は名前の所に `null` を入れる。C++ の応答は `グループに招待しました`、活動ログは相手の ID。
+- `GET /api/external/docs`: scope の既定を、実際の 3 つに直した。
+- 予定の更新 (`PUT /api/external/calendar/events/:id`): `day` と `period` の範囲を、作るときと同じに確かめる。
+- `PUT /api/groups/:id/modules` と `group.update_modules`: Node は列が無いので必ず 500。C++ は 410 で廃止を知らせる。
 - 同時の参加・招待: Node は一意制約の違反で 500 になりうる。C++ は 409。
 - WebSocket の DB の失敗: Node は SQL を含む例外の文、C++ は `Database operation failed` (移行済みのコマンドと同じ)。
 

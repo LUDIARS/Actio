@@ -51,7 +51,8 @@ Node の動作のうち、写したもの。
 | `/api/settings` と `/api/user-prefs` の PUT | 1 件ずつ保存 | 1 つのトランザクション | 途中で失敗したときに一部だけ残らない |
 | `/api/settings/export` | 全行を一度に読む | カーソルで 16 行ずつ | 1 クエリ 1,024 行の上限。期限は 60 秒。大きな DB での時間は確かめていない |
 | DB 閲覧と export の `detail` | drizzle の文 | Portus の文 | `limit`・`offset` の誤りだけは同じ文にした |
-| モジュールの切り替えに `null`・文字列でない `scopeId` | `null` は 500、数値は文字列として保存 | 400 | 設計書 7.3 の Z2 |
+| `PUT /api/settings` の壊れた JSON | 500 | 400 `invalid_json` | ほかの経路と同じ |
+| モジュールの切り替えに `null`・文字列でない `scopeId`、`group` か `user` で `scopeId` を省く | `null` は 500、数値は文字列として保存、省くとその種類のどれか一行を変える | 400 | 設計書 7.3 の Z2 |
 | 有効・無効の判定 | プロセス内に覚える | 毎回 DB を読む | もう一方の backend が変えた値も効く |
 
 値の表現 (設計書 N4) は、使い捨ての DB で整数・bigint・実数・numeric・真偽・json・jsonb・日時・uuid を Node と比べて一致した。
@@ -59,7 +60,6 @@ Node の動作のうち、写したもの。
 
 写した Node の動作 (設計書 N1)。1 か所ずつ直せる。
 
-- `PUT /api/settings` の壊れた JSON は 400 ではなく 500 `設定の保存に失敗しました` (`orFailure`)。
 - `PUT /api/settings` の操作ログの名前は `Unknown` (`updateSettings`)。
 - 配列を渡した `settings`・`preferences` は、添字をキーにして保存する (`entriesOf`)。
 - `limit`・`offset` が負や数値以外なら 400 ではなく 500 (`showTable`)。

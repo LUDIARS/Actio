@@ -70,7 +70,7 @@ Json createIssueLink(DbConnection& connection, DbDeadline deadline, const access
 
 Json deleteIssueLink(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, std::string_view id) {
     if (id.empty() || id.contains('\0')) throw WriteError("not found", 404);
-    const auto links = connection.query({"SELECT from_type, from_id, to_type, to_id FROM issue_links WHERE id = $1", {id}, 1}, deadline);
+    const auto links = connection.query({"SELECT from_type, from_id, to_type, to_id, link_type FROM issue_links WHERE id = $1", {id}, 1}, deadline);
     if (links.empty()) throw WriteError("not found", 404);
     const auto& link = links.front();
     try {
@@ -80,7 +80,13 @@ Json deleteIssueLink(DbConnection& connection, DbDeadline deadline, const access
         // Never tell that a link exists between tasks the caller cannot see.
         throw WriteError("not found", 404);
     }
-    if (connection.query({"DELETE FROM issue_links WHERE id = $1 RETURNING id", {id}, 1}, deadline).empty())
+    // Creating "blocks" also wrote its inverse, so both rows go together.
+    const auto& kind = link.at(4).value();
+    const std::string inverse = kind == "blocks" ? "blocked_by" : kind == "blocked_by" ? "blocks" : "";
+    if (connection.query({"DELETE FROM issue_links WHERE id = $1 OR (from_type = $2 AND from_id = $3 AND to_type = $4 "
+                          "AND to_id = $5 AND link_type = $6) RETURNING id",
+                          {id, link.at(2).value(), link.at(3).value(), link.at(0).value(), link.at(1).value(), inverse}, 2},
+                         deadline).empty())
         throw WriteError("not found", 404);
     return Json::object({{"ok", true}});
 }

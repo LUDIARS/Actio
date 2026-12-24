@@ -9,6 +9,10 @@ namespace actio::plansupport {
 // Any failed exchange with Pf. Its text never reaches a caller; each route answers with its own message.
 class PraeformaError : public std::runtime_error { using std::runtime_error::runtime_error; };
 
+// Pf answered that it has no such project, specification or task.
+class PraeformaMissing : public PraeformaError { using PraeformaError::PraeformaError; };
+inline constexpr const char* praeforma_missing = "Pf に見つかりません";
+
 // Reads stay plain; Pf's personal mode requires its own Origin on writes.
 portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std::string& token, const std::string& method);
 
