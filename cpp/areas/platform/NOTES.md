@@ -43,7 +43,8 @@ Node の動作のうち、写したもの。
 
 | 項目 | Node | C++ | 理由 |
 |---|---|---|---|
-| `/api/ready`・`/api/health` の `db_error` | drizzle の文 | Portus の文 | 文は実装ごとに違う。値は含まない |
+| `/api/ready`・`/api/health` の `db_error` | drizzle の文 | 出さない。理由はサービスのログに、つながらなくなったときの 1 回だけ書く | 認証なしで読める応答に内部の情報を載せない (RULE_SRE §2.1) |
+| 同 `ok` | 無い | 常に `true`。DB の状態は status と 200・503 で分かる | 死活の応答の共通の形 (RULE_SRE §2.1) |
 | 同 `last_connection_drop` | あれば出す | 出さない | Node のプロセス内の記録 (設計書) |
 | 同 `redis_status` | Redis の状態 | 常に `not_configured` | 設計書 N10 |
 | `/api/setup/*` の 429 | request id・CORS・セキュリティヘッダー・ログの外 | 内側 | 境界を通った要求だけを数えるため、ハンドラの前で数える。preflight は数えない |

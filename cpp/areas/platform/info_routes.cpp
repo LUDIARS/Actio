@@ -1,6 +1,8 @@
 // Domain: administration
 // Addresses that describe the service: /, readiness, the Corpus manifest, first-time setup and task plugins.
+#include <atomic>
 #include <stdexcept>
+#include "actio/log.hpp"
 #include "corpus_manifest.hpp"
 #include "portus/util.hpp"
 #include "rate_limit.hpp"
@@ -30,18 +32,22 @@ Json serviceInfo() {
 }
 
 // The database is the only dependency that can degrade the service. Redis is not used (design N10).
-Reply readiness(HttpCall& call, const std::function<Json()>& live) {
+// Anyone may read this answer, so the reason of a failure goes to the log, once until the database answers again.
+Reply readiness(HttpCall& call, const std::function<Json()>& live, std::atomic<bool>& failing) {
     auto health = live();
+    // The process answers, whatever its database does (RULE_SRE §2.1). The status code tells the two apart.
+    health.set("ok", true);
     health.set("db_dialect", "postgres");
     try {
         // Not call.db(): a probe must not write the owner's row.
         if (!call.services.pool) throw portus::DbDisconnected("database is not configured");
         call.services.pool->acquire(call.deadline)->query({"SELECT 1 AS ok", {}, 1}, call.deadline);
         health.set("db_status", "connected");
+        failing = false;
     } catch (const std::exception& error) {
         health.set("status", "degraded");
         health.set("db_status", "disconnected");
-        health.set("db_error", error.what());
+        if (!failing.exchange(true)) logWarn(std::string("[health] the database does not answer: ") + error.what());
     }
     health.set("redis_status", "not_configured");
     return privateJson(health, health.at("status") == Json("ok") ? 200 : 503);
@@ -86,9 +92,10 @@ void addInfoRoutes(Area& area) {
         }
         if (!*live) throw std::logic_error("the liveness route is missing");
     });
+    const auto failing = std::make_shared<std::atomic<bool>>(false);
     for (const char* path : {"/api/ready", "/api/health"})
-        area.route("GET", path, Guard::open(), [live](HttpCall& call) {
-            return readiness(call, [&] { return Json::parse((*live)(call.request).body); });
+        area.route("GET", path, Guard::open(), [live, failing](HttpCall& call) {
+            return readiness(call, [&] { return Json::parse((*live)(call.request).body); }, *failing);
         });
 
     area.route("GET", "/", Guard::open(), [info = serviceInfo()](HttpCall&) { return privateJson(info); });
