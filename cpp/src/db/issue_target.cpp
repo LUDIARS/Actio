@@ -6,7 +6,7 @@ namespace actio {
 IssueTarget parseIssueTarget(std::string_view type, std::string_view id) {
     if (type != "event" && type != "task") throw WriteError("invalid type");
     if (id.empty() || id.contains('\0')) throw WriteError("target not found", 404);
-    return {type, id};
+    return {std::string(type), std::string(id)};
 }
 
 void requireIssueTarget(portus::DbConnection& connection, portus::DbDeadline deadline, const access::TaskViewer& viewer,

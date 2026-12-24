@@ -10,6 +10,7 @@
 
 namespace actio::pm {
 // One synchronization per project inside this process. REST, WebSocket and the periodic job share one instance.
+// Thread-safety: thread-safe
 class SyncLock {
 public:
     // Releases the project when destroyed.

@@ -120,7 +120,7 @@ void changeAssignment(DbConnection& connection, DbDeadline deadline, const Calle
 }
 }
 
-Json createSprint(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-35", "7c4360b8", "src/db/sprint_write.cpp:121"}, actio::contracts::sprint_create, [&]() -> Json { /* augur-inject:contract-wrap:7c4360b8 */
+Json createSprint(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-35", "7c4360b8", "src/db/sprint_write.cpp:120"}, actio::contracts::sprint_create, [&]() -> Json { /* augur-inject:contract-wrap:7c4360b8 */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         const auto values = newSprintInput(input);
@@ -148,7 +148,7 @@ Json createSprint(DbConnection& connection, DbDeadline deadline, const Caller& c
 }, connection, deadline, caller, team, input); /* augur-inject:contract-end:7c4360b8 */ }
 
 Json changeSprint(DbConnection& connection, DbDeadline deadline, const Caller& caller, std::string_view team,
-                  std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-36", "3b758c98", "src/db/sprint_write.cpp:148"}, actio::contracts::sprint_change, [&]() -> Json { /* augur-inject:contract-wrap:3b758c98 */
+                  std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-36", "3b758c98", "src/db/sprint_write.cpp:147"}, actio::contracts::sprint_change, [&]() -> Json { /* augur-inject:contract-wrap:3b758c98 */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         const auto change = sprintChangeInput(input);

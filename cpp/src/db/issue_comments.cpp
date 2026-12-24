@@ -32,7 +32,7 @@ Json commentMutation(const std::vector<portus::DbRow>& rows) {
 }
 }
 
-Json readIssueComments(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "134b744f", "src/db/issue_comments.cpp:33"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:134b744f */
+Json readIssueComments(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-86", "134b744f", "src/db/issue_comments.cpp:32"}, actio::contracts::issue_comments, [&]() -> Json { /* augur-inject:contract-wrap:134b744f */
     requireIssueTarget(connection, deadline, viewer, target);
     return Json::object({{"comments", queryJsonRows(connection, deadline, R"sql(
         SELECT json_build_object(
@@ -44,7 +44,7 @@ Json readIssueComments(DbConnection& connection, DbDeadline deadline, const acce
         )sql", {target.type, target.id})}});
 }, connection, deadline, viewer, target); /* augur-inject:contract-end:134b744f */ }
 
-Json issueCommentCreated(std::string_view id, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "544ac547", "src/db/issue_comments.cpp:45"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:544ac547 */
+Json issueCommentCreated(std::string_view id, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-81", "544ac547", "src/db/issue_comments.cpp:44"}, actio::contracts::issue_comment_created, [&]() -> Json { /* augur-inject:contract-wrap:544ac547 */
     return Json::object({{"id", id}, {"targetType", input.at("targetType")},
         {"targetId", input.at("targetId")}, {"authorId", author}, {"body", input.at("body")}});
 }, id, author, input); /* augur-inject:contract-end:544ac547 */ }

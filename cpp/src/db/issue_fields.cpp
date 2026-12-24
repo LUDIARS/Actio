@@ -6,6 +6,7 @@
 #include <regex>
 #include <stdexcept>
 #include "write_input.hpp"
+#include "actio/numeric.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:07466053 */
 #include "../../contracts/issue_field_validation.hpp" /* augur-inject:contract-predicate:58917e9a */
 
@@ -26,8 +27,8 @@ bool dateValue(const Json& value) {
     std::smatch parts;
     if (text.size() > 40 || !std::regex_match(text, parts, iso)) return false;
     using namespace std::chrono;
-    return year_month_day(year(std::stoi(parts[1])), month(static_cast<unsigned>(std::stoul(parts[2]))),
-                          day(static_cast<unsigned>(std::stoul(parts[3])))).ok();
+    return year_month_day(year(requireNumber<int>(parts[1].str())), month(requireNumber<unsigned>(parts[2].str())),
+                          day(requireNumber<unsigned>(parts[3].str()))).ok();
 }
 
 void requireFieldId(std::string_view id) {
@@ -77,7 +78,7 @@ Json IssueFields::find(std::string_view module, std::string_view id) const {
     return {};
 }
 
-std::string validateIssueField(const Json& definition, std::string_view target, const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-82", "5dafd29a", "src/db/issue_fields.cpp:78"}, actio::contracts::issue_field_validation, [&]() -> std::string { /* augur-inject:contract-wrap:5dafd29a */
+std::string validateIssueField(const Json& definition, std::string_view target, const Json& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-82", "5dafd29a", "src/db/issue_fields.cpp:79"}, actio::contracts::issue_field_validation, [&]() -> std::string { /* augur-inject:contract-wrap:5dafd29a */
     const auto& key = definition.at("key").as_string();
     if (!definition.is_object()) return "unknown custom field";
     const auto& scope = definition.at("target").as_string();

@@ -48,7 +48,7 @@ std::string japanTime(std::string_view iso) {
     const auto day = std::chrono::floor<std::chrono::days>(local);
     const std::chrono::year_month_day date{day};
     const std::chrono::hh_mm_ss time{local - day};
-    return std::format("{}/{}({}) {:02}:{:02}", unsigned(date.month()), unsigned(date.day()),
+    return std::format("{}/{}({}) {:02}:{:02}", static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()),
                        days[std::chrono::weekday(day).c_encoding()], time.hours().count(), time.minutes().count());
 }
 

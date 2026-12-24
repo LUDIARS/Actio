@@ -2,6 +2,7 @@
 // /api-keys: the keys other applications use to call Actio. A new secret is shown once, in the answer to the form that
 // made it: never in an address, a cookie or a log, and no-store keeps it out of the browser's cache.
 #include <array>
+#include "actio/numeric.hpp"
 #include "portus/text.hpp"
 #include "portus/util.hpp"
 #include "screen.hpp"
@@ -35,7 +36,7 @@ struct View {
 std::string day(const Json& iso) {
     const auto text = japanInput(iso.as_string());
     if (text.empty()) return "—";
-    return text.substr(0, 4) + '/' + std::to_string(std::stoi(text.substr(5, 2))) + '/' + std::to_string(std::stoi(text.substr(8, 2)));
+    return text.substr(0, 4) + '/' + std::to_string(requireNumber<int>(std::string_view(text).substr(5, 2))) + '/' + std::to_string(requireNumber<int>(std::string_view(text).substr(8, 2)));
 }
 
 Html issuedBox(const Json& client) {

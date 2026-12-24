@@ -33,7 +33,8 @@ inline const std::chrono::time_zone* processZone() {
 // What it reads is the time Node reads (compared from 1900 on, when zones have whole offsets); rarer spellings, such
 // as a named month or AM/PM, are rejected instead.
 inline std::optional<std::int64_t> parseJsDate(std::string_view text, const std::chrono::time_zone* zone = processZone()) {
-    using namespace std::chrono;
+    using std::chrono::floor, std::chrono::hours, std::chrono::local_days, std::chrono::local_time, std::chrono::milliseconds, std::chrono::minutes,
+        std::chrono::seconds, std::chrono::year;
     // Digits at the front of the text: between `least` and `most` of them, or -1.
     const auto number = [&text](std::size_t least, std::size_t most) {
         std::size_t size = 0;
@@ -121,7 +122,8 @@ inline std::optional<std::int64_t> parseJsDate(std::string_view text, const std:
 
 // Date.prototype.toISOString. Unlike portus::iso_time it also writes times before 1970 on every platform.
 inline std::string jsIsoString(std::int64_t epochMs) {
-    using namespace std::chrono;
+    using std::chrono::days, std::chrono::floor, std::chrono::hh_mm_ss, std::chrono::milliseconds, std::chrono::sys_time,
+        std::chrono::year_month_day;
     const sys_time<milliseconds> at{milliseconds{epochMs}};
     const auto day = floor<days>(at);
     const year_month_day date{day};

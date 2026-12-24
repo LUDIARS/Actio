@@ -37,7 +37,7 @@ bool insertLink(DbConnection& connection, DbDeadline deadline, std::string_view 
 }
 }
 
-Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-85", "6c3f4fff", "src/db/issue_links.cpp:39"}, actio::contracts::issue_links, [&]() -> Json { /* augur-inject:contract-wrap:6c3f4fff */
+Json readIssueLinks(DbConnection& connection, DbDeadline deadline, const access::TaskViewer& viewer, const IssueTarget& target) { return ::augur::invoke_observed(::augur::ContractSpec{"C-85", "6c3f4fff", "src/db/issue_links.cpp:38"}, actio::contracts::issue_links, [&]() -> Json { /* augur-inject:contract-wrap:6c3f4fff */
     requireIssueTarget(connection, deadline, viewer, target);
     const auto outgoing = std::string(linkProjection) + " WHERE from_type = $1 AND from_id = $2";
     const auto incoming = std::string(linkProjection) + " WHERE to_type = $1 AND to_id = $2";

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include "actio/numeric.hpp"
 #include "portus/util.hpp"
 
 namespace actio::admin {
@@ -98,7 +99,7 @@ std::vector<Migration> readMigrations(const fs::path& folder) {
         if (entry.path().extension() != ".sql") continue;
         if (name.size() < 10 || name[4] != '_' || name.find_first_not_of("0123456789") != 4)
             throw std::runtime_error("a migration is named NNNN_name.sql: " + name);
-        found.push_back({std::stoi(name.substr(0, 4)), name, readScript(entry.path())});
+        found.push_back({actio::requireNumber<int>(std::string_view(name).substr(0, 4)), name, readScript(entry.path())});
     }
     std::ranges::sort(found, {}, &Migration::number);
     for (std::size_t i = 0; i < found.size(); ++i)
@@ -129,10 +130,10 @@ Outcome prepareDatabase(portus::DbConnection& db, const fs::path& sql, bool appl
         int version = 0;
         if (known) {
             for (const auto& row : run(db, "SELECT number, name FROM actio_schema_migrations ORDER BY number", deadline)) {
-                const int number = std::stoi(row.at(0).value());
+                const int number = actio::requireNumber<int>(row.at(0).value());
                 version = std::max(version, number);
                 // Another name under a used number means this checkout is not the one that built the database.
-                if (number > 0 && (number > static_cast<int>(migrations.size()) || migrations[number - 1].name != row.at(1)))
+                if (number > 0 && (std::cmp_greater(number, migrations.size()) || migrations[number - 1].name != row.at(1)))
                     outcome.problems.push_back("この版が知らない変更が流れている: " + row.at(1).value_or(""));
             }
         } else if (!empty) {

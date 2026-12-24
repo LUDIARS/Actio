@@ -7,6 +7,7 @@
 
 namespace actio::access {
 // Cernere's published Ed25519 keys, kept in memory. A key stays valid until the process ends, as in Node.
+// Thread-safety: thread-safe
 class PasetoKeys {
 public:
     // Download the keys. A failure keeps the ones already held.

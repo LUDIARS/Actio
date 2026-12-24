@@ -15,6 +15,7 @@ struct RateVerdict {
     std::int64_t retryAfterSeconds = 0;
 };
 
+// Thread-safety: thread-safe
 class RateLimit {
 public:
     RateLimit(int maxRequests, std::chrono::milliseconds window) : max_(maxRequests), window_(window.count()) {}

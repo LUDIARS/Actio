@@ -5,6 +5,7 @@
 #include <format>
 #include <numeric>
 #include <optional>
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 #include "portus/text.hpp"
 #include "portus/util.hpp"
@@ -99,7 +100,7 @@ std::string Normalizer::text(std::string value) {
             const bool now = time && *time >= since_ - minute && *time <= portus::now_ms() + minute;
             out += now ? "<now>" : value.substr(at, size);
             at += size;
-        } else if (number(value, at, 13) && recent(std::stod(value.substr(at, 13)))) {
+        } else if (number(value, at, 13) && recent(requireNumber<double>(std::string_view(value).substr(at, 13)))) {
             out += "<now>";
             at += 13;
         } else {

@@ -7,6 +7,7 @@
 #include <thread>
 #include "backend.hpp"
 #include "normalize.hpp"
+#include "actio/numeric.hpp"
 #include "portus/net.hpp"
 #include "portus/util.hpp"
 #include "socket.hpp"
@@ -41,7 +42,7 @@ Json put(const Json& value, std::span<const std::string> place, const Json& foun
     if (place.empty()) return found;
     if (value.is_array()) {
         auto items = value.items();
-        auto& item = items.at(std::stoul(place.front()));
+        auto& item = items.at(requireNumber<std::size_t>(place.front()));
         item = put(item, place.subspan(1), found);
         return items;
     }

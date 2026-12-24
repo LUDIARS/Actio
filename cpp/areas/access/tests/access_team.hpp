@@ -7,6 +7,7 @@
 #include <openssl/evp.h>
 #include <openssl/rsa.h>
 #include "fixture.hpp"
+#include "actio/bytes.hpp"
 #include "portus/crypto.hpp"
 #include "portus/util.hpp"
 #include "tokens.hpp"
@@ -31,7 +32,7 @@ struct Team {
         BIGNUM* modulus = nullptr;
         require(EVP_PKEY_get_bn_param(key.get(), OSSL_PKEY_PARAM_RSA_N, &modulus) == 1, "no test key");
         std::string raw(static_cast<std::size_t>(BN_num_bytes(modulus)), '\0');
-        BN_bn2bin(modulus, reinterpret_cast<unsigned char*>(raw.data()));
+        BN_bn2bin(modulus, actio::writableBytes(raw));
         BN_free(modulus);
         return portus::Json::object({{"keys", portus::Json::array({portus::Json::object({{"kid", "k"}, {"kty", "RSA"},
             {"n", portus::base64url_encode(raw)}, {"e", "AQAB"}})})}}).dump();
@@ -44,8 +45,8 @@ struct Team {
         std::string signature(256, '\0');
         std::size_t size = signature.size();
         require(EVP_DigestSignInit(context.get(), nullptr, EVP_sha256(), nullptr, key.get()) == 1
-            && EVP_DigestSign(context.get(), reinterpret_cast<unsigned char*>(signature.data()), &size,
-                              reinterpret_cast<const unsigned char*>(text.data()), text.size()) == 1, "signing failed");
+            && EVP_DigestSign(context.get(), actio::writableBytes(signature), &size,
+                              actio::byteData(text), text.size()) == 1, "signing failed");
         return text + '.' + portus::base64url_encode(signature);
     }
 };

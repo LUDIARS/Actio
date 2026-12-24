@@ -15,6 +15,7 @@
 #include <thread>
 #include "../admin/schema.hpp"
 #include "normalize.hpp"
+#include "actio/numeric.hpp"
 #include "portus/env.hpp"
 #include "portus/postgres.hpp"
 #include "portus/url.hpp"
@@ -112,7 +113,7 @@ int main(int count, char** arguments) try {
     const auto server = readServer(address);
     {
         portus::PostgresPool main(server.url, policy());
-        const auto there = std::stoll(main.acquire(soon())->query({"SELECT (extract(epoch FROM now()) * 1000)::bigint::text", {}, 1}, soon()).at(0).at(0).value());
+        const auto there = actio::requireNumber<std::int64_t>(main.acquire(soon())->query({"SELECT (extract(epoch FROM now()) * 1000)::bigint::text", {}, 1}, soon()).at(0).at(0).value());
         for (const std::int64_t now : {portus::now_ms(), std::int64_t{there}})
             if (now < recordedFrom || now >= recordedUntil)
                 throw std::runtime_error("the clocks are not at the day of the records; run scripts/cpp-cloud.sh golden");

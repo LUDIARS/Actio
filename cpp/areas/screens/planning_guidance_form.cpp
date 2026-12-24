@@ -2,6 +2,7 @@
 #include "planning_guidance_form.hpp"
 #include <algorithm>
 #include <set>
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 #include "portus/id.hpp"
 #include "portus/text.hpp"
@@ -249,14 +250,13 @@ Html pointFields(std::size_t index, const Json& point, const Json& points, const
 }
 
 // "name:3:rest" as its parts; a missing number is past every list.
-struct Action { std::string_view name; std::size_t first = 1000; std::string_view rest; };
-Action actionOf(std::string_view text) {
-    Action action{text.substr(0, text.find(':'))};
+struct ActionView { std::string_view name; std::size_t first = 1000; std::string_view rest; };
+ActionView actionOf(std::string_view text) {
+    ActionView action{text.substr(0, text.find(':'))};
     if (action.name.size() == text.size()) return action;
     action.rest = text.substr(action.name.size() + 1);
     const auto number = action.rest.substr(0, action.rest.find(':'));
-    if (!number.empty() && number.size() < 4 && std::ranges::all_of(number, [](char c) { return c >= '0' && c <= '9'; }))
-        action.first = static_cast<std::size_t>(std::stoi(std::string(number)));
+    if (number.size() < 4) action.first = parseNumber<std::size_t>(number).value_or(action.first);
     return action;
 }
 
@@ -302,8 +302,8 @@ bool reshape(GuidanceForm& form, std::string_view text) {
     } else if (action.name == "criterion-drop") {
         const auto split = action.rest.find(':');
         if (known && split != std::string_view::npos) {
-            const auto inner = actionOf("x:" + std::string(action.rest.substr(split + 1)));
-            points[action.first].set("criteria", without(points[action.first].at("criteria"), inner.first));
+            const auto criterion = actionOf("x:" + std::string(action.rest.substr(split + 1))).first;
+            points[action.first].set("criteria", without(points[action.first].at("criteria"), criterion));
         }
     } else if (action.name == "task-drop") {
         const auto split = action.rest.find(':');

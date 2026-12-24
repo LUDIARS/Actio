@@ -7,6 +7,7 @@
 #include "core_fixture.hpp"
 #include "group_commands.hpp"
 #include "write_input.hpp"
+#include "actio/numeric.hpp"
 
 namespace {
 using portus::Json;
@@ -16,7 +17,7 @@ void require(bool condition, const char* message) {
 }
 
 Json text(const portus::DbText& value) { return value ? Json(std::string(*value)) : Json(); }
-Json number(const portus::DbText& value) { return value ? Json(std::stod(std::string(*value))) : Json(); }
+Json number(const portus::DbText& value) { return value ? Json(actio::requireNumber<double>(*value)) : Json(); }
 bool flag(const portus::DbText& value) { return value == "true"; }
 
 // Decode one bound update value by its column position.

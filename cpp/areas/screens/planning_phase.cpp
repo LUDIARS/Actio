@@ -71,7 +71,7 @@ std::string mark(const std::string& retrospective, const std::string& next) {
 // What this answer says besides the state.
 struct Told {
     std::string error, loopError, masterError;
-    std::string_view notice;
+    std::string notice;
     bool held = false, discard = false;
 };
 
@@ -429,7 +429,7 @@ portus::Reply saveNotes(Planning& plan) {
     auto& screen = plan.screen;
     const auto reason = trimmed(lines(screen.field("notesReason")));
     if (reason.empty()) return answerWith(plan, {.error = "内容を更新する理由を入力してください。"}, 400);
-    if (!plan.has("notesMark")) return answerWith(plan, {.notice = labelOf(notices, "same")});
+    if (!plan.has("notesMark")) return answerWith(plan, {.notice = std::string(labelOf(notices, "same"))});
     const auto next = screen.field("nextSprintId");
     const auto answer = screen.send("PUT", phaseApi(plan, plan.sprint) + "/context", Json::object({
         {"expectedRevision", numberOf(screen.field("expectedRevision"))}, {"sourceFingerprint", screen.field("sourceFingerprint")},
@@ -475,7 +475,7 @@ portus::Reply steerLoop(Planning& plan, const std::string& action) {
         : screen.send("POST", base + '/' + portus::percent_encode_component(plan.sprint) + '/' + action,
               Json::object({{"expectedRevision", numberOf(screen.field("loopRevision"))}, {"reason", reason}}));
     if (!answer.error.empty()) return answerWith(plan, {.loopError = answer.error}, answer.status);
-    return answerWith(plan, {.notice = labelOf(notices, "read")});
+    return answerWith(plan, {.notice = std::string(labelOf(notices, "read"))});
 }
 
 portus::Reply changeMaster(Planning& plan, bool assigns) {
@@ -483,7 +483,7 @@ portus::Reply changeMaster(Planning& plan, bool assigns) {
     const auto answer = assigns ? plan.screen.send("PUT", plan.api("/scrum-master"), Json::object({{"clientId", client.empty() ? Json() : Json(client)}}))
                                 : plan.screen.send("DELETE", plan.api("/scrum-master"), Json::object());
     if (!answer.error.empty()) return answerWith(plan, {.masterError = answer.error}, answer.status);
-    return answerWith(plan, {.notice = labelOf(notices, "read")});
+    return answerWith(plan, {.notice = std::string(labelOf(notices, "read"))});
 }
 
 portus::Reply press(Screen& screen) {
@@ -493,7 +493,7 @@ portus::Reply press(Screen& screen) {
     if (pressed == "decide") return decide(plan);
     if (pressed == "enroll" || pressed == "pause" || pressed == "reconcile" || pressed == "release") return steerLoop(plan, pressed);
     if (pressed == "master-assign" || pressed == "master-remove") return changeMaster(plan, pressed == "master-assign");
-    return answerWith(plan, {.notice = pressed == "refresh" ? labelOf(notices, "read") : std::string_view(),
+    return answerWith(plan, {.notice = pressed == "refresh" ? std::string(labelOf(notices, "read")) : "",
                              .held = plan.has("held"), .discard = pressed == "discard"});
 }
 }
@@ -501,7 +501,7 @@ portus::Reply press(Screen& screen) {
 Html phasePart(Planning& plan) {
     if (plan.phasePanel) return *plan.phasePanel;
     if (plan.sprintRow().is_null()) return html(R"(<div id="planning-phase"></div>)");
-    return panel(plan, {.notice = labelOf(notices, plan.screen.field("notice"))});
+    return panel(plan, {.notice = std::string(labelOf(notices, plan.screen.field("notice")))});
 }
 
 void addPhaseForms(Screens& screens) { screens.post(path, press); }

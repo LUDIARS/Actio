@@ -4,6 +4,7 @@
 #include <map>
 #include "actio/log.hpp"
 #include "actio/team/notifications.hpp"
+#include "actio/numeric.hpp"
 #include "portus/util.hpp"
 #include "rows.hpp"
 #include "service_post.hpp"
@@ -54,7 +55,7 @@ std::vector<Pending> pendingRows(Call& call) {
     const auto rows = call.db().query({"SELECT id, channel, COALESCE(team_id, ''), payload::text, attempts FROM task_notifications "
         "WHERE status = 'pending' ORDER BY created_at LIMIT 50", {}, 50}, call.deadline);
     for (const auto& row : rows)
-        pending.push_back({row.at(0).value(), row.at(1).value(), row.at(2).value(), row.at(3).value(), std::stoi(row.at(4).value())});
+        pending.push_back({row.at(0).value(), row.at(1).value(), row.at(2).value(), row.at(3).value(), requireNumber<int>(row.at(4).value())});
     return pending;
 }
 

@@ -2,6 +2,7 @@
 // /tasks/chat: how a team's chat is connected, what came in as a backlog request, the conversations and the deliveries.
 #include <algorithm>
 #include <array>
+#include "actio/numeric.hpp"
 #include "portus/text.hpp"
 #include "portus/util.hpp"
 #include "screen.hpp"
@@ -19,8 +20,7 @@ struct Place {
     static Place read(const Json& query) {
         Place place{query.at("teamId").as_string(), query.at("channel").as_string(), query.at("q").as_string(), 0};
         const auto& offset = query.at("offset").as_string();
-        if (!offset.empty() && offset.size() < 8 && std::ranges::all_of(offset, [](char c) { return c >= '0' && c <= '9'; }))
-            place.offset = std::stoi(offset);
+        if (offset.size() < 8 && !offset.starts_with('-')) place.offset = parseNumber<int>(offset).value_or(0);
         return place.team.empty() ? Place{} : place;
     }
     std::string address() const {

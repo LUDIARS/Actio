@@ -92,7 +92,7 @@ EnvelopePolicy readEnvelopePolicy(const Services& services) {
     return policy;
 }
 
-Reply failureReply(const std::exception_ptr& failure, bool production) { return ::augur::invoke_observed(::augur::ContractSpec{"C-120", "2ec2693e", "areas/platform/envelope.cpp:92"}, actio::contracts::failure_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:2ec2693e */
+Reply failureReply(const std::exception_ptr& failure, bool production) { return ::augur::invoke_observed(::augur::ContractSpec{"C-120", "2ec2693e", "areas/platform/envelope.cpp:91"}, actio::contracts::failure_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:2ec2693e */
     auto body = Json::object({{"error", internal_error}});
     try {
         std::rethrow_exception(failure);
@@ -127,7 +127,7 @@ void addCorsHeaders(const EnvelopePolicy& policy, const std::string& origin, Rep
     setHeader(reply, "Access-Control-Allow-Credentials", "true");
 }
 
-Reply preflightReply(const EnvelopePolicy& policy, const portus::Headers& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-121", "e83deb96", "areas/platform/envelope.cpp:127"}, actio::contracts::preflight_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:e83deb96 */
+Reply preflightReply(const EnvelopePolicy& policy, const portus::Headers& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-121", "e83deb96", "areas/platform/envelope.cpp:126"}, actio::contracts::preflight_reply_contract, [&]() -> Reply { /* augur-inject:contract-wrap:e83deb96 */
     Reply reply(204);
     addCorsHeaders(policy, request.get("origin"), reply);
     setHeader(reply, "Access-Control-Allow-Methods", "GET,HEAD,PUT,POST,DELETE,PATCH");
@@ -172,7 +172,7 @@ std::string accessLine(const std::string& at, const std::string& method, const s
     return tag + entry.dump();
 }
 
-std::optional<std::string> parseActingFor(const std::string& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-122", "f0ea374b", "areas/platform/envelope.cpp:172", 0.01}, actio::contracts::parse_acting_for_contract, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:f0ea374b */
+std::optional<std::string> parseActingFor(const std::string& value) { return ::augur::invoke_observed(::augur::ContractSpec{"C-122", "f0ea374b", "areas/platform/envelope.cpp:171", 0.01}, actio::contracts::parse_acting_for_contract, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:f0ea374b */
     static const std::regex pattern("(discord|slack):[A-Za-z0-9_-]{1,64}");
     const std::string claim(portus::trim(value));
     // The length check keeps std::regex away from oversized input.

@@ -4,6 +4,7 @@
 #include "portus/json.hpp"
 
 namespace actio {
+// Thread-safety: thread-safe
 class IssueFields {
 public:
     // Replace one module's declarations atomically. An empty object unregisters it.

@@ -8,6 +8,7 @@
 #include <vector>
 #include "actio/external_routes.hpp"
 #include "bcrypt_verify.hpp"
+#include "actio/numeric.hpp"
 
 namespace {
 using portus::Json;
@@ -28,7 +29,7 @@ constexpr const char* hash_2b_05 = "$2b$05$0123456789./ABCDEFGHIer5R/mvL5v2l4Vbo
 constexpr const char* hash_2b_10 = "$2b$10$abcdefghijklmnopqrstuu66hvQo1lbqfIgWY9e4DeklDGfas0weq";
 
 Json text(const portus::DbText& value) { return value ? Json(std::string(*value)) : Json(); }
-Json number(const portus::DbText& value) { return value ? Json(std::stod(std::string(*value))) : Json(); }
+Json number(const portus::DbText& value) { return value ? Json(actio::requireNumber<double>(*value)) : Json(); }
 bool flag(const portus::DbText& value) { return value == "true"; }
 std::string owned(const portus::DbText& value) { return std::string(value.value()); }
 

@@ -32,7 +32,7 @@ bool insert(portus::DbConnection& connection, portus::DbDeadline deadline, const
 }
 }
 
-std::optional<std::string> aiOnlyReason(const std::vector<std::string>& recipientIds) { return ::augur::invoke_observed(::augur::ContractSpec{"C-192", "afe0d7a7", "areas/team/notifications.cpp:33"}, actio::contracts::ai_only_reason, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:afe0d7a7 */
+std::optional<std::string> aiOnlyReason(std::span<const std::string> recipientIds) { return ::augur::invoke_observed(::augur::ContractSpec{"C-192", "afe0d7a7", "areas/team/notifications.cpp:33"}, actio::contracts::ai_only_reason, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:afe0d7a7 */
     std::string skipped;
     for (const auto& id : recipientIds) {
         if (!isAiMember(id)) return std::nullopt;
@@ -59,7 +59,7 @@ Json deliveryPayload(const Notification& notification, std::string frontendUrl) 
 }
 
 std::size_t enqueueNotifications(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                 const std::vector<Notification>& notifications) {
+                                 std::span<const Notification> notifications) {
     std::size_t queued = 0;
     for (const auto& notification : notifications) {
         const auto skipped = aiOnlyReason(notification.recipientIds);
@@ -69,7 +69,7 @@ std::size_t enqueueNotifications(portus::DbConnection& connection, portus::DbDea
 }
 
 void enqueueNotificationsSafely(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                const std::vector<Notification>& notifications) noexcept {
+                                std::span<const Notification> notifications) noexcept {
     try {
         enqueueNotifications(connection, deadline, notifications);
     } catch (const std::exception& error) {

@@ -9,6 +9,8 @@
 #include <stdexcept>
 #include <openssl/evp.h>
 #include "actio/log.hpp"
+#include "actio/bytes.hpp"
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 #include "portus/env.hpp"
 #include "portus/util.hpp"
@@ -80,11 +82,9 @@ struct DerivedKey {
     ~DerivedKey() { OPENSSL_cleanse(bytes.data(), bytes.size()); }
 };
 
-const unsigned char* data(std::string_view text) { return reinterpret_cast<const unsigned char*>(text.data()); }
-
 // Node's scryptSync defaults, then AES-256-GCM without associated data.
 void derive(DerivedKey& derived, std::string_view key, std::string_view salt) {
-    if (EVP_PBE_scrypt(key.data(), key.size(), data(salt), salt.size(), 16384, 8, 1, 64 * 1024 * 1024,
+    if (EVP_PBE_scrypt(key.data(), key.size(), byteData(salt), salt.size(), 16384, 8, 1, 64 * 1024 * 1024,
                        derived.bytes.data(), derived.bytes.size()) != 1) throw std::runtime_error("scrypt");
 }
 
@@ -95,11 +95,12 @@ Sealed encrypt(std::string_view key, std::string_view salt, std::string_view iv,
     derive(derived, key, salt);
     const std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
     Sealed sealed{std::string(16, '\0'), std::string(plain.size() + 16, '\0')};
-    auto* output = reinterpret_cast<unsigned char*>(sealed.ciphertext.data());
+    auto* output = writableBytes(sealed.ciphertext);
     int written = 0;
     int tail = 0;
-    if (!cipher || EVP_EncryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(), data(iv)) != 1
-        || EVP_EncryptUpdate(cipher.get(), output, &written, data(plain), static_cast<int>(plain.size())) != 1
+    const auto size = checkedNarrow<int>(plain.size());
+    if (!cipher || !size || EVP_EncryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(), byteData(iv)) != 1
+        || EVP_EncryptUpdate(cipher.get(), output, &written, byteData(plain), *size) != 1
         || EVP_EncryptFinal_ex(cipher.get(), output + written, &tail) != 1
         || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_GET_TAG, 16, sealed.tag.data()) != 1) throw std::runtime_error("cipher");
     sealed.ciphertext.resize(static_cast<std::size_t>(written + tail));
@@ -112,12 +113,13 @@ std::string decrypt(std::string_view key, std::string_view salt, std::string_vie
     derive(derived, key, salt);
     const std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
     std::string plain(ciphertext.size() + 16, '\0');
-    auto* output = reinterpret_cast<unsigned char*>(plain.data());
+    auto* output = writableBytes(plain);
     int written = 0;
     int tail = 0;
-    if (!cipher || EVP_DecryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(), data(iv)) != 1
-        || EVP_DecryptUpdate(cipher.get(), output, &written, data(ciphertext), static_cast<int>(ciphertext.size())) != 1
-        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_SET_TAG, static_cast<int>(tag.size()), tag.data()) != 1
+    const auto size = checkedNarrow<int>(ciphertext.size()), tagSize = checkedNarrow<int>(tag.size());
+    if (!cipher || !size || !tagSize || EVP_DecryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(), byteData(iv)) != 1
+        || EVP_DecryptUpdate(cipher.get(), output, &written, byteData(ciphertext), *size) != 1
+        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_SET_TAG, *tagSize, tag.data()) != 1
         || EVP_DecryptFinal_ex(cipher.get(), output + written, &tail) != 1) throw std::runtime_error("cipher");
     plain.resize(static_cast<std::size_t>(written + tail));
     return plain;
@@ -126,7 +128,7 @@ std::string decrypt(std::string_view key, std::string_view salt, std::string_vie
 
 bool isLocalSetting(std::string_view key) { return localSettings().contains(key); }
 
-std::vector<std::string> parseSecretKeys(std::string_view list) { return ::augur::invoke_observed(::augur::ContractSpec{"C-123", "ac6177ba", "areas/platform/settings_source.cpp:97"}, actio::contracts::parse_secret_keys_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:ac6177ba */
+std::vector<std::string> parseSecretKeys(std::string_view list) { return ::augur::invoke_observed(::augur::ContractSpec{"C-123", "ac6177ba", "areas/platform/settings_source.cpp:129"}, actio::contracts::parse_secret_keys_contract, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:ac6177ba */
     std::vector<std::string> keys;
     std::string current;
     const auto finish = [&] {

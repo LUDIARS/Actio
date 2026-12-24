@@ -20,6 +20,8 @@ inline void require(bool condition, const char* why) {
 }
 
 // Records outbound requests and answers them with `answer`. Deferred work runs on another thread.
+// Requests are recorded under the mutex. A test replaces `answer` only while none is running.
+// Thread-safety: thread-compatible
 struct Outside {
     struct Request { std::string url, method, body; };
     std::function<portus::FetchResponse(const Request&)> answer = [](const Request&) { return reply(200, "{}"); };

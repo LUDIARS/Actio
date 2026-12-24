@@ -12,6 +12,7 @@
 #include <openssl/x509v3.h>
 #include "cernere_client.hpp"
 #include "fixture.hpp"
+#include "actio/bytes.hpp"
 #include "portus/event_loop.hpp"
 #include "portus/id.hpp"
 #include "portus/tls.hpp"
@@ -116,7 +117,7 @@ struct Certificate {
         X509_gmtime_adj(X509_getm_notAfter(cert.get()), 3600);
         X509_set_pubkey(cert.get(), pair.get());
         auto* name = X509_get_subject_name(cert.get());
-        X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>("localhost"), -1, -1, 0);
+        X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, actio::byteData("localhost"), -1, -1, 0);
         X509_set_issuer_name(cert.get(), name);
         auto* names = X509V3_EXT_conf_nid(nullptr, nullptr, NID_subject_alt_name, "DNS:localhost");
         X509_add_ext(cert.get(), names, -1);

@@ -9,7 +9,7 @@ namespace actio {
 // Actio stores UTC there and Node reads it as UTC, whatever TZ is set.
 // Null, infinity and years that JavaScript's Date.parse rejects become null.
 inline portus::Json epochSeconds(const portus::Json& timestamp) {
-    using namespace std::chrono;
+    namespace chrono = std::chrono;
     if (!timestamp.is_string()) return {};
     const std::string_view text = timestamp.as_string();
     if (text.size() < 19 || (text.size() > 19 && text[19] != '.') || text.ends_with(" BC")) return {};
@@ -22,9 +22,9 @@ inline portus::Json epochSeconds(const portus::Json& timestamp) {
         if (const auto [end, error] = std::from_chars(first, last, parts[i]); error != std::errc{} || end != last) return {};
         if (i > 0 && text[starts[i] - 1] != separators[i - 1]) return {};
     }
-    const auto date = year{parts[0]} / parts[1] / parts[2];
+    const auto date = chrono::year{parts[0]} / parts[1] / parts[2];
     if (!date.ok()) return {};
-    const auto at = sys_days{date} + hours{parts[3]} + minutes{parts[4]} + seconds{parts[5]};
+    const auto at = chrono::sys_days{date} + chrono::hours{parts[3]} + chrono::minutes{parts[4]} + chrono::seconds{parts[5]};
     return static_cast<long long>(at.time_since_epoch().count());
 }
 }

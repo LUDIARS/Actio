@@ -14,7 +14,7 @@ namespace actio::screens {
 namespace {
 using portus::Json;
 
-struct EventGroup { std::string_view label; std::vector<Choice> events; };
+struct EventGroup { std::string label; std::vector<Choice> events; };
 const std::array<EventGroup, 3> event_groups{{
     {"スケジュール", {{"schedule.confirmed", "時間割確定"}, {"schedule.changed", "授業予定変更"}}},
     {"予約", {{"reservation.created", "予約作成"}, {"reservation.updated", "予約変更"}, {"reservation.cancelled", "予約キャンセル"},
@@ -41,7 +41,7 @@ std::string momentOf(std::string_view iso) {
     const auto day = std::chrono::floor<std::chrono::days>(local);
     const std::chrono::year_month_day date{day};
     const std::chrono::hh_mm_ss time{local - day};
-    return std::format("{}/{}/{} {}:{:02}:{:02}", int(date.year()), unsigned(date.month()), unsigned(date.day()),
+    return std::format("{}/{}/{} {}:{:02}:{:02}", static_cast<int>(date.year()), static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()),
                        time.hours().count(), time.minutes().count(), time.seconds().count());
 }
 

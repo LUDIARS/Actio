@@ -8,6 +8,7 @@
 
 namespace actio::access {
 // Names, addresses and roles of recently seen users, in memory only and for one hour like Node's Redis cache.
+// Thread-safety: thread-safe
 class SessionCache {
 public:
     using Clock = std::chrono::steady_clock;

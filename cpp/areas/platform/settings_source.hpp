@@ -22,6 +22,8 @@ std::string sealLocalConfig(std::string_view settings, std::string_view key);
 // First four UTF-16 units and "****", or only "****" for a value that short.
 std::string maskSecret(std::string_view value);
 
+// load() runs before the first request; refresh() and the reads after it may be called from any thread.
+// Thread-safety: thread-safe
 class SettingsSource {
 public:
     struct Key { std::string name; bool hasValue; };
