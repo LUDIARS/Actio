@@ -16,6 +16,10 @@ namespace actio::pm {
 namespace {
 using portus::Json;
 
+// Reading and writing back have their own limits, so a slow read never keeps Actio's changes from going out.
+constexpr auto readLimit = std::chrono::minutes(4);
+constexpr auto writeLimit = std::chrono::minutes(4);
+
 void warn(const std::string& message, const char* reason) { logWarn("[pm] " + message + ": " + reason); }
 
 // Read again under the lock: the project may have been deleted since the caller found it.
@@ -34,16 +38,18 @@ Json Operations::synchronize(Services& services, const std::string& id) {
     Database database(services);
     const auto project = lockedProject(database, id);
     PostgresSyncStore store(database);
+    std::optional<Outside> writing;
     return syncProject(project, {store,
         [&](const Project& target) {
             database.release();
-            auto external = fetchExternalTasks(target, services);
+            auto external = fetchExternalTasks(target, Outside(services, readLimit));
             store.saveMilestones(target.id, external.milestones);
             return std::move(external.tasks);
         },
         [&](const Project& target, const Json& task) {
             database.release();
-            return writeBack(target, task, services);
+            if (!writing) writing.emplace(services, writeLimit);
+            return writeBack(target, task, *writing);
         },
         [&](std::span<const Notification> news) { enqueue(database, news); },
         [&](const Project& target, std::vector<std::string> tasks) { reviewLater(services, target, std::move(tasks)); },
