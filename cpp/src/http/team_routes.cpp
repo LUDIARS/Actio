@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 // Team membership, settings and projects.
 #include "actio/access/guards.hpp"
 #include "actio/team/ai_member.hpp"

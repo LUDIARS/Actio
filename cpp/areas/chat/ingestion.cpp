@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "ingestion.hpp"
 #include <algorithm>
 #include <cmath>

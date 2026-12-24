@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 // AI members: registration against Concordia, the executor of their tasks, and notifications nobody reads.
 #include "actio/team/ai_member.hpp"
 #include "actio/team/notifications.hpp"

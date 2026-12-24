@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #pragma once
 // Outbound HTTP for the chat area. Nothing here retries: the caller decides what an unknown outcome means.
 #include <functional>

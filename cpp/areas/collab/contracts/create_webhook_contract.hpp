@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: notification-delivery
 #pragma once
 #include <string_view>
 #include "augur/contract_runtime.hpp"

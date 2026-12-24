@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 // Pf revision tasks: the contract with Pf, the lines written into the Actio task, and the write-back.
 #include "praeforma/revision_task.hpp"
 #include "contracts/admit_revision_registration_contract.hpp"

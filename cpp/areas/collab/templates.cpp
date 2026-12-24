@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: notification-delivery
 #include "templates.hpp"
 #include <algorithm>
 #include <array>

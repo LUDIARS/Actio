@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #include "revision_task.hpp"
 #include <stdexcept>
 #include "../input/js_text.hpp"

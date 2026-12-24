@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "records.hpp"
 #include <algorithm>
 #include "all_rows.hpp"

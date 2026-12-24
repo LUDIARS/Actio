@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #pragma once
 // A database that answers by statement, and an app assembled around it. No test here opens a connection.
 #include <algorithm>

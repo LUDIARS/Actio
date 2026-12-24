@@ -1,0 +1,26 @@
+{
+  "name": "notification-delivery",
+  "description": "通知。 利用者ごとの設定と履歴、 webhook、 文面のテンプレート、 期限の知らせと送信待ちの配送。",
+  "specRefs": [
+    "spec/feature/notification/spec.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/(?:notify_routes|preferences|templates|webhooks|tests/notify)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/collab/contracts/(?:apply_code_block|create_webhook)_contract\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/team/(?:notifications|task_notify|tests/notify|include/actio/team/notifications)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/team/contracts/ai_only_reason_contract\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/db/(?:task_notifications)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

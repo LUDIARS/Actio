@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "discord_transport.hpp"
 #include <algorithm>
 #include <charconv>

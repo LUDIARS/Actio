@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #pragma once
 // The assessment and its clients live in the submodule lib/terpsichore. Without its C++ sources the build leaves out
 // this directory and its routes.

@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #include "analytics.hpp"
 #include <algorithm>
 #include <cmath>

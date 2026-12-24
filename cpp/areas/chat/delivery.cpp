@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "delivery.hpp"
 #include <algorithm>
 #include "discussion.hpp"

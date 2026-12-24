@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #include "project_plan.hpp"
 #include <algorithm>
 #include <set>

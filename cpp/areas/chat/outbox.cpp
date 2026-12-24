@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "outbox.hpp"
 #include <algorithm>
 #include "portus/crypto.hpp"

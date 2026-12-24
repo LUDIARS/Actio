@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-collaboration
 // The REST side of groups. Group schedules and events are in src/http/group_event_routes.cpp.
 #include "group_routes.hpp"
 #include "groups.hpp"

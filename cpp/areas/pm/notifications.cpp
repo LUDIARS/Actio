@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #include "notifications.hpp"
 #include <algorithm>
 #include "actio/log.hpp"

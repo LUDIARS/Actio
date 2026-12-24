@@ -1,0 +1,27 @@
+{
+  "name": "group-schedule",
+  "description": "グループの予定と時間割。 予定の作成・変更・削除と、 時限の一覧。",
+  "specRefs": [
+    "spec/feature/group/spec.md",
+    "spec/feature/calendar/spec.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/src/db/(?:group_[^/]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:group_event_routes|timetable)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:timetable)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:group_[a-z_]+?|timetable)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:group_events)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

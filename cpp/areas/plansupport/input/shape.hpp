@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #pragma once
 // The subset of zod 4.3 that the planning routes declare their inputs with. A Type reports the same accepted values,
 // output key order and messages as its zod counterpart, so fingerprints and 400 answers match the Node backend.

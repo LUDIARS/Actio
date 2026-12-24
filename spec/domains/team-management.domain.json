@@ -1,0 +1,26 @@
+{
+  "name": "team-management",
+  "description": "チームと参加者。 AI の参加者、 Concordia のチーム・プロジェクトとの同期、 変更の台帳への送信、 チーム間のスプリントの移動。",
+  "specRefs": [
+    "spec/feature/team-task/spec.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/team/(?!(?:notifications|task_notify|task_routes)\\.|tests/(?:notify|deadline)\\.|include/actio/team/notifications\\.|contracts/(?:ai_only_reason|task_deadline|task_executor)_)(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/db/(?:team_[^/]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:concordia_catalog|team_routes)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:team_(?:member|settings))(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:concordia_http|team_admin)\\.(?:cpp|hpp)$"
+    }
+  ]
+}

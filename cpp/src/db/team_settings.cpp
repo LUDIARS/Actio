@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #include "team_settings.hpp"
 #include <array>
 #include <cmath>

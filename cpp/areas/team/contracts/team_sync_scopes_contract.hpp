@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #pragma once
 #include "augur/contract_runtime.hpp"
 #include "../sync.hpp"

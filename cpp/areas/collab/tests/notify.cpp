@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: notification-delivery
 // Notification management: 400 against 401, one router under two roots, template rendering, and where secrets appear.
 #include "contracts/apply_code_block_contract.hpp"
 #include "contracts/create_webhook_contract.hpp"

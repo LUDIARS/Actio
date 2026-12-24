@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-collaboration
 // Groups over REST: which check answers first, the owner's protection, and what is logged.
 #include "contracts/can_manage_group_contract.hpp"
 #include "contracts/change_member_role_contract.hpp"

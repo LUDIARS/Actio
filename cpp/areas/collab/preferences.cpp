@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: notification-delivery
 #include "preferences.hpp"
 #include "portus/id.hpp"
 #include "support.hpp"

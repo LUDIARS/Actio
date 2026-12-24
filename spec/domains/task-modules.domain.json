@@ -1,26 +1,29 @@
 {
   "name": "task-modules",
-  "description": "プラグイン基盤。 モジュールのロード・レジストリ・権限・スキーマ同期と、 タスクプラグインの登録。",
+  "description": "タスクと課題。 作成・変更・削除と一覧、 公開の範囲、 期限、 追加の項目・コメント・つながり、 クリティカルパス。",
   "presetRules": [],
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)cpp/areas/team/(?:.*/)?[^/]+$"
+      "pathPattern": "(^|/)cpp/areas/team/(?:task_routes|tests/deadline)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "(^|/)cpp/src/db/(?:issue|task|team)_[^/]+$"
+      "pathPattern": "(^|/)cpp/areas/team/contracts/task_(?:deadline|executor)_contract\\.hpp$"
     },
     {
-      "pathPattern": "(^|/)cpp/src/http/(?:comment_events|issue_routes|task_routes|team_routes)\\.(?:cpp|hpp)$"
+      "pathPattern": "(^|/)cpp/src/db/(?:issue_[^/]+|task_(?!notifications\\.)[^/]+)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:comment_events|issue_routes|task_routes)\\.(?:cpp|hpp)$"
     },
     {
       "pathPattern": "(^|/)cpp/include/actio/(?:comment_events|issue_fields)\\.hpp$"
     },
     {
-      "pathPattern": "(^|/)cpp/contracts/(?:issue_[a-z_]+?|task_[a-z_]+?|team_[a-z_]+?)(?:_contract)?\\.hpp$"
+      "pathPattern": "(^|/)cpp/contracts/(?:issue_[a-z_]+?|task_[a-z_]+?|team_critical_path)(?:_contract)?\\.hpp$"
     },
     {
-      "pathPattern": "(^|/)cpp/tests/(?:issue_extensions|task_read|task_write|team_admin|team_critical_path)\\.(?:cpp|hpp)$"
+      "pathPattern": "(^|/)cpp/tests/(?:issue_extensions|task_read|task_write|team_critical_path)\\.(?:cpp|hpp)$"
     }
   ]
 }

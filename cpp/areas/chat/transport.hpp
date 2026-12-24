@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #pragma once
 // What a chat provider can do. Connections, messages and operations are the stored JSON records.
 #include <string>

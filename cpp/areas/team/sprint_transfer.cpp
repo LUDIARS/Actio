@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #include "sprint_transfer.hpp"
 #include <algorithm>
 #include <array>

@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: public-issues
 #include "public_issue_view.hpp"
 #include <algorithm>
 #include <chrono>

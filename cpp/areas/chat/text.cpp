@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "text.hpp"
 #include <algorithm>
 #include <charconv>

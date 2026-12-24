@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 // PM reads and edits. Every signed-in user may use every project (task-visibility.md, section 5).
 // Creation, synchronization and analysis are in cpp/areas/pm.
 #include "core_areas.hpp"

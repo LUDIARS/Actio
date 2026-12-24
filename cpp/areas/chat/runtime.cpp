@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "runtime.hpp"
 #include <chrono>
 #include "actio/log.hpp"

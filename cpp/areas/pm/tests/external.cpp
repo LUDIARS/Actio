@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 // What leaves the process: addresses, redirects, tokens, and the model's answer.
 #include "external.hpp"
 #include "merge.hpp"

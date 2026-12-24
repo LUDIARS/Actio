@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include <algorithm>
 #include "discord_commands.hpp"
 #include "portus/util.hpp"

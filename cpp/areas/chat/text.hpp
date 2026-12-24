@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #pragma once
 // JavaScript text, time and JSON rules the Node chat module relies on. Strings are UTF-8; an unpaired
 // surrogate from a remote service is kept in WTF-8 so that a stored body reads the same in Node.

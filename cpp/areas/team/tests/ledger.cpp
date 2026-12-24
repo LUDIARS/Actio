@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 // The Concordia change ledger: what becomes an event, and that sending never reaches the caller.
 #include <cstdlib>
 #include "actio/team/ledger.hpp"

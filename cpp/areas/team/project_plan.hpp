@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #pragma once
 // What Concordia's project list changes, without touching the database (Node's cc-project-parse and cc-project-plan).
 #include <map>

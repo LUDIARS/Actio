@@ -1,0 +1,14 @@
+{
+  "name": "chat-integration",
+  "description": "チームのチャット連携。 Slack と Discord への投稿、 受付と審査、 コマンドの受け口。",
+  "specRefs": [
+    "spec/feature/sprint-chat-integration.md"
+  ],
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/areas/chat/(?:.*/)?[^/]+$"
+    }
+  ]
+}

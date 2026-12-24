@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #pragma once
 #include <stdexcept>
 #include <string>

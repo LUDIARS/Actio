@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "triggers.hpp"
 #include "text.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:8f95f428 */

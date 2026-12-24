@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #include "pm_decomposition_read.hpp"
 #include <algorithm>
 #include <format>

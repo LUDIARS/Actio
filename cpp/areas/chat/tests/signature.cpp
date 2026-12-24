@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 // Discord's request signature. The vectors come from Node: crypto.sign(null, "1790510400" + body, key).
 #include "signature.hpp"
 #include "fixture.hpp"

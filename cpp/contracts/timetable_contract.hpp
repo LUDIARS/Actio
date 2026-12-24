@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 #pragma once
 #include "augur/contract_runtime.hpp"
 #include "portus/json.hpp"

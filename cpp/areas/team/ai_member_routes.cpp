@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 // Registering a Concordia delegation template as a team's AI member. The listing stays with the team members.
 #include "actio/log.hpp"
 #include "actio/team/ai_member.hpp"

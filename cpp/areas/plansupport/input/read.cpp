@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #include "read.hpp"
 #include "write_input.hpp"
 

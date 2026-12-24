@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-collaboration
 #include "groups.hpp"
 #include <algorithm>
 #include <array>

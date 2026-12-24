@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 // The runtime lease: Node and this process share one row, and only its holder works.
 #include "fixture.hpp"
 #include "outbox.hpp"

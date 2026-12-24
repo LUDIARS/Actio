@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #include "pm_project_write.hpp"
 #include "pm_project_read.hpp"
 #include "pm_source_config.hpp"

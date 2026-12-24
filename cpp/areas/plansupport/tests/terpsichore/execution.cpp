@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 // One batch handed to Concordia: reserved before the send, never sent twice, and settled by the correlation alone.
 #include <array>
 #include <future>

@@ -3,7 +3,7 @@ type: feature
 id: AT-BACKLOG-PLANNING
 title: バックログ・スプリント・Pf仕様精査
 service: actio
-domain: task-modules
+domain: sprint-human-gates
 updated: 2026-12-22
 ---
 

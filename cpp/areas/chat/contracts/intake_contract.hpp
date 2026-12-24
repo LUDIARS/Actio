@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #pragma once
 #include "augur/contract_runtime.hpp"
 #include "portus/json.hpp"

@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 // The Concordia project summary: what the database cannot show.
 #include "project_sprints.hpp"
 #include "support.hpp"

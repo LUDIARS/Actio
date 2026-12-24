@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 #include "group_events.hpp"
 #include <string>
 #include <vector>

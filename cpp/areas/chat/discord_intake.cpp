@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "discord_intake.hpp"
 #include "text.hpp"
 #include "triggers.hpp"

@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "setup_store.hpp"
 #include <algorithm>
 #include "portus/id.hpp"

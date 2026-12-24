@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 #include "group_schedule.hpp"
 #include <string>
 #include "portus/id.hpp"

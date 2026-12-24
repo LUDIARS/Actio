@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 #include "group_event_input.hpp"
 #include <limits>
 #include "write_input.hpp"

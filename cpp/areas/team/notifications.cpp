@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: notification-delivery
 #include "actio/team/notifications.hpp"
 #include "actio/log.hpp"
 #include "actio/team/ai_member.hpp"

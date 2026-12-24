@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 // The rules of one synchronization without PostgreSQL or outside services.
 #include "sync.hpp"
 #include "pm_tracked_task.hpp"

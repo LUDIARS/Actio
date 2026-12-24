@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: external-api
 #include "external_reminders.hpp"
 #include <string>
 #include "all_rows.hpp"

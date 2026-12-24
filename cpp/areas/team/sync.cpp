@@ -1,4 +1,4 @@
-// Domain: task-modules
+// Domain: team-management
 #include "sync.hpp"
 #include <algorithm>
 #include "actio/log.hpp"

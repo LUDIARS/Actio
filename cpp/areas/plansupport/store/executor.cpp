@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #include "executor.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:ea8e0c85 */
 #include "../contracts/align_executor_contract.hpp" /* augur-inject:contract-predicate:14b6538e */

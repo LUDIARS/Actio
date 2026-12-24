@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: external-api
 #include "external_calendar.hpp"
 #include <string>
 #include <vector>

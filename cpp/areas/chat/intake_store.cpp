@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "intake_store.hpp"
 #include <algorithm>
 #include <optional>

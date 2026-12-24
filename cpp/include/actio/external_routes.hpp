@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: external-api
 #pragma once
 #include <memory>
 #include "portus/db.hpp"

@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: project-management
 #include "sync.hpp"
 #include <algorithm>
 #include <set>

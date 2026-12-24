@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 #include "signature.hpp"
 #include <cmath>
 #include <memory>

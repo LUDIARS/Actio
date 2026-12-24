@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 // Registering a reviewed Pf spec: the order of the refusals, the locks, and fingerprints equal to Node's.
 #include "praeforma/routes.hpp"
 #include "fakes.hpp"

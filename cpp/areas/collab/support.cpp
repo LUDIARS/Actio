@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-collaboration
 #include "support.hpp"
 #include <limits>
 #include "write_input.hpp"

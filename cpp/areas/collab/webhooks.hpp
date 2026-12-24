@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: notification-delivery
 #pragma once
 // Outgoing webhook endpoints. The secret leaves this file only in
 // the results of createWebhook and rotateWebhookSecret.

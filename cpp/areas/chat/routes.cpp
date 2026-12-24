@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 // The signed-in chat routes below /api/teams. Checks run in Node's order: membership, a person, leadership, body.
 #include "routes.hpp"
 #include <algorithm>

@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 // Group events and timetable schedules. The rest of the groups is in cpp/areas/collab.
 #include "actio/access/group_activity.hpp"
 #include "core_areas.hpp"

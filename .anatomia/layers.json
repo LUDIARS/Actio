@@ -18,10 +18,6 @@
       "layer": "presentation"
     },
     {
-      "glob": "cpp/areas/*",
-      "layer": "application"
-    },
-    {
       "glob": "cpp/src/app/*",
       "layer": "application"
     },
@@ -43,6 +39,162 @@
     },
     {
       "glob": "cpp/replay/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/src/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/include/actio/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/access/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/access/include/actio/access/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/chat/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/collab/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/plansupport/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/plansupport/input/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/plansupport/praeforma/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/plansupport/terpsichore/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/platform/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/pm/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/autonomous/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/dialogue/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/scrum_master/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/terpsichore/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/terpsichore/autonomous/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/sprint/terpsichore/dialogue/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/team/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/team/include/actio/team/*",
+      "layer": "application"
+    },
+    {
+      "glob": "cpp/areas/plansupport/store/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "cpp/areas/sprint/store/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "cpp/areas/sprint/terpsichore/store/*",
+      "layer": "infrastructure"
+    },
+    {
+      "glob": "cpp/web/public/*",
+      "layer": "presentation"
+    },
+    {
+      "glob": "cpp/admin/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/replay/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/web/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/access/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/chat/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/collab/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/plansupport/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/platform/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/pm/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/screens/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/sprint/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/team/tests/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/plansupport/tests/terpsichore/*",
+      "layer": "shared"
+    },
+    {
+      "glob": "cpp/areas/sprint/tests/terpsichore/*",
       "layer": "shared"
     }
   ]

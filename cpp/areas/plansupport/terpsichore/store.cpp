@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: planning-support
 #include "store.hpp"
 #include <set>
 #include "backlog_rows.hpp"

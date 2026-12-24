@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: chat-integration
 // The contract predicates hold for the real functions and notice a wrong result.
 #include "contracts/command_contract.hpp"
 #include "contracts/delivery_contract.hpp"

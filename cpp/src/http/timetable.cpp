@@ -1,4 +1,4 @@
-// Domain: external-modules
+// Domain: group-schedule
 #include "actio/timetable.hpp"
 #include <format>
 #include "augur/contract_runtime.hpp" /* augur-inject:import:6ef8efb5 */
