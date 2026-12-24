@@ -8,7 +8,7 @@
 #include "../../contracts/task_delete_contract.hpp" /* augur-inject:contract-predicate:d5a463bf */
 
 namespace actio {
-portus::Json deleteTask(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view owner, std::string_view id) { return ::augur::invoke_observed(::augur::ContractSpec{"C-38", "e41fe07b", "src/db/task_delete.cpp:10"}, actio::contracts::task_delete, [&]() -> portus::Json { /* augur-inject:contract-wrap:e41fe07b */
+portus::Json deleteTask(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view owner, std::string_view id) { return ::augur::invoke_observed(::augur::ContractSpec{"C-38", "e41fe07b", "src/db/task_delete.cpp:9"}, actio::contracts::task_delete, [&]() -> portus::Json { /* augur-inject:contract-wrap:e41fe07b */
     if (id.empty() || id.contains('\0')) throw WriteError("Task not found", 404);
     const auto team = portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTaskWrites(connection, deadline);

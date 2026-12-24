@@ -10,6 +10,7 @@
 #include "actio/app.hpp"
 #include "records.hpp"
 #include "text.hpp"
+#include "actio/numeric.hpp"
 
 namespace actio::chat::test {
 using portus::Json;
@@ -88,7 +89,7 @@ struct FakePool final : portus::DbPool {
                     if (std::get<0>(key) == text(0) && std::get<1>(key) == text(1)) rows.emplace_back(std::get<2>(key), &row);
                 }
                 std::ranges::stable_sort(rows, [](const auto& a, const auto& b) { return a.second->updatedAt > b.second->updatedAt; });
-                const auto start = std::stoul(text(3)), size = std::stoul(text(2));
+                const auto start = actio::requireNumber<std::size_t>(text(3)), size = actio::requireNumber<std::size_t>(text(2));
                 for (auto i = start; i < rows.size() && i < start + size; ++i) result.append({rows[i].second->body});
             } else if (sql.contains("WHERE kind='connection'")) {
                 for (const auto& [key, row] : tables.records) {

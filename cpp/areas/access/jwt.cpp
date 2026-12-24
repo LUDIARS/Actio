@@ -8,6 +8,8 @@
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include <openssl/param_build.h>
+#include "actio/bytes.hpp"
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 
 namespace actio::access {
@@ -22,8 +24,6 @@ using ParamBuilder = std::unique_ptr<OSSL_PARAM_BLD, Release<OSSL_PARAM_BLD_free
 using Params = std::unique_ptr<OSSL_PARAM, Release<OSSL_PARAM_free>>;
 using KeyContext = std::unique_ptr<EVP_PKEY_CTX, Release<EVP_PKEY_CTX_free>>;
 using DigestContext = std::unique_ptr<EVP_MD_CTX, Release<EVP_MD_CTX_free>>;
-
-const unsigned char* bytes(std::string_view text) { return reinterpret_cast<const unsigned char*>(text.data()); }
 
 Json decodePart(std::string_view part) {
     std::string text;
@@ -45,9 +45,10 @@ const EVP_MD* hmacDigest(std::string_view algorithm) {
 std::string hmac(const EVP_MD* digest, std::string_view secret, std::string_view data) {
     unsigned char out[EVP_MAX_MD_SIZE];
     unsigned int size = 0;
-    if (!HMAC(digest, secret.data(), static_cast<int>(secret.size()), bytes(data), data.size(), out, &size))
+    const auto keySize = checkedNarrow<int>(secret.size());
+    if (!keySize || !HMAC(digest, secret.data(), *keySize, byteData(data), data.size(), out, &size))
         throw std::runtime_error("HMAC failed");
-    return {reinterpret_cast<const char*>(out), size};
+    return {out, out + size};
 }
 
 // jsonwebtoken's nbf and exp checks: absent claims pass, claims that are not numbers fail.
@@ -69,15 +70,16 @@ bool audienceMatches(const Json& audience, const std::vector<std::string>& expec
 Bignum readNumber(const Json& value) {
     std::string raw;
     if (value.as_string().empty() || !portus::base64_decode(value.as_string(), raw)) return {};
-    return Bignum(BN_bin2bn(bytes(raw), static_cast<int>(raw.size()), nullptr));
+    const auto size = checkedNarrow<int>(raw.size());
+    return Bignum(size ? BN_bin2bn(byteData(raw), *size, nullptr) : nullptr);
 }
 }
 
-std::optional<Jwt> parseJwt(std::string_view token) {
+std::optional<JwtView> parseJwt(std::string_view token) {
     const auto first = token.find('.');
     const auto second = first == std::string_view::npos ? first : token.find('.', first + 1);
     if (second == std::string_view::npos || token.find('.', second + 1) != std::string_view::npos) return std::nullopt;
-    Jwt jwt{decodePart(token.substr(0, first)), decodePart(token.substr(first + 1, second - first - 1)),
+    JwtView jwt{decodePart(token.substr(0, first)), decodePart(token.substr(first + 1, second - first - 1)),
             token.substr(0, second), token.substr(second + 1)};
     if (!jwt.header.is_object() || !jwt.claims.is_object() || jwt.signature.empty()) return std::nullopt;
     return jwt;
@@ -99,14 +101,14 @@ std::string signServiceToken(const Json& claims, std::string_view secret) {
     return signedPart + '.' + portus::base64url_encode(hmac(EVP_sha256(), secret, signedPart));
 }
 
-Json verifyAccessAssertion(const Jwt& assertion, const PublicKey& key, const AccessExpectation& expected,
+Json verifyAccessAssertion(const JwtView& assertion, const PublicKey& key, const AccessExpectation& expected,
                            std::int64_t now) {
     std::string signature;
     if (!key || assertion.header.at("alg") != Json("RS256") || !portus::base64_decode(assertion.signature, signature))
         return {};
     const DigestContext context(EVP_MD_CTX_new());
     if (!context || EVP_DigestVerifyInit(context.get(), nullptr, EVP_sha256(), nullptr, key.get()) != 1
-        || EVP_DigestVerify(context.get(), bytes(signature), signature.size(), bytes(assertion.signedPart),
+        || EVP_DigestVerify(context.get(), byteData(signature), signature.size(), byteData(assertion.signedPart),
                             assertion.signedPart.size()) != 1) return {};
     const auto& claims = assertion.claims;
     if (!withinLifetime(claims, now, accessSkewSeconds) || !audienceMatches(claims.at("aud"), expected.audiences)

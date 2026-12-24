@@ -116,10 +116,10 @@ void checkExecutor() {
 void checkNotifications() {
     using actio::team::Notification;
     using actio::team::aiOnlyReason;
-    require(aiOnlyReason({"ai:a", "ai:b"}) == "recipient is an AI member (ai:a, ai:b); human notification was not sent"
-        && !aiOnlyReason({"ai:a", "alice"}) && !aiOnlyReason({}), "recipient split differs");
-    require(actio::contracts::ai_only_reason.post(aiOnlyReason({"ai:a"}), {"ai:a"})
-        && !actio::contracts::ai_only_reason.post(std::nullopt, {"ai:a"}), "recipient contract differs");
+    require(aiOnlyReason(std::vector<std::string>{"ai:a", "ai:b"}) == "recipient is an AI member (ai:a, ai:b); human notification was not sent"
+        && !aiOnlyReason(std::vector<std::string>{"ai:a", "alice"}) && !aiOnlyReason({}), "recipient split differs");
+    require(actio::contracts::ai_only_reason.post(aiOnlyReason(std::vector<std::string>{"ai:a"}), std::vector<std::string>{"ai:a"})
+        && !actio::contracts::ai_only_reason.post(std::nullopt, std::vector<std::string>{"ai:a"}), "recipient contract differs");
 
     Fixture app;
     app.pool->answer = [](const ScriptedPool::Query& query, portus::DbResult& result) {

@@ -8,6 +8,7 @@
 #include "portus/thread_pool.hpp"
 
 namespace actio {
+// Thread-safety: thread-safe
 class CommentEvents {
 public:
     using Subscriber = std::function<void(std::string_view topic, const portus::Json& payload,

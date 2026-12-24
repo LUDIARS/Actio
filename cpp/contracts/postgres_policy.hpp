@@ -6,8 +6,7 @@
 
 namespace actio::contracts {
 inline const auto postgres_policy = augur::post_only([](const db::PostgresPolicy& policy) {
-    using namespace std::chrono_literals;
-    return policy.capacity == 10 && policy.acquire_timeout == 10s
-        && policy.statement_timeout == 7s && policy.keepalive_idle == 15s;
+    return policy.capacity == 10 && policy.acquire_timeout == std::chrono::seconds(10)
+        && policy.statement_timeout == std::chrono::seconds(7) && policy.keepalive_idle == std::chrono::seconds(15);
 });
 }

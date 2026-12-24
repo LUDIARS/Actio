@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <openssl/evp.h>
+#include "actio/bytes.hpp"
 #include "portus/crypto.hpp"
 
 namespace actio::access {
@@ -28,12 +29,12 @@ std::string preAuth(std::initializer_list<std::string_view> pieces) {
 }
 
 bool verifyEd25519(std::string_view key, std::string_view message, std::string_view signature) {
-    const auto* raw = reinterpret_cast<const unsigned char*>(key.data());
+    const auto* raw = byteData(key);
     const PublicKey publicKey(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr, raw, key.size()), EVP_PKEY_free);
     const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
     return publicKey && context && EVP_DigestVerifyInit(context.get(), nullptr, nullptr, nullptr, publicKey.get()) == 1
-        && EVP_DigestVerify(context.get(), reinterpret_cast<const unsigned char*>(signature.data()), signature.size(),
-                            reinterpret_cast<const unsigned char*>(message.data()), message.size()) == 1;
+        && EVP_DigestVerify(context.get(), byteData(signature), signature.size(),
+                            byteData(message), message.size()) == 1;
 }
 
 // The claim checks of the `paseto` package: a registered claim of the wrong type refuses the token.

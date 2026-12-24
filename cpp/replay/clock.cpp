@@ -18,6 +18,7 @@ std::time_t shift() {
 
 extern "C" {
 int clock_gettime(clockid_t clock, timespec* out) noexcept {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): dlsym は関数の場所を void* で返す (§C2.5)
     static const auto real = reinterpret_cast<int (*)(clockid_t, timespec*)>(::dlsym(RTLD_NEXT, "clock_gettime"));
     const int result = real(clock, out);
     // Waiting goes by the other clocks, which stay as they are.

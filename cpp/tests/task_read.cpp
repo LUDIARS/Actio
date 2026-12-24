@@ -34,7 +34,7 @@ bool matchesTaskPageOrder(std::string_view sql, std::string_view sort) { return 
 struct FixturePool final : portus::DbPool {
     std::size_t calls = 0;
     bool timeout = false;
-    std::string_view expectedSort = "default";
+    std::string expectedSort = "default";
 
     class Connection final : public portus::DbConnection {
     public:

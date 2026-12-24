@@ -12,6 +12,7 @@
 namespace actio::access {
 // The logins that are under way. The verifier stays in this process; the browser holds a key to its own login and
 // Cernere carries the state between them. A restart forgets them, and the reader presses the button again.
+// Thread-safety: thread-safe
 class PendingLogins {
 public:
     static constexpr std::int64_t lifetimeMs = 10 * 60 * 1000;

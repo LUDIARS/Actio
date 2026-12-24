@@ -6,6 +6,7 @@
 #include <format>
 #include "help.hpp"
 #include "menu.hpp"
+#include "actio/numeric.hpp"
 #include "portus/util.hpp"
 #include "screen.hpp"
 
@@ -21,22 +22,23 @@ int weekday(const year_month_day& date) { return static_cast<int>(std::chrono::w
 
 year_month_day today() {
     const auto text = japanInput(portus::now_ms());
-    const auto number = [&](std::size_t at, std::size_t size) { return std::stoi(text.substr(at, size)); };
-    return {std::chrono::year(number(0, 4)), std::chrono::month(unsigned(number(5, 2))), std::chrono::day(unsigned(number(8, 2)))};
+    const auto number = [&](std::size_t at, std::size_t size) { return requireNumber<unsigned>(std::string_view(text).substr(at, size)); };
+    return {std::chrono::year(static_cast<int>(number(0, 4))), std::chrono::month(number(5, 2)), std::chrono::day(number(8, 2))};
 }
 
 // "2026-12", or this month for anything else.
 std::chrono::year_month chosenMonth(const std::string& text, const year_month_day& now) {
     const auto digit = [&](std::size_t at) { return text[at] >= '0' && text[at] <= '9'; };
     if (text.size() == 7 && text[4] == '-' && digit(0) && digit(1) && digit(2) && digit(3) && digit(5) && digit(6)) {
-        const std::chrono::year_month month{std::chrono::year(std::stoi(text.substr(0, 4))), std::chrono::month(unsigned(std::stoi(text.substr(5))))};
-        if (month.ok() && int(month.year()) >= 1000) return month;
+        const std::chrono::year_month month{std::chrono::year(requireNumber<int>(std::string_view(text).substr(0, 4))),
+                                           std::chrono::month(requireNumber<unsigned>(std::string_view(text).substr(5)))};
+        if (month.ok() && static_cast<int>(month.year()) >= 1000) return month;
     }
     return now.year() / now.month();
 }
 
 std::string monthAddress(const std::chrono::year_month& month, const year_month_day& now) {
-    return month == now.year() / now.month() ? "/" : std::format("/?month={:04}-{:02}", int(month.year()), unsigned(month.month()));
+    return month == now.year() / now.month() ? "/" : std::format("/?month={:04}-{:02}", static_cast<int>(month.year()), static_cast<unsigned>(month.month()));
 }
 
 struct Schedule { std::string title, group; int day = 0, period = 0; };
@@ -77,7 +79,7 @@ Html calendar(const std::vector<Schedule>& schedules, const std::chrono::year_mo
     for (const auto& one : schedules) if (one.day >= 0 && one.day < 7) ++counts[one.day];
     Html cells;
     for (const auto name : day_names) cells += html(R"(<div class="home-day-name">{}</div>)", name);
-    const int before = weekday(month / 1), days = int(unsigned((month / std::chrono::last).day()));
+    const int before = weekday(month / 1), days = static_cast<int>(static_cast<unsigned>((month / std::chrono::last).day()));
     for (int cell = 0; cell < before + days || cell % 7; ++cell) {
         const int day = cell - before + 1;
         if (day < 1 || day > days) { cells += html(R"(<div class="home-day"></div>)"); continue; }
@@ -91,7 +93,7 @@ Html calendar(const std::vector<Schedule>& schedules, const std::chrono::year_mo
 <span>{}年{}月</span>
 <a class="button" role="button" id="home-month-after" aria-label="次の月" href="{}" data-swap="home-calendar">→</a></div></div>
 <div class="home-month">{}</div>
-<div class="home-legend"><span></span>グループ予定</div></div>)", turn(-1), int(month.year()), unsigned(month.month()), turn(1), cells);
+<div class="home-legend"><span></span>グループ予定</div></div>)", turn(-1), static_cast<int>(month.year()), static_cast<unsigned>(month.month()), turn(1), cells);
 }
 
 std::string_view priorityLabel(std::string_view priority) {

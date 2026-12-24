@@ -165,7 +165,8 @@ struct Running {
             backend = std::make_unique<portus::HttpServer>(thread.loop(), backendOptions());
             backendPort = backend->listen(0);
             web = std::make_unique<actio::web::Server>(thread.loop(), actio::web::Config{
-                "127.0.0.1", 0, dist.path, "localhost", backendPort, std::move(hostHeader), {"actio.example.com"}});
+                .host = "127.0.0.1", .port = 0, .dist = dist.path, .backendHost = "localhost", .backendPort = backendPort,
+                .backendHostHeader = std::move(hostHeader), .allowedHosts = {"actio.example.com"}});
             port = web->listen();
         });
     }

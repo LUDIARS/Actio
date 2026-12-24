@@ -8,6 +8,7 @@
 #include "lorica/byte_view.hpp"
 #include "lorica/checked_size.hpp"
 #include "lorica/input_budget.hpp"
+#include "actio/numeric.hpp"
 #include "portus/util.hpp"
 
 namespace actio {
@@ -55,7 +56,7 @@ std::vector<std::string> parseStatuses(const std::string& raw) {
 std::chrono::minutes parseOffset(const std::string& zone) {
     using namespace std::chrono;
     if (zone.size() < 5) return minutes::zero();
-    const auto offset = hours(std::stoi(zone.substr(1, 2))) + minutes(std::stoi(zone.substr(zone.size() - 2)));
+    const auto offset = hours(requireNumber<int>(zone.substr(1, 2))) + minutes(requireNumber<int>(zone.substr(zone.size() - 2)));
     return zone.front() == '-' ? -offset : offset;
 }
 
@@ -68,17 +69,17 @@ std::optional<std::string> isoDate(const std::string& raw) {
     std::smatch match;
     if (!std::regex_match(raw, match, pattern)) return std::nullopt;
     using namespace std::chrono;
-    const auto yearValue = std::stoi(match[1].str());
-    const auto monthValue = static_cast<unsigned>(std::stoi(match[2].str()));
-    const auto dayValue = static_cast<unsigned>(std::stoi(match[3].str()));
+    const auto yearValue = requireNumber<int>(match[1].str());
+    const auto monthValue = requireNumber<unsigned>(match[2].str());
+    const auto dayValue = requireNumber<unsigned>(match[3].str());
     const auto date = year(yearValue) / month(monthValue) / day(dayValue);
     if (!date.ok()) return std::nullopt;
     const auto midnight = duration_cast<milliseconds>(sys_days(date).time_since_epoch());
     if (!match[4].matched) return std::to_string(midnight.count());
-    const auto hour = std::stoi(match[4].str());
-    const auto minute = std::stoi(match[5].str());
-    const auto second = match[6].matched ? std::stoi(match[6].str()) : 0;
-    const auto fractionMs = match[7].matched ? std::stoi((match[7].str() + "00").substr(0, 3)) : 0;
+    const auto hour = requireNumber<int>(match[4].str());
+    const auto minute = requireNumber<int>(match[5].str());
+    const auto second = match[6].matched ? requireNumber<int>(match[6].str()) : 0;
+    const auto fractionMs = match[7].matched ? requireNumber<int>((match[7].str() + "00").substr(0, 3)) : 0;
     if (hour > 24 || minute > 59 || second > 59 || (hour == 24 && (minute || second || fractionMs)))
         return std::nullopt;
     return std::to_string((midnight + hours(hour) + minutes(minute) + seconds(second)

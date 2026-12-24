@@ -32,7 +32,7 @@ std::string day(const Json& value) {
     if (!at) return "—";
     const std::chrono::sys_time<std::chrono::milliseconds> japan{std::chrono::milliseconds(*at) + std::chrono::hours(9)};
     const std::chrono::year_month_day date{std::chrono::floor<std::chrono::days>(japan)};
-    return std::format("{}/{}/{}", int(date.year()), unsigned(date.month()), unsigned(date.day()));
+    return std::format("{}/{}/{}", static_cast<int>(date.year()), static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()));
 }
 
 Html titleCell(const Json& issue) {

@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cmath>
 #include <stdexcept>
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:eb88dc90 */
 #include "../../contracts/backlog_fingerprint_contract.hpp" /* augur-inject:contract-predicate:3c61885e */
@@ -21,7 +22,8 @@ void appendNumber(std::string& json, double number) {
     if (converted.ec != std::errc{}) throw std::logic_error("Cannot serialize a backlog number");
     const std::string_view scientific(buffer, converted.ptr);
     const auto e = scientific.find('e');
-    const auto exponent = std::stoi(std::string(scientific.substr(e + 1)));
+    // to_chars always signs the exponent, and from_chars reads no plus sign.
+    const auto exponent = requireNumber<int>(scientific.substr(scientific[e + 1] == '+' ? e + 2 : e + 1));
     if (exponent < -6 || exponent >= 21) {
         json += scientific.substr(0, e + 1);
         if (exponent >= 0) json += '+';
@@ -94,7 +96,7 @@ void appendJson(std::string& json, const Json& value) {
 }
 }
 
-std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "d85919d5", "src/db/backlog_fingerprint.cpp:95", 0.01}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:d85919d5 */
+std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "d85919d5", "src/db/backlog_fingerprint.cpp:97", 0.01}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:d85919d5 */
     std::string json;
     appendJson(json, row);
     return portus::hex(portus::sha256(json));

@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include "../store/contracts.hpp"
 #include "planning_unicode.hpp"
+#include "actio/numeric.hpp"
 #include "portus/url.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
@@ -36,7 +37,7 @@ bool dateTime(const std::string& text) {
     if (text.size() < 17 || text.back() != 'Z' || text[4] != '-' || text[7] != '-' || text[10] != 'T' || text[13] != ':') return false;
     const auto number = [&](std::size_t at, std::size_t size) {
         const auto part = std::string_view(text).substr(at, size);
-        return digits(part) ? std::stoi(std::string(part)) : 10000;
+        return digits(part) ? requireNumber<int>(part) : 10000;
     };
     const std::chrono::year_month_day date{std::chrono::year(number(0, 4)), std::chrono::month(static_cast<unsigned>(number(5, 2) % 100)),
                                            std::chrono::day(static_cast<unsigned>(number(8, 2) % 100))};

@@ -46,7 +46,7 @@ void requireGroupEvent(DbConnection& connection, DbDeadline deadline, std::strin
         throw WriteError("Event not found", 404);
 }
 
-Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-49", "88302bfa", "src/db/group_events.cpp:45"}, actio::contracts::group_event_list, [&]() -> Json { /* augur-inject:contract-wrap:88302bfa */
+Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-49", "88302bfa", "src/db/group_events.cpp:44"}, actio::contracts::group_event_list, [&]() -> Json { /* augur-inject:contract-wrap:88302bfa */
     const auto sql = "SELECT " + std::string(group_event_document)
         + " FROM group_events WHERE group_id = $1 ORDER BY date, created_at, id";
     auto events = Json::array();
@@ -55,7 +55,7 @@ Json listGroupEvents(DbConnection& connection, DbDeadline deadline, std::string_
     return Json::object({{"events", std::move(events)}});
 }, connection, deadline, group); /* augur-inject:contract-end:88302bfa */ }
 
-Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-50", "9f57d07c", "src/db/group_events.cpp:54"}, actio::contracts::group_event_create, [&]() -> Json { /* augur-inject:contract-wrap:9f57d07c */
+Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view author, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-50", "9f57d07c", "src/db/group_events.cpp:53"}, actio::contracts::group_event_create, [&]() -> Json { /* augur-inject:contract-wrap:9f57d07c */
     const auto columns = groupEventCreate(input);
     std::vector<std::optional<std::string>> values{portus::uuidv4(), std::string(group)};
     values.insert(values.end(), columns.values.begin(), columns.values.end());
@@ -70,7 +70,7 @@ Json createGroupEvent(DbConnection& connection, DbDeadline deadline, std::string
 }, connection, deadline, group, author, input); /* augur-inject:contract-end:9f57d07c */ }
 
 Json updateGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view event,
-                      const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-51", "697edc74", "src/db/group_events.cpp:68"}, actio::contracts::group_event_update, [&]() -> Json { /* augur-inject:contract-wrap:697edc74 */
+                      const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-51", "697edc74", "src/db/group_events.cpp:67"}, actio::contracts::group_event_update, [&]() -> Json { /* augur-inject:contract-wrap:697edc74 */
     const auto columns = groupEventUpdate(input);
     std::vector<std::optional<std::string>> values{std::string(event), std::string(group)};
     for (std::size_t column = 0; column < group_event_keys.size(); ++column) {
@@ -102,7 +102,7 @@ std::string deleteGroupEventTitle(DbConnection& connection, DbDeadline deadline,
     return std::move(rows.front().at(0).value());
 }
 
-Json deleteGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view event) { return ::augur::invoke_observed(::augur::ContractSpec{"C-52", "4cde0529", "src/db/group_events.cpp:101"}, actio::contracts::group_event_delete, [&]() -> Json { /* augur-inject:contract-wrap:4cde0529 */
+Json deleteGroupEvent(DbConnection& connection, DbDeadline deadline, std::string_view group, std::string_view event) { return ::augur::invoke_observed(::augur::ContractSpec{"C-52", "4cde0529", "src/db/group_events.cpp:100"}, actio::contracts::group_event_delete, [&]() -> Json { /* augur-inject:contract-wrap:4cde0529 */
     deleteGroupEventTitle(connection, deadline, group, event);
     return Json::object({{"deleted", event}});
 }, connection, deadline, group, event); /* augur-inject:contract-end:4cde0529 */ }

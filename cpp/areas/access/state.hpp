@@ -9,6 +9,8 @@
 
 namespace actio::access {
 // Shared by the identity, the user directory and the routes of this area.
+// configure() runs before the first request; everything after it may be called from any thread.
+// Thread-safety: thread-safe
 struct AccessState {
     explicit AccessState(std::weak_ptr<Services> services) : services(std::move(services)) {}
 

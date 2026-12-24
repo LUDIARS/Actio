@@ -9,7 +9,8 @@
 namespace actio { void register_screens(Area& area); }
 
 namespace screen_test {
-using namespace platform_test;
+using platform_test::Client, platform_test::FixedIdentity, platform_test::header, platform_test::Json, platform_test::Request, platform_test::require,
+    platform_test::services, platform_test::Settings;
 
 struct Api {
     // Answers by method and path. Anything else is {} with 200.

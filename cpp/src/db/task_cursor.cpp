@@ -2,6 +2,7 @@
 #include "task_list_query.hpp"
 #include <cmath>
 #include <cstdint>
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 
 namespace actio {
@@ -59,13 +60,13 @@ std::optional<portus::Json> decodeTaskCursor(std::string_view raw, TaskSort sort
 std::string encodeTaskCursor(const portus::DbRow& row, TaskSort sort) {
     auto key = portus::Json::object({{"v", 1}, {"sort", sortName(sort)}});
     if (sort == TaskSort::updated) {
-        key.set("updatedAt", std::stoll(row.at(2).value()));
+        key.set("updatedAt", requireNumber<std::int64_t>(row.at(2).value()));
     } else {
-        key.set("rank", std::stoi(row.at(5).value()));
+        key.set("rank", requireNumber<int>(row.at(5).value()));
         if (sort == TaskSort::personal) {
             const auto& deadline = row.at(4);
-            key.set("deadline", deadline ? portus::Json(std::stoll(*deadline)) : portus::Json());
-            key.set("createdAt", std::stoll(row.at(3).value()));
+            key.set("deadline", deadline ? portus::Json(requireNumber<std::int64_t>(*deadline)) : portus::Json());
+            key.set("createdAt", requireNumber<std::int64_t>(row.at(3).value()));
         }
     }
     key.set("id", row.at(1).value());

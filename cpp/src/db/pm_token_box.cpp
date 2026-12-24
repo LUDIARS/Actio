@@ -4,6 +4,8 @@
 #include <limits>
 #include <memory>
 #include <openssl/evp.h>
+#include "actio/bytes.hpp"
+#include "actio/numeric.hpp"
 #include "portus/crypto.hpp"
 #include "portus/util.hpp"
 #include "write_input.hpp"
@@ -25,23 +27,24 @@ std::string sealPmToken(std::string_view plaintext, std::string_view key) {
     const auto iv = portus::random_bytes(12);
     DerivedKey derived;
     // Node's scryptSync defaults, followed by AES-256-GCM with no AAD.
-    if (EVP_PBE_scrypt(key.data(), key.size(), reinterpret_cast<const unsigned char*>(salt.data()),
+    if (EVP_PBE_scrypt(key.data(), key.size(), byteData(salt),
                        salt.size(), 16384, 8, 1, 32 * 1024 * 1024,
                        derived.bytes.data(), derived.bytes.size()) != 1)
         throw std::runtime_error("PM token key derivation failed");
     std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
     std::string ciphertext(plaintext.size() + 16, '\0');
     std::string tag(16, '\0');
-    auto* output = reinterpret_cast<unsigned char*>(ciphertext.data());
+    auto* output = writableBytes(ciphertext);
     int written = 0;
     int tail = 0;
-    if (!cipher || EVP_EncryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(),
-                                     reinterpret_cast<const unsigned char*>(iv.data())) != 1
+    const auto size = checkedNarrow<int>(plaintext.size()), tagSize = checkedNarrow<int>(tag.size());
+    if (!cipher || !size || !tagSize || EVP_EncryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(),
+                                     byteData(iv)) != 1
         || EVP_EncryptUpdate(cipher.get(), output, &written,
-                            reinterpret_cast<const unsigned char*>(plaintext.data()),
-                            static_cast<int>(plaintext.size())) != 1
+                            byteData(plaintext),
+                            *size) != 1
         || EVP_EncryptFinal_ex(cipher.get(), output + written, &tail) != 1
-        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_GET_TAG, static_cast<int>(tag.size()), tag.data()) != 1)
+        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_GET_TAG, *tagSize, tag.data()) != 1)
         throw std::runtime_error("PM token encryption failed");
     ciphertext.resize(static_cast<std::size_t>(written + tail));
     return std::string(pmTokenPrefix) + portus::base64_encode(salt) + ':' + portus::base64_encode(iv)
@@ -61,21 +64,22 @@ std::string openPmToken(std::string_view stored, std::string_view key) {
     if (iv.size() != 12 || tag.size() != 16 || ciphertext.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw PmTokenError("接続トークンの暗号文の形式が不正です");
     DerivedKey derived;
-    if (EVP_PBE_scrypt(key.data(), key.size(), reinterpret_cast<const unsigned char*>(salt.data()),
+    if (EVP_PBE_scrypt(key.data(), key.size(), byteData(salt),
                        salt.size(), 16384, 8, 1, 32 * 1024 * 1024,
                        derived.bytes.data(), derived.bytes.size()) != 1)
         throw PmTokenError("PM token key derivation failed");
     std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
     std::string plaintext(ciphertext.size() + 16, '\0');
-    auto* output = reinterpret_cast<unsigned char*>(plaintext.data());
+    auto* output = writableBytes(plaintext);
     int written = 0;
     int tail = 0;
-    if (!cipher || EVP_DecryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(),
-                                     reinterpret_cast<const unsigned char*>(iv.data())) != 1
+    const auto size = checkedNarrow<int>(ciphertext.size()), tagSize = checkedNarrow<int>(tag.size());
+    if (!cipher || !size || !tagSize || EVP_DecryptInit_ex(cipher.get(), EVP_aes_256_gcm(), nullptr, derived.bytes.data(),
+                                     byteData(iv)) != 1
         || EVP_DecryptUpdate(cipher.get(), output, &written,
-                            reinterpret_cast<const unsigned char*>(ciphertext.data()),
-                            static_cast<int>(ciphertext.size())) != 1
-        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_SET_TAG, static_cast<int>(tag.size()), tag.data()) != 1
+                            byteData(ciphertext),
+                            *size) != 1
+        || EVP_CIPHER_CTX_ctrl(cipher.get(), EVP_CTRL_GCM_SET_TAG, *tagSize, tag.data()) != 1
         || EVP_DecryptFinal_ex(cipher.get(), output + written, &tail) != 1)
         // Node's message for a wrong key or a changed ciphertext.
         throw PmTokenError("Unsupported state or unable to authenticate data");

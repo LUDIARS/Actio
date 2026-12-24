@@ -6,8 +6,8 @@
 
 namespace actio {
 struct IssueTarget {
-    std::string_view type;
-    std::string_view id;
+    std::string type;
+    std::string id;
     bool operator==(const IssueTarget&) const = default;
 };
 

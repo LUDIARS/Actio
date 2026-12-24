@@ -2,23 +2,29 @@
 #include "tasks.hpp"
 #include <algorithm>
 #include <chrono>
-#include <cstdio>
+#include <optional>
 #include <set>
+#include <string_view>
+#include <utility>
 #include "planning_unicode.hpp"
+#include "actio/numeric.hpp"
 
 namespace actio::sprint {
 using portus::Json;
 namespace {
 // Only the stamps this area writes: YYYY-MM-DDTHH:MM:SS.mmmZ.
 std::optional<std::int64_t> parseMoment(const std::string& iso) {
-    int year = 0, millis = 0;
-    unsigned month = 0, day = 0, hour = 0, minute = 0, second = 0;
-    if (iso.size() != 24 || std::sscanf(iso.c_str(), "%4d-%2u-%2uT%2u:%2u:%2u.%3dZ", &year, &month, &day, &hour, &minute,
-                                        &second, &millis) != 7) return std::nullopt;
-    const std::chrono::year_month_day date{std::chrono::year(year), std::chrono::month(month), std::chrono::day(day)};
+    if (iso.size() != 24) return std::nullopt;
+    for (const auto& [at, mark] : {std::pair{4, '-'}, {7, '-'}, {10, 'T'}, {13, ':'}, {16, ':'}, {19, '.'}, {23, 'Z'}})
+        if (iso[static_cast<std::size_t>(at)] != mark) return std::nullopt;
+    const auto part = [text = std::string_view(iso)](std::size_t at, std::size_t size) { return parseNumber<unsigned>(text.substr(at, size)); };
+    const auto year = part(0, 4), month = part(5, 2), day = part(8, 2), hour = part(11, 2), minute = part(14, 2),
+               second = part(17, 2), millis = part(20, 3);
+    if (!year || !month || !day || !hour || !minute || !second || !millis) return std::nullopt;
+    const std::chrono::year_month_day date{std::chrono::year(static_cast<int>(*year)), std::chrono::month(*month), std::chrono::day(*day)};
     if (!date.ok()) return std::nullopt;
     return std::chrono::sys_days(date).time_since_epoch().count() * 86'400'000LL
-        + hour * 3'600'000LL + minute * 60'000LL + second * 1000LL + millis;
+        + *hour * 3'600'000LL + *minute * 60'000LL + *second * 1000LL + *millis;
 }
 
 bool blank(const Json& text) { return trimPlanningInput(text.as_string()).empty(); }

@@ -15,13 +15,13 @@ namespace actio::access {
 using PublicKey = std::shared_ptr<EVP_PKEY>;
 
 // A JWT split into its parts, before any signature check. Never trust the claims of an unverified token.
-struct Jwt {
+struct JwtView {
     portus::Json header;
     portus::Json claims;
     std::string_view signedPart;  // borrows the token
     std::string_view signature;   // base64url
 };
-std::optional<Jwt> parseJwt(std::string_view token);
+std::optional<JwtView> parseJwt(std::string_view token);
 
 // Claims of an HS256, HS384 or HS512 token as jsonwebtoken's verify(token, secret) accepts it, or null.
 // `now` is in seconds.
@@ -34,7 +34,7 @@ struct AccessExpectation {
     std::vector<std::string> audiences;  // empty: not checked
 };
 // Claims of a Cloudflare Access assertion (RS256 only, 60 seconds of clock skew), or null.
-portus::Json verifyAccessAssertion(const Jwt& assertion, const PublicKey& key, const AccessExpectation& expected,
+portus::Json verifyAccessAssertion(const JwtView& assertion, const PublicKey& key, const AccessExpectation& expected,
                                    std::int64_t now);
 // An RSA JWK. Throws std::runtime_error when the key material is damaged.
 PublicKey readRsaJwk(const portus::Json& jwk);

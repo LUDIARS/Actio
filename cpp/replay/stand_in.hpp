@@ -10,6 +10,7 @@
 #include "portus/json.hpp"
 
 namespace actio::replay {
+// Thread-safety: thread-safe
 class StandIn {
 public:
     // `exchanges` as recorded: {method, path, body, delayMs?, compared?, reply: {status, type, headers?, text} | null}.

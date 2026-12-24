@@ -80,6 +80,7 @@ public:
 };
 
 // Pushes `notification` frames to every WebSocket session of the given users. Callable from any thread.
+// Thread-safety: thread-safe
 class Push {
 public:
     using Sink = std::function<void(std::vector<std::string> users, portus::Json message)>;

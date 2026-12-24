@@ -11,6 +11,8 @@
 #include "portus/ws.hpp"
 
 namespace actio::replay {
+// The callbacks run on the event loop and share only State, under its mutex. One caller at a time.
+// Thread-safety: thread-compatible
 class Socket {
 public:
     // Returns after the first message. A refused connection "answers" {type: "closed", code, reason} to everything.

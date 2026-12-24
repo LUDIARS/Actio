@@ -14,7 +14,7 @@
       "pathPattern": "(^|/)cpp/src/http/(?:core_areas|core_routes|write_body)\\.(?:cpp|hpp)$"
     },
     {
-      "pathPattern": "(^|/)cpp/include/actio/(?:app|area|core_routes|liveness|log)\\.hpp$"
+      "pathPattern": "(^|/)cpp/include/actio/(?:app|area|bytes|core_routes|liveness|log|numeric)\\.hpp$"
     },
     {
       "pathPattern": "(^|/)cpp/contracts/(?:liveness)(?:_contract)?\\.hpp$"

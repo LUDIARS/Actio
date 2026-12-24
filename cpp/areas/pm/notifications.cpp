@@ -82,7 +82,7 @@ void enqueue(Database& database, std::span<const Notification> notifications) {
     try {
         // One call and one deadline each: a first sync can announce thousands of tasks.
         for (const auto& notification : notifications)
-            team::enqueueNotifications(database.connection(), Database::deadline(), {notification});
+            team::enqueueNotifications(database.connection(), Database::deadline(), std::span(&notification, 1));
     } catch (const std::exception& error) {
         logWarn(std::string("[task-notify] 通知を送信箱に積めませんでした: ") + error.what());
     }

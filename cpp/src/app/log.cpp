@@ -28,7 +28,9 @@ void setServiceLog(std::shared_ptr<portus::LogSink> file) {
 void writeLog(portus::LogLevel level, std::string_view message) noexcept {
     try {
         auto* console = level >= portus::LogLevel::Warn ? stderr : stdout;
-        std::fprintf(console, "%.*s\n", static_cast<int>(message.size()), message.data());
+        // One write per record, so that threads never mix their lines.
+        const auto line = std::string(message) + '\n';
+        std::fwrite(line.data(), 1, line.size(), console);
         std::fflush(console);
         portus::LogRecord record;
         record.level = level;

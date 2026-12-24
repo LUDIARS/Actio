@@ -162,7 +162,7 @@ bool validTaskAssignee(DbConnection& connection, DbDeadline deadline, const Call
     return (caller.localOwner && assignee == caller.userId) || isTeamMember(connection, deadline, team, assignee);
 }
 
-void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-191", "bd52048a", "src/db/task_write_rules.cpp:166"}, actio::contracts::task_executor, [&]() -> void { /* augur-inject:contract-wrap:bd52048a */
+void alignTaskExecutor(Json& changes, const Json& current, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-191", "bd52048a", "src/db/task_write_rules.cpp:163"}, actio::contracts::task_executor, [&]() -> void { /* augur-inject:contract-wrap:bd52048a */
     if (next(changes, current, "teamId").as_string().empty()) return;
     const auto requested = [&](std::string_view key, std::string_view alias) {
         const auto* value = input.find(key);
