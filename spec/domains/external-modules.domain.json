@@ -5,13 +5,22 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/areas/(?:chat|collab|pm|plansupport)/"
+      "pathPattern": "(^|/)cpp/areas/(?:chat|collab|pm|plansupport)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^cpp/src/db/pm_"
+      "pathPattern": "(^|/)cpp/src/db/(?:external|group|pm|public_issue)_[^/]+$"
     },
     {
-      "pathPattern": "^cpp/src/(?:db|http)/(?:public_issue|external)_"
+      "pathPattern": "(^|/)cpp/src/http/(?:concordia_catalog|concordia_public_get|external_routes|group_event_routes|pm_routes|public_issue_routes|public_issue_view|timetable)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:external_routes|public_issues|timetable)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:external_[a-z_]+?|group_[a-z_]+?|pm_[a-z_]+?|public_issue_[a-z_]+?|timetable)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:concordia_http|external_api|group_events|stage5_http)\\.(?:cpp|hpp)$"
     }
   ]
 }

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The support plan of a team inside /tasks/planning, and the hand-over of its tasks to Concordia. The whole form goes to
 // the server for every change of its shape and comes back put together again.
 #include <algorithm>

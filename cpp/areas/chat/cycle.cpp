@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "cycle.hpp"
 #include <algorithm>
 #include "discussion.hpp"

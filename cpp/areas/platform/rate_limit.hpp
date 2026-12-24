@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // Fixed-window limit per caller address, kept in memory.
 #include <chrono>

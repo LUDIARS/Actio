@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "read.hpp"
 #include "write_input.hpp"
 

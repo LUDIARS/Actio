@@ -1,3 +1,4 @@
+// Domain: identity-access
 // Signing in, the user lists and profiles, over a fake Cernere and a fake database.
 #include <cstdio>
 #include "fixture.hpp"

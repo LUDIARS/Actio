@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Signing in within one window: Actio sends the browser to Cernere, and Cernere sends it back with a one-time code
 // (spec/feature/cernere-redirect-login.md).

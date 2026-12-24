@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // Makes two runs comparable: what was generated during a run becomes a mark.
 #include <cstdint>

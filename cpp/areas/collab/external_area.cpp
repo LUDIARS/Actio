@@ -1,3 +1,4 @@
+// Domain: external-modules
 // The rest of /api/external: key management for signed-in users, the reference, and the reminders and tasks scopes.
 // Calendar and schedules are in cpp/src/http/external_routes.cpp.
 #include "external_area.hpp"

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // actio-web: serves the built frontend on its own port and relays /api, /ws and /.well-known to actio_backend.
 #include <cstdio>
 #include <optional>

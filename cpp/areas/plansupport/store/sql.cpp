@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "sql.hpp"
 #include "all_rows.hpp"
 #include "planning_scope.hpp"

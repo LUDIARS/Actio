@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/db: read-only look at one table, 50 rows at a time.
 #include <algorithm>
 #include <charconv>

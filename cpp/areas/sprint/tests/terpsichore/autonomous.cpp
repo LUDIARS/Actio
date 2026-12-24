@@ -1,3 +1,4 @@
+// Domain: autonomous-sprint
 // The two-step permission: what happens when the world changes while Concordia is being asked.
 #include <cstdio>
 #include "terpsichore/autonomous/control.hpp"

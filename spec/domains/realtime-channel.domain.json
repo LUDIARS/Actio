@@ -5,7 +5,16 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/src/ws/"
+      "pathPattern": "(^|/)cpp/src/ws/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:websocket)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:ws_[a-z_]+?)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:websocket)\\.(?:cpp|hpp)$"
     }
   ]
 }

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "api_clients.hpp"
 #include <algorithm>
 #include <array>
@@ -55,7 +56,7 @@ Json listApiClients(Session db, std::string_view user) {
     return readList(db, {listedClient(), "api_clients WHERE user_id = $1", "created_at", "id", {std::string(user)}});
 }
 
-Json createApiClient(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-143", "4e7395ab", "areas/collab/api_clients.cpp:56"}, actio::contracts::create_api_client, [&]() -> Json { /* augur-inject:contract-wrap:4e7395ab */
+Json createApiClient(Session db, std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-143", "4e7395ab", "areas/collab/api_clients.cpp:57"}, actio::contracts::create_api_client, [&]() -> Json { /* augur-inject:contract-wrap:4e7395ab */
     if (!truthy(input.at("name"))) throw WriteError("name is required");
     const auto name = textField(input, "name");
     const auto scopes = truthy(input.at("scopes")) ? input.at("scopes") : Json::array({"calendar", "reminders", "schedules"});

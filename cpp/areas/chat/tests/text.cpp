@@ -1,3 +1,4 @@
+// Domain: external-modules
 // The JavaScript rules the stored bodies and the parsed commands depend on.
 #include "text.hpp"
 #include "discord_intake.hpp"

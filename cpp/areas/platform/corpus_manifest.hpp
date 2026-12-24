@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 // The manifest Corpus reads to draw the task panel.
 namespace actio::platform {

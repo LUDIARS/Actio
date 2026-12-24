@@ -1,3 +1,4 @@
+// Domain: external-modules
 // The expected figures come from running Node's analytics on the same input.
 #include "analytics.hpp"
 #include "evidence.hpp"

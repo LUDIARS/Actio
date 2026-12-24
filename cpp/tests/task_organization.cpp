@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include <algorithm>
 #include <chrono>
 #include <cstdio>

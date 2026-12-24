@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // What every screen shares: its address, the menu around it, and how it reads and changes data.
 #include <functional>

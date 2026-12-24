@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/modules: which menu entries this browser shows. Leaders and administrators may switch them.
 #include <algorithm>
 #include "admin.hpp"

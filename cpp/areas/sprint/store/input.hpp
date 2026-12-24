@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // The zod checks the sprint routes share. A refusal is 400; its wording is not zod's (decided difference Z1).
 #include <initializer_list>

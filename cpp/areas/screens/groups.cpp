@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /groups: the reader's groups, and one group's timetable, dated events and members.
 #include <algorithm>
 #include <array>

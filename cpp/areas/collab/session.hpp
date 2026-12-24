@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include "actio/area.hpp"
 #include "all_rows.hpp"

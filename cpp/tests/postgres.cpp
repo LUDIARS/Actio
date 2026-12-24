@@ -1,3 +1,4 @@
+// Domain: persistence
 // Actio's side of the PostgreSQL layer: its policy (contract C-29) and the pool factory over portus::postgres.
 // Row copying, wire handling and pool internals are tested in Portus (portus_postgres_tests).
 #include "actio/postgres.hpp"

@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Admission checks that actio::Guard cannot express. Call them first in a handler, before reading the body.
 #include <string>

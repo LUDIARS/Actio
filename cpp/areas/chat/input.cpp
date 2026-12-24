@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "input.hpp"
 #include <algorithm>
 #include <cmath>

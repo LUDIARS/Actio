@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "implementation.hpp"
 #include <algorithm>
 #include "../input/js_order.hpp"
@@ -82,7 +83,7 @@ const shape::Type& implementationActionShape() {
     return type;
 }
 
-std::string implementationState(const Json& subject, const Json& tasks, bool confirmed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-215", "6c637961", "areas/plansupport/praeforma/implementation.cpp:83"}, actio::contracts::implementation_state, [&]() -> std::string { /* augur-inject:contract-wrap:6c637961 */
+std::string implementationState(const Json& subject, const Json& tasks, bool confirmed) { return ::augur::invoke_observed(::augur::ContractSpec{"C-215", "6c637961", "areas/plansupport/praeforma/implementation.cpp:84"}, actio::contracts::implementation_state, [&]() -> std::string { /* augur-inject:contract-wrap:6c637961 */
     const auto& items = tasks.items();
     if (items.empty()) return "unregistered";
     if (std::ranges::none_of(items, [&](const Json& task) { return task.at("specificationRevision") == subject.at("revision"); }))

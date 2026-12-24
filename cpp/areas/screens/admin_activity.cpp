@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/activity-logs: the newest entries of the activity log.
 #include "admin.hpp"
 

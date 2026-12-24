@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "pm_resource_read.hpp"
 #include "all_rows.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:6fc810f0 */
@@ -39,7 +40,7 @@ Json read(portus::DbConnection& connection, portus::DbDeadline deadline, std::st
 }
 }
 
-Json listPmTasks(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-68", "cf3bd2be", "src/db/pm_resource_read.cpp:39"}, actio::contracts::pm_tasks, [&]() -> Json { /* augur-inject:contract-wrap:cf3bd2be */
+Json listPmTasks(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-68", "cf3bd2be", "src/db/pm_resource_read.cpp:40"}, actio::contracts::pm_tasks, [&]() -> Json { /* augur-inject:contract-wrap:cf3bd2be */
     return list(connection, deadline, project, std::string(taskProjection) + " WHERE project_id = $1", "tasks");
 }, connection, deadline, project); /* augur-inject:contract-end:cf3bd2be */ }
 
@@ -64,7 +65,7 @@ Json readPmTaskValidation(portus::DbConnection& connection, portus::DbDeadline d
         )sql");
 }
 
-Json listPmConflicts(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-69", "1df5a160", "src/db/pm_resource_read.cpp:64"}, actio::contracts::pm_conflicts, [&]() -> Json { /* augur-inject:contract-wrap:1df5a160 */
+Json listPmConflicts(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-69", "1df5a160", "src/db/pm_resource_read.cpp:65"}, actio::contracts::pm_conflicts, [&]() -> Json { /* augur-inject:contract-wrap:1df5a160 */
     return list(connection, deadline, project, R"sql(
         SELECT json_build_object('id', id, 'taskId', task_id, 'projectId', project_id, 'localVersion', local_version,
             'externalVersion', external_version, 'baseVersion', base_version, 'resolution', resolution,

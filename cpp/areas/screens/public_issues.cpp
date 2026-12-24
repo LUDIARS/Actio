@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /public/issues: the issues of public projects, for anyone (spec/feature/public-issues.md). It shows the fields of
 // GET /api/public/issues that are named here and no others.
 #include <algorithm>

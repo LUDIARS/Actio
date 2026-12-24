@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "support.hpp"
 #include <limits>
 #include "write_input.hpp"

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // The send queue. An operation keeps the state it had before a claim, so a transport knows whether an earlier
 // attempt may already have reached the other side and must be reconciled instead of repeated.

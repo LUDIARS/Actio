@@ -1,10 +1,11 @@
+// Domain: sprint-human-gates
 #include "boundary.hpp"
 #include "actio/area.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:d8105104 */
 #include "../contracts/phase_write_contract.hpp" /* augur-inject:contract-predicate:a4d3850d */
 
 namespace actio::sprint {
-bool isPhaseWrite(std::string_view method, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-230", "64568b2e", "areas/sprint/scrum_master/boundary.cpp:5"}, actio::contracts::phase_write, [&]() -> bool { /* augur-inject:contract-wrap:64568b2e */
+bool isPhaseWrite(std::string_view method, std::string_view path) { return ::augur::invoke_observed(::augur::ContractSpec{"C-230", "64568b2e", "areas/sprint/scrum_master/boundary.cpp:6"}, actio::contracts::phase_write, [&]() -> bool { /* augur-inject:contract-wrap:64568b2e */
     auto rest = path;  // the contract reads the path after this
     const auto literal = [&](std::string_view text) {
         if (!rest.starts_with(text)) return false;

@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "parts.hpp"
 #include <algorithm>
 

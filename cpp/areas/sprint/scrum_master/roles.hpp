@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // Who holds a team's scrum master role, and the audit of every change (sprint_scrum_masters, ..._events).
 #include <optional>

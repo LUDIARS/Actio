@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include <algorithm>
 #include <chrono>
 #include <cstdio>

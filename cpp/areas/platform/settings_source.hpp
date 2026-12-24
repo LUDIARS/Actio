@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 // Where a setting comes from: injected environment, then the encrypted local config,
 // then secrets the Excubitor secret-agent resolved from Vault. Values stay in memory and out of every message.

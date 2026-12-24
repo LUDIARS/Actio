@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "text.hpp"
 #include <algorithm>
 #include <charconv>

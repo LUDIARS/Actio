@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "screen.hpp"
 #include <algorithm>
 #include <array>

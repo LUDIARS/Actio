@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // A browser's WebSocket: one command at a time, with the notices that arrive in between kept apart.
 #include <condition_variable>

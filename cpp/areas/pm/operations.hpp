@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Synchronizing and deleting a project, shared by REST, WebSocket and the periodic job.
 #include <memory>

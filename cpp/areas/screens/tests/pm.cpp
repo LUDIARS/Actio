@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The project management screens over a stand-in API: what they ask for, what they show, and what a refusal keeps.
 #include <cstdio>
 #include <exception>

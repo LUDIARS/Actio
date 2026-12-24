@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "templates.hpp"
 #include <algorithm>
 #include <array>
@@ -118,7 +119,7 @@ std::string substituteVars(std::string text, const Json& vars) {
     return text;
 }
 
-std::string applyCodeBlock(const std::string& body, std::string_view language, std::string_view platform) { return ::augur::invoke_observed(::augur::ContractSpec{"C-145", "e9c9a4f2", "areas/collab/templates.cpp:119"}, actio::contracts::apply_code_block, [&]() -> std::string { /* augur-inject:contract-wrap:e9c9a4f2 */
+std::string applyCodeBlock(const std::string& body, std::string_view language, std::string_view platform) { return ::augur::invoke_observed(::augur::ContractSpec{"C-145", "e9c9a4f2", "areas/collab/templates.cpp:120"}, actio::contracts::apply_code_block, [&]() -> std::string { /* augur-inject:contract-wrap:e9c9a4f2 */
     if (platform == "line") return "---\n" + body + "\n---";
     return "```" + std::string(platform == "slack" ? "" : language) + '\n' + body + "\n```";
 }, body, language, platform); /* augur-inject:contract-end:e9c9a4f2 */ }

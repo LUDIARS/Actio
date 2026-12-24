@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "pm_task_validation_write.hpp"
 #include <algorithm>
 #include <array>
@@ -26,7 +27,7 @@ bool hasEstimateLabel(const Json& labels) {
 }
 }
 
-Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augur::invoke_observed(::augur::ContractSpec{"C-73", "dbe5f477", "src/db/pm_task_validation.cpp:27"}, actio::contracts::pm_task_validation, [&]() -> Json { /* augur-inject:contract-wrap:dbe5f477 */
+Json scorePmTask(const Json& task, std::string_view validatedAt) { return ::augur::invoke_observed(::augur::ContractSpec{"C-73", "dbe5f477", "src/db/pm_task_validation.cpp:28"}, actio::contracts::pm_task_validation, [&]() -> Json { /* augur-inject:contract-wrap:dbe5f477 */
     auto issues = Json::array();
     auto suggestions = Json::array();
     int score = 100;

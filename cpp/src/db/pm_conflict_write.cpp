@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "pm_conflict_write.hpp"
 #include "pm_tracked_task.hpp"
 #include "portus/id.hpp"
@@ -40,7 +41,7 @@ void applyResolution(portus::DbConnection& connection, portus::DbDeadline deadli
 }
 
 Json resolvePmConflict(portus::DbConnection& connection, portus::DbDeadline deadline,
-                       std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-72", "00753acd", "src/db/pm_conflict_write.cpp:40"}, actio::contracts::pm_conflict_resolved, [&]() -> Json { /* augur-inject:contract-wrap:00753acd */
+                       std::string_view id, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-72", "00753acd", "src/db/pm_conflict_write.cpp:41"}, actio::contracts::pm_conflict_resolved, [&]() -> Json { /* augur-inject:contract-wrap:00753acd */
     const auto& resolution = input.at("resolution").as_string();
     const auto* patch = input.find("resolvedData");
     if ((resolution != "force_external" && resolution != "keep_local" && resolution != "manual")

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "discussion.hpp"
 #include <algorithm>
 #include <array>

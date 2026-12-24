@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "signature.hpp"
 #include <cmath>
 #include <memory>
@@ -20,7 +21,7 @@ const unsigned char* bytes(const std::string& text) { return reinterpret_cast<co
 }
 
 bool validDiscordSignature(std::string_view body, std::string_view timestamp, std::string_view signature,
-                           std::string_view key, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-260", "9995218d", "areas/chat/signature.cpp:20"}, actio::chat::contracts::discord_signature, [&]() -> bool { /* augur-inject:contract-wrap:9995218d */
+                           std::string_view key, std::int64_t now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-260", "9995218d", "areas/chat/signature.cpp:21"}, actio::chat::contracts::discord_signature, [&]() -> bool { /* augur-inject:contract-wrap:9995218d */
     if (!allDigits(timestamp) || !allHex(signature, 128) || !allHex(key, 64)) return false;
     const auto seconds = toNumber(timestamp);
     if (!seconds || std::abs(static_cast<double>(now) - *seconds * 1000) > 300'000) return false;

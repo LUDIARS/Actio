@@ -1,3 +1,4 @@
+// Domain: administration
 // The maintenance commands that ran on Node: `config:seal` and `db:*`. Nothing here prints a setting's value.
 #include <cstdio>
 #include <exception>

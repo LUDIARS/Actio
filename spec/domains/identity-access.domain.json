@@ -5,10 +5,19 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/areas/access/"
+      "pathPattern": "(^|/)cpp/areas/access/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^cpp/src/http/(?:api_client_auth|bcrypt_verify|local_access|local_owner|local_request)\\."
+      "pathPattern": "(^|/)cpp/src/app/caller\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:api_client_auth|bcrypt_verify|blowfish_pi|local_access|local_owner|local_request)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:caller|local_access|local_owner)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:api_client_auth|bcrypt_verify|local_access|local_owner)(?:_contract)?\\.hpp$"
     }
   ],
   "specRefs": [

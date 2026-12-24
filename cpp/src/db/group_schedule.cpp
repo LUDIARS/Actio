@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "group_schedule.hpp"
 #include <string>
 #include "portus/id.hpp"
@@ -7,7 +8,7 @@
 
 namespace actio {
 portus::Json createGroupSchedule(portus::DbConnection& connection, portus::DbDeadline deadline,
-                                 std::string_view group, std::string_view author, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-53", "81870715", "src/db/group_schedule.cpp:8"}, actio::contracts::group_schedule_create, [&]() -> portus::Json { /* augur-inject:contract-wrap:81870715 */
+                                 std::string_view group, std::string_view author, const portus::Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-53", "81870715", "src/db/group_schedule.cpp:9"}, actio::contracts::group_schedule_create, [&]() -> portus::Json { /* augur-inject:contract-wrap:81870715 */
     const auto values = groupScheduleCreate(input);
     const auto id = portus::uuidv4();
     const portus::DbText date = values.date ? portus::DbText(*values.date) : std::nullopt;

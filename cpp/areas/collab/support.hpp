@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Shared by the groups, notification and external API routes of this area.
 #include <optional>

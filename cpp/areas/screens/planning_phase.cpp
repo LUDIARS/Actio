@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The phase panel of the selected sprint: where it stands, the review notes, and the decision of a person.
 //
 // The panel is one form. Whatever button is pressed, everything typed comes along, so the server can answer with the

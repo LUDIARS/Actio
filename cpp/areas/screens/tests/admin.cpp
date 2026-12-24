@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The screens under /admin over a stand-in API: who gets in, what they ask for, and what they show.
 #include <cstdio>
 #include <exception>

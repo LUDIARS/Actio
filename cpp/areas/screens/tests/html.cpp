@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The template reader and the escaping. Everything it refuses would otherwise be found by a browser.
 #include <cstdio>
 #include <exception>

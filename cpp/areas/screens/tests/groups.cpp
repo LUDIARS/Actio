@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The group screen over a stand-in API: what it asks for, what each member may see, and who may send its forms.
 #include <algorithm>
 #include <cstdio>

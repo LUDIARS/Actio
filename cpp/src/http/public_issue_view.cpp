@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "public_issue_view.hpp"
 #include <algorithm>
 #include <chrono>
@@ -64,7 +65,7 @@ bool isPublicIssueProject(std::string_view code) {
     });
 }
 
-Json selectPublicProjects(const Json& payload, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-83", "00e56ee0", "src/http/public_issue_view.cpp:64"}, actio::contracts::public_issue_projects, [&]() -> Json { /* augur-inject:contract-wrap:00e56ee0 */
+Json selectPublicProjects(const Json& payload, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-83", "00e56ee0", "src/http/public_issue_view.cpp:65"}, actio::contracts::public_issue_projects, [&]() -> Json { /* augur-inject:contract-wrap:00e56ee0 */
     auto selected = Json::array();
     std::set<std::string_view> seen;
     const auto& codes = payload.at("projects").is_array() ? payload.at("projects") : payload.at("codes");
@@ -76,7 +77,7 @@ Json selectPublicProjects(const Json& payload, std::string_view project) { retur
     return selected;
 }, payload, project); /* augur-inject:contract-end:00e56ee0 */ }
 
-Json publicBountyRows(const Json& payload, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-84", "305fcf56", "src/http/public_issue_view.cpp:76"}, actio::contracts::public_issue_bounties, [&]() -> Json { /* augur-inject:contract-wrap:305fcf56 */
+Json publicBountyRows(const Json& payload, std::string_view project) { return ::augur::invoke_observed(::augur::ContractSpec{"C-84", "305fcf56", "src/http/public_issue_view.cpp:77"}, actio::contracts::public_issue_bounties, [&]() -> Json { /* augur-inject:contract-wrap:305fcf56 */
     if ((payload.find("project") && payload.at("project").as_string() != project)
         || !payload.at("reports").is_array()) return {};
     auto rows = Json::array();

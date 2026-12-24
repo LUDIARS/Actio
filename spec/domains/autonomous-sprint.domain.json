@@ -5,10 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/areas/sprint/(?:terpsichore/)?autonomous/"
+      "pathPattern": "(^|/)cpp/areas/sprint/(?:terpsichore/)?autonomous/[^/]+$"
     },
     {
-      "pathPattern": "^cpp/areas/sprint/tests/terpsichore/autonomous\\.cpp$"
+      "pathPattern": "(^|/)cpp/areas/sprint/contracts/(?:advance_loop|breaker_status|loop_owner)_contract\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/areas/sprint/tests/terpsichore/autonomous\\.cpp$"
     }
   ],
   "specRefs": [

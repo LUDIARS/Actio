@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // The seam every migrated area plugs into. An area lives in cpp/areas/<name>/ and defines
 // `void register_<name>(actio::Area& area)` in register.cpp; CMake finds it, so adding routes never

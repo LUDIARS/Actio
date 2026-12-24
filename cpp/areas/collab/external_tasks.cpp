@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "external_tasks.hpp"
 #include "js_date.hpp"
 #include "portus/id.hpp"
@@ -74,7 +75,7 @@ Json createProjectTask(Session db, const Json& input) {
     return oneDocument(db.query(sql, bindAll(values)));
 }
 
-ProjectTaskChange updateProjectTask(Session db, std::string_view id, const std::function<const Json&()>& body) { return ::augur::invoke_observed(::augur::ContractSpec{"C-144", "3af00e2d", "areas/collab/external_tasks.cpp:75"}, actio::contracts::update_project_task, [&]() -> ProjectTaskChange { /* augur-inject:contract-wrap:3af00e2d */
+ProjectTaskChange updateProjectTask(Session db, std::string_view id, const std::function<const Json&()>& body) { return ::augur::invoke_observed(::augur::ContractSpec{"C-144", "3af00e2d", "areas/collab/external_tasks.cpp:76"}, actio::contracts::update_project_task, [&]() -> ProjectTaskChange { /* augur-inject:contract-wrap:3af00e2d */
     lockTaskWrites(db.connection, db.deadline);
     auto before = oneDocument(db.query("SELECT " + taskDocument(TaskProjection::full)
         + " FROM tasks WHERE id = $1 AND project_id <> '' FOR UPDATE", {id}));

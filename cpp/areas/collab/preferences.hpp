@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Notification settings and history, shared by /api/m5, /api/webhooks and /api/external/reminders.
 #include <string>

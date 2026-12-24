@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // Concordia's sprint conversations: publish the current phase, read people's answers, confirm each one.
 #include <optional>

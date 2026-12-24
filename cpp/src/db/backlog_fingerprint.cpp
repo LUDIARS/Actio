@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "backlog_fingerprint.hpp"
 #include <charconv>
 #include <cmath>
@@ -93,7 +94,7 @@ void appendJson(std::string& json, const Json& value) {
 }
 }
 
-std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "d85919d5", "src/db/backlog_fingerprint.cpp:94", 0.01}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:d85919d5 */
+std::string backlogFingerprint(const portus::Json& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-78", "d85919d5", "src/db/backlog_fingerprint.cpp:95", 0.01}, actio::contracts::backlog_fingerprint, [&]() -> std::string { /* augur-inject:contract-wrap:d85919d5 */
     std::string json;
     appendJson(json, row);
     return portus::hex(portus::sha256(json));

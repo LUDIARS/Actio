@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /help shows each reader the texts for their role, and finds words in them.
 #include "stand_in.hpp"
 #include "../help.hpp"

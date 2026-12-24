@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #include "planning_guidance_report.hpp"
 #include <algorithm>
 #include <array>

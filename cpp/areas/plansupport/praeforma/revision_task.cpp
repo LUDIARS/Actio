@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "revision_task.hpp"
 #include <stdexcept>
 #include "../input/js_text.hpp"
@@ -109,7 +110,7 @@ Json parseRevisionTaskList(const Json& raw, const std::string& project) {
     return list;
 }
 
-Json parseRevisionTaskDetail(const Json& raw, const std::string& project, const std::string& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-214", "922ecec6", "areas/plansupport/praeforma/revision_task.cpp:107"}, actio::contracts::parse_revision_task_detail, [&]() -> Json { /* augur-inject:contract-wrap:922ecec6 */
+Json parseRevisionTaskDetail(const Json& raw, const std::string& project, const std::string& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-214", "922ecec6", "areas/plansupport/praeforma/revision_task.cpp:108"}, actio::contracts::parse_revision_task_detail, [&]() -> Json { /* augur-inject:contract-wrap:922ecec6 */
     auto detail = parse(detailShape(), raw);
     belongs(detail.at("task"), project);
     if (detail.at("task").at("id") != Json(task)) throw std::runtime_error("Pf 仕様修正タスクが一致しません");
@@ -123,7 +124,7 @@ void checkRevisionTaskUpdate(const Json& raw, const std::string& project, const 
     if (parsed.at("task").at("id") != Json(task)) throw std::runtime_error("Pf 仕様修正タスクが一致しません");
 }
 
-std::string revisionAnnotationLine(const Json& annotation, std::size_t index) { return ::augur::invoke_observed(::augur::ContractSpec{"C-213", "37669b67", "areas/plansupport/praeforma/revision_task.cpp:121"}, actio::contracts::revision_annotation_line, [&]() -> std::string { /* augur-inject:contract-wrap:37669b67 */
+std::string revisionAnnotationLine(const Json& annotation, std::size_t index) { return ::augur::invoke_observed(::augur::ContractSpec{"C-213", "37669b67", "areas/plansupport/praeforma/revision_task.cpp:122"}, actio::contracts::revision_annotation_line, [&]() -> std::string { /* augur-inject:contract-wrap:37669b67 */
     const auto note = clipCodePoints(oneLine(annotation.at("note").as_string()), 300);
     auto body = annotationHead(annotation);
     if (!note.empty()) body += ' ' + note;
@@ -164,13 +165,13 @@ std::string revisionTaskRequirements(const Json& detail, const std::string& note
     return lines;
 }
 
-std::optional<std::string> admitRevisionRegistration(const Json& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-211", "a982a641", "areas/plansupport/praeforma/revision_task.cpp:162"}, actio::contracts::admit_revision_registration, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:a982a641 */
+std::optional<std::string> admitRevisionRegistration(const Json& task) { return ::augur::invoke_observed(::augur::ContractSpec{"C-211", "a982a641", "areas/plansupport/praeforma/revision_task.cpp:163"}, actio::contracts::admit_revision_registration, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:a982a641 */
     if (task.at("status") == Json("resolved")) return "Pf で対応済みの仕様修正タスクは登録できません";
     if (task.at("status") == Json("rejected")) return "Pf で却下された仕様修正タスクは登録できません";
     return std::nullopt;
 }, task); /* augur-inject:contract-end:a982a641 */ }
 
-std::optional<Json> planRevisionWriteback(const Json& task, const std::string& actioTask) { return ::augur::invoke_observed(::augur::ContractSpec{"C-212", "c8b9c327", "areas/plansupport/praeforma/revision_task.cpp:168"}, actio::contracts::plan_revision_writeback, [&]() -> std::optional<Json> { /* augur-inject:contract-wrap:c8b9c327 */
+std::optional<Json> planRevisionWriteback(const Json& task, const std::string& actioTask) { return ::augur::invoke_observed(::augur::ContractSpec{"C-212", "c8b9c327", "areas/plansupport/praeforma/revision_task.cpp:169"}, actio::contracts::plan_revision_writeback, [&]() -> std::optional<Json> { /* augur-inject:contract-wrap:c8b9c327 */
     const Json reference = "actio:" + actioTask;
     if (task.at("status") == Json("open"))
         return Json::object({{"expectedRevision", task.at("revision")}, {"status", "in_progress"}, {"externalRef", reference}});

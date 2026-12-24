@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/secrets: which secrets the process received. It never asks for a value, not even a masked one.
 #include "admin.hpp"
 

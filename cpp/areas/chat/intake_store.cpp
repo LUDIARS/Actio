@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "intake_store.hpp"
 #include <algorithm>
 #include <optional>
@@ -49,7 +50,7 @@ std::string reviewText(const Json& review) {
 }
 }
 
-Json requireIntakeInformation(const Json& review) { return ::augur::invoke_observed(::augur::ContractSpec{"C-264", "cca3059b", "areas/chat/intake_store.cpp:50"}, actio::chat::contracts::intake_information, [&]() -> Json { /* augur-inject:contract-wrap:cca3059b */
+Json requireIntakeInformation(const Json& review) { return ::augur::invoke_observed(::augur::ContractSpec{"C-264", "cca3059b", "areas/chat/intake_store.cpp:51"}, actio::chat::contracts::intake_information, [&]() -> Json { /* augur-inject:contract-wrap:cca3059b */
     auto questions = Json::array();
     const auto ask = [&](const Json& question) {
         const auto& asked = questions.items();

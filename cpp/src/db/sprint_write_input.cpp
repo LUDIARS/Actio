@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "sprint_write_input.hpp"
 #include <algorithm>
 #include <chrono>

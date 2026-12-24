@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 // The log of the backend: every line goes to the console and, once a file is set, to the day's Vestigium file that
 // Concordia and Excubitor read. The levels are those of Node's console calls.

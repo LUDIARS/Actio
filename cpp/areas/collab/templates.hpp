@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Notification templates and their rendering.
 #include <string>

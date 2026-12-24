@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "input.hpp"
 #include <algorithm>
 #include <cmath>

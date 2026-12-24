@@ -1,3 +1,4 @@
+// Domain: external-modules
 // The WebSocket side of groups. Names come from the user directory here, unlike REST.
 #include "actio/access/group_activity.hpp"
 #include "group_commands.hpp"

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "sync.hpp"
 #include <algorithm>
 #include <set>
@@ -228,7 +229,7 @@ SyncStep planTask(const Json& base, const Json& external, bool dirty, bool pendi
     return dirty ? SyncStep::Conflict : SyncStep::ApplyExternal;
 }
 
-ConflictPlan planConflict(const Json& base, const Json& local, const Json& external) { return ::augur::invoke_observed(::augur::ContractSpec{"C-171", "49e1823e", "areas/pm/sync.cpp:228"}, actio::contracts::pm_conflict_plan, [&]() -> ConflictPlan { /* augur-inject:contract-wrap:49e1823e */
+ConflictPlan planConflict(const Json& base, const Json& local, const Json& external) { return ::augur::invoke_observed(::augur::ContractSpec{"C-171", "49e1823e", "areas/pm/sync.cpp:229"}, actio::contracts::pm_conflict_plan, [&]() -> ConflictPlan { /* augur-inject:contract-wrap:49e1823e */
     auto changed = pmChangedFields(base, external);
     if (static_cast<double>(changed.size()) / static_cast<double>(base.members().size()) > forceExternalRatio)
         return {MergeStage::ForceExternal, external, "外部の変更が大きいため", {}};
@@ -255,5 +256,5 @@ bool syncDue(const Project& project, std::int64_t now) {
     return !last || static_cast<double>(now - *last) >= project.syncIntervalMinutes * 60'000;
 }
 
-Json syncProject(const Project& project, const SyncDeps& deps) { return ::augur::invoke_observed(::augur::ContractSpec{"C-170", "9fd1ed66", "areas/pm/sync.cpp:255"}, actio::contracts::pm_sync_project, [&]() -> Json { /* augur-inject:contract-wrap:9fd1ed66 */ return ProjectSync(project, deps).run(); }, project, deps); /* augur-inject:contract-end:9fd1ed66 */ }
+Json syncProject(const Project& project, const SyncDeps& deps) { return ::augur::invoke_observed(::augur::ContractSpec{"C-170", "9fd1ed66", "areas/pm/sync.cpp:256"}, actio::contracts::pm_sync_project, [&]() -> Json { /* augur-inject:contract-wrap:9fd1ed66 */ return ProjectSync(project, deps).run(); }, project, deps); /* augur-inject:contract-end:9fd1ed66 */ }
 }

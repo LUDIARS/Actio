@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 #ifdef _WIN32
 #include <sdkddkver.h>

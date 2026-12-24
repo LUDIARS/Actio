@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // The request bodies of the chat routes and the replies of the review services, checked as Node's zod schemas do.
 // Each function returns the normalized value in the schema's key order, or throws InvalidInput.

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include <vector>
 #include "records.hpp"

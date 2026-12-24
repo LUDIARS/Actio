@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // JavaScript string slicing. A cut inside a surrogate pair leaves half of it, which Portus's JSON carries as
 // WTF-8 and writes as the same \u escape Node stores.

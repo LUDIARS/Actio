@@ -1,3 +1,4 @@
+// Domain: identity-access
 #include "actio/local_access.hpp"
 #include <charconv>
 #include <span>
@@ -82,7 +83,7 @@ bool localBrowserRequest(const portus::Headers& headers) {
 }
 }
 
-bool allowsLocalOwner(const portus::RequestContext& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-30", "19b0bf2d", "src/http/local_access.cpp:83", 0.01}, actio::contracts::local_access, [&]() -> bool { /* augur-inject:contract-wrap:19b0bf2d */
+bool allowsLocalOwner(const portus::RequestContext& request) { return ::augur::invoke_observed(::augur::ContractSpec{"C-30", "19b0bf2d", "src/http/local_access.cpp:84", 0.01}, actio::contracts::local_access, [&]() -> bool { /* augur-inject:contract-wrap:19b0bf2d */
     return isLoopbackAddress(request.remote_addr) && request.path.starts_with('/')
         && boundedDirectHeaders(request.headers) && localHost(request.headers)
         && localBrowserRequest(request.headers);

@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "team_admin.hpp"
 #include "actio/team/ai_member.hpp"
 #include "all_rows.hpp"
@@ -58,7 +59,7 @@ std::string teamMemberRole(const Json& input) {
 }
 
 Json putTeamMember(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                   std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-45", "bc71fc47", "src/db/team_admin.cpp:60"}, actio::contracts::team_member, [&]() -> Json { /* augur-inject:contract-wrap:bc71fc47 */
+                   std::string_view user, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-45", "bc71fc47", "src/db/team_admin.cpp:61"}, actio::contracts::team_member, [&]() -> Json { /* augur-inject:contract-wrap:bc71fc47 */
     if (team::isAiMember(user)) throw WriteError(team::ai_member_route_error);
     const auto role = teamMemberRole(input);
     if (!usableKey(team)) throw WriteError("Team not found", 404);

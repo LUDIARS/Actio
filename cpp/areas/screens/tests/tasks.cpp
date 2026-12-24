@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The task screen over a stand-in API: what it asks for, what it shows, and who may send its forms.
 #include <cstdio>
 #include <exception>

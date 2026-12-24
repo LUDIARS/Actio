@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "task_input.hpp"
 #include <algorithm>
 #include <array>

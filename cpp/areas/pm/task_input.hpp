@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include <optional>
 #include "database.hpp"

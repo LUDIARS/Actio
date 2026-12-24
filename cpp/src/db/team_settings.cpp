@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "team_settings.hpp"
 #include <array>
 #include <cmath>
@@ -118,7 +119,7 @@ void validateTeamSettingsPatch(const Json& patch) {
     if (!issues.items().empty()) throw TeamSettingsError(std::move(issues));
 }
 
-Json mergeTeamSettings(const Json& stored, const Json& patch) { return ::augur::invoke_observed(::augur::ContractSpec{"C-44", "1cf470ed", "src/db/team_settings.cpp:119"}, actio::contracts::team_settings, [&]() -> Json { /* augur-inject:contract-wrap:1cf470ed */
+Json mergeTeamSettings(const Json& stored, const Json& patch) { return ::augur::invoke_observed(::augur::ContractSpec{"C-44", "1cf470ed", "src/db/team_settings.cpp:120"}, actio::contracts::team_settings, [&]() -> Json { /* augur-inject:contract-wrap:1cf470ed */
     validateTeamSettingsPatch(patch);
     Json::Object merged;
     merged.reserve(fields.size());

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 // What counts as the same answer: the marks must match the ones in the records.
 #include "normalize.hpp"
 #include <cstdio>

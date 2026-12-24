@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "core_fixture.hpp"
 #include <chrono>
 #include <cstdio>

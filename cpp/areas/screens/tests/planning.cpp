@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /tasks/planning over a stand-in API: what each part reads, what each form sends, and what a refusal or a lost answer
 // leaves on the page.
 #include <algorithm>

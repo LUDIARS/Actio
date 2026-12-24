@@ -1,3 +1,4 @@
+// Domain: realtime-channel
 #include "upgrade.hpp"
 #include "actio/local_access.hpp"
 #include "actio/local_owner.hpp"
@@ -6,7 +7,7 @@
 
 namespace actio {
 std::optional<portus::Json> authorizeWebSocket(bool localMode, const portus::RequestHead& request,
-                                               std::string_view peer) { return ::augur::invoke_observed(::augur::ContractSpec{"C-65", "4edb950c", "src/ws/upgrade.cpp:6"}, actio::contracts::ws_upgrade_contract, [&]() -> std::optional<portus::Json> { /* augur-inject:contract-wrap:4edb950c */
+                                               std::string_view peer) { return ::augur::invoke_observed(::augur::ContractSpec{"C-65", "4edb950c", "src/ws/upgrade.cpp:7"}, actio::contracts::ws_upgrade_contract, [&]() -> std::optional<portus::Json> { /* augur-inject:contract-wrap:4edb950c */
     portus::RequestContext context;
     context.path = "/ws";
     context.headers = request.headers;

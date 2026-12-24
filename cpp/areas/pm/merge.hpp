@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Conflicts whose fields overlap are merged by the configured model.
 #include "database.hpp"

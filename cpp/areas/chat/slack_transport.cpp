@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "slack_transport.hpp"
 #include <algorithm>
 #include <limits>

@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Blowfish initial state: the fractional hexadecimal digits of pi (18 subkeys, then four 256-entry boxes).
 // Generated once and checked digit by digit against pi computed with Machin's formula.

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "external.hpp"
 #include <algorithm>
 #include <array>

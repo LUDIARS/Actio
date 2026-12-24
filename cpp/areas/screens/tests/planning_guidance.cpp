@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The support plan inside /tasks/planning over a stand-in API: how its form is put together again, what a confirmation
 // is worth after a change, and when a plan can be saved or handed over. The words of the assessment are made up.
 #include <algorithm>

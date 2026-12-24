@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #include "backlog_plan.hpp"
 #include <functional>
 #include <optional>
@@ -27,7 +28,7 @@ Json text(const std::optional<std::string>& field) {
 }
 
 Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::string_view team,
-                       std::string_view sprint) { return ::augur::invoke_observed(::augur::ContractSpec{"C-46", "1f8725af", "src/db/backlog_plan.cpp:25"}, actio::contracts::sprint_history, [&]() -> Json { /* augur-inject:contract-wrap:1f8725af */
+                       std::string_view sprint) { return ::augur::invoke_observed(::augur::ContractSpec{"C-46", "1f8725af", "src/db/backlog_plan.cpp:26"}, actio::contracts::sprint_history, [&]() -> Json { /* augur-inject:contract-wrap:1f8725af */
     if (sprint.contains('\0')
         || connection.query({"SELECT 1 FROM sprints WHERE team_id = $1 AND id = $2", {team, sprint}, 1}, deadline).empty())
         throw WriteError("スプリントが見つかりません", 404);
@@ -44,7 +45,7 @@ Json readSprintHistory(DbConnection& connection, DbDeadline deadline, std::strin
     return Json::object({{"changes", std::move(changes)}});
 }, connection, deadline, team, sprint); /* augur-inject:contract-end:1f8725af */ }
 
-Json ungroupBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-47", "f241cf5c", "src/db/backlog_plan.cpp:43"}, actio::contracts::backlog_ungroup, [&]() -> Json { /* augur-inject:contract-wrap:f241cf5c */
+Json ungroupBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, std::string_view group) { return ::augur::invoke_observed(::augur::ContractSpec{"C-47", "f241cf5c", "src/db/backlog_plan.cpp:44"}, actio::contracts::backlog_ungroup, [&]() -> Json { /* augur-inject:contract-wrap:f241cf5c */
     return portus::run_postgres_transaction(connection, deadline, {}, [&](portus::PostgresTransaction&) {
         lockTeamPlan(connection, deadline, team);
         if (group.contains('\0')
@@ -70,7 +71,7 @@ void validateBacklogOrder(const Json& input) {
     }
 }
 
-Json reorderBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-48", "daa285a2", "src/db/backlog_plan.cpp:69"}, actio::contracts::backlog_order, [&]() -> Json { /* augur-inject:contract-wrap:daa285a2 */
+Json reorderBacklog(DbConnection& connection, DbDeadline deadline, std::string_view team, const Json& input) { return ::augur::invoke_observed(::augur::ContractSpec{"C-48", "daa285a2", "src/db/backlog_plan.cpp:70"}, actio::contracts::backlog_order, [&]() -> Json { /* augur-inject:contract-wrap:daa285a2 */
     validateBacklogOrder(input);
     const auto ids = input.at("taskIds").dump();
     const auto submitted = std::to_string(input.at("taskIds").items().size());

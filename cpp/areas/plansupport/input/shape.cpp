@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "shape.hpp"
 #include <algorithm>
 #include <cmath>

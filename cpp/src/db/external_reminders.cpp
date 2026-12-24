@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "external_reminders.hpp"
 #include <string>
 #include "all_rows.hpp"
@@ -7,7 +8,7 @@
 
 namespace actio {
 portus::Json listReminders(portus::DbConnection& connection, portus::DbDeadline deadline, std::string_view user,
-                           bool pendingOnly) { return ::augur::invoke_observed(::augur::ContractSpec{"C-64", "4d80ff4f", "src/db/external_reminders.cpp:7"}, actio::contracts::external_reminder_list, [&]() -> portus::Json { /* augur-inject:contract-wrap:4d80ff4f */
+                           bool pendingOnly) { return ::augur::invoke_observed(::augur::ContractSpec{"C-64", "4d80ff4f", "src/db/external_reminders.cpp:8"}, actio::contracts::external_reminder_list, [&]() -> portus::Json { /* augur-inject:contract-wrap:4d80ff4f */
     std::string sql = R"sql(SELECT json_build_object(
         'id', id, 'userId', user_id, 'title', title, 'description', description, 'remindAt', remind_at,
         'repeatRule', repeat_rule, 'status', status, 'source', source, 'originalText', original_text,

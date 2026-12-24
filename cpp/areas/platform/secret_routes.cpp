@@ -1,3 +1,4 @@
+// Domain: administration
 // /api/secrets: which secrets the process holds, never their values. All of it is for administrators.
 #include "routes.hpp"
 #include "settings_source.hpp"

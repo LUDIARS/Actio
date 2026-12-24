@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "concordia_catalog.hpp"
 #include "all_rows.hpp"
 

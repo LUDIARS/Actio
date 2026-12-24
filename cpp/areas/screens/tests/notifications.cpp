@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // The notification screen over a stand-in API: its three tabs, the secret that is shown once, and who may send its forms.
 #include <algorithm>
 #include <cstdio>

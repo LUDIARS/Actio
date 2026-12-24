@@ -1,3 +1,4 @@
+// Domain: external-modules
 // Groups over WebSocket: the wording of each refusal and who is told.
 #include "tests/fixture.hpp"
 

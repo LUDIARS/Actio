@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "service_url.hpp"
 
 namespace actio::plansupport {

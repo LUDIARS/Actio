@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // Node's GateDatabase: one transaction per operation, with the locks taken first.
 #include <optional>

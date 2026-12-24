@@ -1,3 +1,4 @@
+// Domain: external-modules
 // Who may use the chat routes, in Node's order of checks, and what a failure reveals.
 #include "discord_commands.hpp"
 #include "fixture.hpp"

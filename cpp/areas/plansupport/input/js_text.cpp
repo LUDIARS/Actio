@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "js_text.hpp"
 #include <charconv>
 #include <chrono>

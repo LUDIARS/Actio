@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /api-keys shows a new secret in one answer only.
 #include "stand_in.hpp"
 

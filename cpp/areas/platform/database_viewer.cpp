@@ -1,3 +1,4 @@
+// Domain: administration
 // /api/admin/db: read-only look at any table, for administrators.
 #include <algorithm>
 #include <cstdlib>

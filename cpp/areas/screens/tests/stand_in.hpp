@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // The screens over a stand-in API that records what they ask for.
 #include <cstdio>

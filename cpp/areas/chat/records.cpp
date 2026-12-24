@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "records.hpp"
 #include <algorithm>
 #include "all_rows.hpp"
@@ -98,7 +99,7 @@ std::vector<Json> Records::catalog(std::string_view team, std::string_view kind)
     return transaction("chat-catalog", [&](Tx& tx) { return tx.all(team, kind); });
 }
 
-bool leaseAvailable(const Lease& current, std::string_view owner, std::string_view now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-261", "b73330d7", "areas/chat/records.cpp:99"}, actio::chat::contracts::chat_lease, [&]() -> bool { /* augur-inject:contract-wrap:b73330d7 */
+bool leaseAvailable(const Lease& current, std::string_view owner, std::string_view now) { return ::augur::invoke_observed(::augur::ContractSpec{"C-261", "b73330d7", "areas/chat/records.cpp:100"}, actio::chat::contracts::chat_lease, [&]() -> bool { /* augur-inject:contract-wrap:b73330d7 */
     return current.owner == owner || current.expiresAt <= now;
 }, current, owner, now); /* augur-inject:contract-end:b73330d7 */ }
 

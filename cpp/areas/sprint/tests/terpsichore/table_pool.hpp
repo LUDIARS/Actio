@@ -1,3 +1,4 @@
+// Domain: sprint-human-gates
 #pragma once
 // A database that answers each read with fixed rows per table, records every write, and
 // remembers stored outcomes.

@@ -1,3 +1,4 @@
+// Domain: external-modules
 // Delivery never repeats a request whose outcome is unknown, and a sprint channel closes only after its log is complete.
 #include "delivery.hpp"
 #include "discord_transport.hpp"

@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include <string>
 #include "augur/contract_runtime.hpp"

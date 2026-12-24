@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // Signature checks. The primitives are OpenSSL's; nothing here decides what a verified caller may do.
 #include <cstdint>

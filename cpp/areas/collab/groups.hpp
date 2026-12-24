@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Group membership for the REST routes and the WebSocket commands. Every function runs on
 // the caller's connection, inside its transaction when it writes, and rejects with WriteError so that REST and

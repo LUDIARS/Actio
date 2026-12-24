@@ -1,3 +1,4 @@
+// Domain: external-modules
 // Chat integration: backlog intake, sprint channels and discussions over Discord and Slack.
 #include "actio/area.hpp"
 #include "portus/id.hpp"

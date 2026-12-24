@@ -1,3 +1,4 @@
+// Domain: task-modules
 #include "actio/team/ledger.hpp"
 #include "actio/log.hpp"
 #include "service_post.hpp"
@@ -43,7 +44,7 @@ void recordLedgerEvent(Services& services, Json event) {
     if (!queued) warn(label, "too many events are waiting");
 }
 
-Json taskStatusLedgerEvent(const Json& before, const Json& after, std::string_view origin) { return ::augur::invoke_observed(::augur::ContractSpec{"C-190", "32bb2b73", "areas/team/ledger.cpp:44"}, actio::contracts::ledger_event, [&]() -> Json { /* augur-inject:contract-wrap:32bb2b73 */
+Json taskStatusLedgerEvent(const Json& before, const Json& after, std::string_view origin) { return ::augur::invoke_observed(::augur::ContractSpec{"C-190", "32bb2b73", "areas/team/ledger.cpp:45"}, actio::contracts::ledger_event, [&]() -> Json { /* augur-inject:contract-wrap:32bb2b73 */
     const auto& previous = before.at("status").as_string();
     const auto& status = after.at("status").as_string();
     const auto& project = after.at("projectId").as_string();

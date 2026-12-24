@@ -1,3 +1,4 @@
+// Domain: administration
 // /api/user-prefs: free-form key and value pairs of the caller. Client settings only, never personal data.
 #include "input.hpp"
 #include "all_rows.hpp"

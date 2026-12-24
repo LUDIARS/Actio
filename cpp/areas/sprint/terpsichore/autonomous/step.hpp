@@ -1,3 +1,4 @@
+// Domain: autonomous-sprint
 #pragma once
 // One move of an autonomous loop through the phases.
 #include <optional>

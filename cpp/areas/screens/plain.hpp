@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // A page outside the menu, for a reader who may not be signed in. It says nothing about who reads it.
 #include "actio/area.hpp"

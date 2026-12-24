@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // The support plan of a team as a form, and back. The browser sends the whole form for every change of its shape, and
 // the server puts it together again, so nothing here depends on JavaScript.

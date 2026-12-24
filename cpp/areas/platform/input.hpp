@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 // JavaScript's reading of loosely typed input, shared by this area's routes.
 #include <optional>

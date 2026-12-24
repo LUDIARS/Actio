@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // actio_ui_test <ui.js> <ui_test.js>: runs the cases of ui_test.js in a browser of this machine without a window.
 // ACTIO_BROWSER names the browser (Chromium, Chrome or Edge). Without one the test reports itself as skipped (77).
 #include <chrono>

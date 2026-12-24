@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // Tasks of an external project. A task without project_id does not exist here.
 #include <functional>

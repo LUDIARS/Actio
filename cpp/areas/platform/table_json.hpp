@@ -1,3 +1,4 @@
+// Domain: administration
 #pragma once
 // Rows of any table as JSON, converted by column type the way postgres.js hands them to Node.
 #include "portus/db.hpp"

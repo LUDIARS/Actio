@@ -1,3 +1,4 @@
+// Domain: task-modules
 // Tasks and the caller's own categories. Who sees which task: spec/feature/task-visibility.md.
 #include <stdexcept>
 #include "actio/caller.hpp"

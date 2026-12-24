@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /login says only what is known here, and /logout signs out this browser for a form of this site alone.
 #include <cstdio>
 #include <exception>

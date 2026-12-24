@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 // JavaScript text and time behaviour the PM answers depend on.
 #include <cstdint>

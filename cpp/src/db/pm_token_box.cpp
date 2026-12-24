@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "pm_token_box.hpp"
 #include <array>
 #include <limits>

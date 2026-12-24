@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /pm/{id}: the state of the synchronization, its conflicts, the reminders and the task list.
 #include <algorithm>
 #include <map>

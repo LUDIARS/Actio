@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include "discord_transport.hpp"
 #include "remote.hpp"

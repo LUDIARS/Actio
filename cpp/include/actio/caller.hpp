@@ -1,3 +1,4 @@
+// Domain: identity-access
 #pragma once
 // The person a task operation acts for, passed explicitly so that no write falls back to a fixed owner.
 #include <string>

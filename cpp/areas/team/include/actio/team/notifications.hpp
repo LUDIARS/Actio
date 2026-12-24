@@ -1,3 +1,4 @@
+// Domain: task-modules
 #pragma once
 // The task_notifications outbox. The task-notify job delivers pending rows to Concordia (teams) or Memoria.
 #include <optional>

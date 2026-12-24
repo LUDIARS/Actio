@@ -1,3 +1,4 @@
+// Domain: external-modules
 #include "discord_transport.hpp"
 #include <algorithm>
 #include <charconv>
@@ -67,7 +68,7 @@ Json DiscordRest::call(const std::string& path, const std::string& method, const
     return response.status == 204 ? Json() : parseJson(response.body);
 }
 
-std::vector<std::string> splitChatText(std::string_view text, std::size_t limit) { return ::augur::invoke_observed(::augur::ContractSpec{"C-265", "7e6b9fd8", "areas/chat/discord_transport.cpp:68"}, actio::chat::contracts::chat_pieces, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:7e6b9fd8 */
+std::vector<std::string> splitChatText(std::string_view text, std::size_t limit) { return ::augur::invoke_observed(::augur::ContractSpec{"C-265", "7e6b9fd8", "areas/chat/discord_transport.cpp:69"}, actio::chat::contracts::chat_pieces, [&]() -> std::vector<std::string> { /* augur-inject:contract-wrap:7e6b9fd8 */
     std::vector<std::string> parts;
     const auto units = toUtf16(text);
     std::u16string_view remaining = units;

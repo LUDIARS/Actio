@@ -1,3 +1,4 @@
+// Domain: external-modules
 #pragma once
 #include "pm_critical_path.hpp"
 

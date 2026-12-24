@@ -1,3 +1,4 @@
+// Domain: web-frontend
 #pragma once
 // HTML written as HTML, with every value escaped for the place it lands in.
 //

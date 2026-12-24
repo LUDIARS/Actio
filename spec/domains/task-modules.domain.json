@@ -5,10 +5,22 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^cpp/areas/team/"
+      "pathPattern": "(^|/)cpp/areas/team/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^cpp/src/db/(?:task|team|issue)_"
+      "pathPattern": "(^|/)cpp/src/db/(?:issue|task|team)_[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/src/http/(?:comment_events|issue_routes|task_routes|team_routes)\\.(?:cpp|hpp)$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:comment_events|issue_fields)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/contracts/(?:issue_[a-z_]+?|task_[a-z_]+?|team_[a-z_]+?)(?:_contract)?\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:issue_extensions|task_read|task_write|team_admin|team_critical_path)\\.(?:cpp|hpp)$"
     }
   ]
 }

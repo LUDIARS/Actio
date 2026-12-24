@@ -1,3 +1,4 @@
+// Domain: web-frontend
 // /admin/users: the people the reader may see, and for administrators the teams each of them belongs to.
 // Roles are shown but not changed here: Cernere keeps them.
 #include <algorithm>
