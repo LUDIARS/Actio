@@ -1,6 +1,7 @@
 // Domain: notification-delivery
 // Notification management. Webhook routes answer an anonymous caller with 401, the others with 400.
 #include "notify_routes.hpp"
+#include "actio/access/guards.hpp"
 #include "preferences.hpp"
 #include "support.hpp"
 #include "templates.hpp"
@@ -60,18 +61,24 @@ portus::Reply addTemplate(HttpCall& call) {
     return privateJson(Json::object({{"template", created}}), 201);
 }
 
+// The ID from the path of a template the caller may change: their own, or any for the local owner and administrators.
+std::string editableTemplate(HttpCall& call) {
+    const auto& user = requireUser(call, 400);
+    auto id = call.param("id");
+    const auto found = readTemplate(session(call), id);
+    if (found.at("createdBy") != Json(user) && !access::localOwnerOrAdmin(call)) throw HttpReject(403, "Forbidden");
+    return id;
+}
+
 portus::Reply changeTemplate(HttpCall& call) {
-    requireUser(call, 400);
-    const auto id = call.param("id");
-    readTemplate(session(call), id);
+    const auto id = editableTemplate(call);
     const auto updated = updateTemplate(session(call), id, call.body());
     record(call, "テンプレート更新", "通知テンプレート「" + updated.at("event").as_string() + "」を更新しました");
     return privateJson(Json::object({{"template", updated}}));
 }
 
 portus::Reply removeTemplate(HttpCall& call) {
-    requireUser(call, 400);
-    const auto event = deleteTemplate(session(call), call.param("id"));
+    const auto event = deleteTemplate(session(call), editableTemplate(call));
     record(call, "テンプレート削除", "通知テンプレート「" + event + "」を削除しました");
     return message("Template deleted");
 }
@@ -124,15 +131,18 @@ void mount(Area& area, const std::string& root) {
     add("DELETE", "/notifications/{id}", removeNotification);
 
     add("GET", "/templates", [](HttpCall& call) {
+        requireUser(call, 400);
         return privateJson(Json::object({{"templates", listTemplates(session(call))}}));
     });
     add("GET", "/templates/{id}", [](HttpCall& call) {
+        requireUser(call, 400);
         return privateJson(Json::object({{"template", readTemplate(session(call), call.param("id"))}}));
     });
     add("POST", "/templates", addTemplate);
     add("PUT", "/templates/{id}", changeTemplate);
     add("DELETE", "/templates/{id}", removeTemplate);
     add("POST", "/templates/preview", [](HttpCall& call) {
+        requireUser(call, 400);
         const auto& input = call.body();
         return privateJson(Json::object({{"rendered", previewTemplate(session(call), input)}}));
     });

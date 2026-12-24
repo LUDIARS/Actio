@@ -2,6 +2,7 @@
 // /api/profile. Profiles live in Cernere; the roles a person holds in a group live here.
 #include <set>
 #include "actio/access/cernere.hpp"
+#include "actio/access/guards.hpp"
 #include "all_rows.hpp"
 #include "portus/id.hpp"
 #include "portus/postgres_transaction.hpp"
@@ -78,12 +79,33 @@ std::vector<std::string> readRoleNames(const Json& body) {
     return names;
 }
 
-portus::Reply changeRoles(HttpCall& call) {
-    const auto& user = signedIn(call);
-    const auto group = call.param("groupId");
+void requireGroupMember(HttpCall& call, const std::string& group, const std::string& user) {
     if (call.db().query({"SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 LIMIT 1", {group, user}, 1},
                         call.deadline).empty())
         throw HttpReject(403, "このグループのメンバーではありません");
+}
+
+// Another person's roles show only the groups both belong to.
+portus::Reply showUserRoles(HttpCall& call) {
+    const auto& reader = signedIn(call);
+    const auto user = call.param("id");
+    const auto roles = user == reader || localOwnerOrAdmin(call)
+        ? readRoles(call, "user_id = $1", {user})
+        : readRoles(call, "user_id = $1 AND group_id IN (SELECT group_id FROM group_members WHERE user_id = $2)", {user, reader});
+    return privateJson(Json::object({{"profile", Json::object({{"userId", user}})}, {"projectRoles", roles}}));
+}
+
+portus::Reply showGroupRoles(HttpCall& call) {
+    const auto& reader = signedIn(call);
+    const auto group = call.param("groupId");
+    if (!localOwnerOrAdmin(call)) requireGroupMember(call, group, reader);
+    return privateJson(Json::object({{"roles", readRoles(call, "group_id = $1", {group}, true)}}));
+}
+
+portus::Reply changeRoles(HttpCall& call) {
+    const auto& user = signedIn(call);
+    const auto group = call.param("groupId");
+    requireGroupMember(call, group, user);
     const auto names = readRoleNames(call.body());
     portus::run_postgres_transaction(call.db(), call.deadline, {}, [&](portus::PostgresTransaction& transaction) {
         auto& connection = transaction.connection();
@@ -104,20 +126,11 @@ portus::Reply changeRoles(HttpCall& call) {
 void addProfileRoutes(Area& area) {
     area.route("GET", "/api/profile/me", Guard::open(), showProfile, cernereRoute);
     area.route("PUT", "/api/profile/me", Guard::open(), changeProfile, cernereRoute);
-    area.route("GET", "/api/profile/users/{id}", Guard::open(), [](HttpCall& call) {
-        signedIn(call);
-        const auto user = call.param("id");
-        return privateJson(Json::object({{"profile", Json::object({{"userId", user}})},
-                                         {"projectRoles", readRoles(call, "user_id = $1", {user})}}));
-    });
+    area.route("GET", "/api/profile/users/{id}", Guard::open(), showUserRoles);
     area.route("GET", "/api/profile/me/roles", Guard::open(), [](HttpCall& call) {
         return privateJson(Json::object({{"roles", readRoles(call, "user_id = $1", {signedIn(call)})}}));
     });
     area.route("PUT", "/api/profile/me/roles/{groupId}", Guard::open(), changeRoles);
-    area.route("GET", "/api/profile/groups/{groupId}/roles", Guard::open(), [](HttpCall& call) {
-        signedIn(call);
-        const auto group = call.param("groupId");
-        return privateJson(Json::object({{"roles", readRoles(call, "group_id = $1", {group}, true)}}));
-    });
+    area.route("GET", "/api/profile/groups/{groupId}/roles", Guard::open(), showGroupRoles);
 }
 }
