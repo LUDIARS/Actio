@@ -57,7 +57,7 @@ void checkOrder() {
     app.pf = spec("obsolete");
     app.expect(body, 409, "確認後に Pf 仕様が変更されています", "1. a changed spec");
     require(app.sent.size() == 1 && app.sent.front().first == "http://pf/base/api/projects/P/specs/s"
-        && app.sent.front().second.timeout_ms == 10000, "Pf request differs");
+        && app.sent.front().second.timeout_ms > 0 && app.sent.front().second.timeout_ms <= 8000, "Pf request differs");
     app.pf = spec();
     app.pf.set("spec", [&] { auto inner = app.pf.at("spec"); inner.set("status", "obsolete"); return inner; }());
     body.set("fingerprint", [&] {

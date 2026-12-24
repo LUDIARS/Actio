@@ -34,7 +34,7 @@ void addSecretRoutes(Area& area, std::shared_ptr<SettingsSource> source) {
         source->refresh();
         return privateJson(Json::object({{"message", "シークレットをリフレッシュしました"},
                                          {"cachedSecretCount", source->cachedKeys().size()}}));
-    }, {.timeout = std::chrono::seconds(15)});
+    }, {.timeout = std::chrono::seconds(10)});
     for (const char* method : {"PUT", "DELETE"})
         area.route(method, "/api/secrets/{key}", admin, [](HttpCall&) -> portus::Reply {
             throw HttpReject(410, "secret_writes_removed");

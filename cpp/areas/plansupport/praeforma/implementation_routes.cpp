@@ -63,7 +63,7 @@ portus::Reply change(HttpCall& call) {
 }
 
 void registerImplementationRoutes(Area& area) {
-    const RouteOptions options{.timeout = std::chrono::seconds(20), .maxBodyBytes = 131072};
+    const RouteOptions options{.timeout = std::chrono::seconds(10), .maxBodyBytes = 131072};
     const std::string base = "/api/teams/{teamId}/planning/praeforma/projects/{pid}/implementation";
     area.route("GET", base, Guard::teamMember(), list, options);
     area.route("GET", base + "/service", Guard::open(), listForService, options);

@@ -91,7 +91,7 @@ portus::Reply registerTask(HttpCall& call) {
     const auto input = readInput(registerShape(), call.bodyOrNull());
     const auto target = targetOf(call);
     // Outside the try block, as in Node: a missing PRAEFORMA_URL is this server's failure (500), not Pf's (502).
-    const PraeformaClient pf(call.services);
+    const PraeformaClient pf(call.services, std::chrono::seconds(16));
     call.releaseDb();
     Json detail;
     // Read again right before registering; the revision read here is the one written back.
@@ -126,11 +126,12 @@ portus::Reply registerTask(HttpCall& call) {
 }
 
 void registerRevisionRoutes(Area& area) {
-    const RouteOptions options{.timeout = std::chrono::seconds(20)};
+    const RouteOptions options{.timeout = std::chrono::seconds(10)};
     const std::string tasks = "/api/teams/{teamId}/planning/praeforma/projects/{pid}/revision-tasks";
     area.route("GET", tasks, Guard::teamLeader(), listTasks, options);
     area.route("GET", tasks + "/{tid}", Guard::teamLeader(), showTask, options);
     area.route("GET", tasks + "/{tid}/images/{shotId}", Guard::teamLeader(), showImage, options);
-    area.route("POST", tasks + "/{tid}/backlog", Guard::teamLeader(), registerTask, options);
+    area.route("POST", tasks + "/{tid}/backlog", Guard::teamLeader(), registerTask,
+               {.timeout = std::chrono::seconds(20), .maxBodyBytes = {}});  // Reads Pf, then writes back.
 }
 }

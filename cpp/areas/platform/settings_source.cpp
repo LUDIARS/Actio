@@ -327,7 +327,7 @@ std::map<std::string, std::string> SettingsSource::resolveSecrets() const {
     request.method = "POST";
     request.headers = {{"accept", "*/*"}, {"content-type", "application/json"}, {"authorization", "Bearer " + token}};
     request.body = Json::object({{"service", "actio"}, {"keys", std::move(wanted)}}).dump();
-    request.timeout_ms = 10000;
+    request.timeout_ms = 8'000;
     portus::FetchResponse response;
     try {
         response = fetch_(url + "/api/v1/secrets/resolve", request);

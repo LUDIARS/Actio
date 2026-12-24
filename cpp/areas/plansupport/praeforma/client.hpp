@@ -1,5 +1,6 @@
 // Domain: planning-support
 #pragma once
+#include <chrono>
 #include <stdexcept>
 #include <string>
 #include "actio/area.hpp"
@@ -14,8 +15,8 @@ portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std
 // Pf's read contract plus the one write-back. Every method throws when Pf cannot be reached or answers out of contract.
 class PraeformaClient {
 public:
-    // Throws when PRAEFORMA_URL is missing or invalid, before anything is sent.
-    explicit PraeformaClient(Services& services);
+    // All requests of one client share `limit`. Throws when PRAEFORMA_URL is missing or invalid, before anything is sent.
+    explicit PraeformaClient(Services& services, std::chrono::milliseconds limit = std::chrono::seconds(8));
 
     portus::Json implementationManifest(const std::string& project) const;
     portus::Json projects() const;
@@ -33,6 +34,7 @@ private:
     portus::Json get(const std::string& path) const;
 
     Services& services_;
+    std::chrono::steady_clock::time_point until_;
     std::string base_;
     std::string token_;
 };
