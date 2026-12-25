@@ -3,6 +3,8 @@
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
+#include <openssl/evp.h>
+#include "actio/bytes.hpp"
 #include "cf_access.hpp"
 #include "paseto_keys.hpp"
 #include "portus/crypto.hpp"
@@ -63,7 +65,7 @@ void checkPaseto() {
     };
     require(verify(vectors::paseto).at("displayName") == "Person" && verify(vectors::pasetoWithFooter).at("sub") == "user-1",
         "Node's PASETO refused");
-    require(verify(vectors::pasetoOtherAudience).is_null() && verify(vectors::paseto, issued - 1).is_null(),
+    require(verify(vectors::pasetoOtherAudience).is_null() && verify(vectors::paseto, issued - 11).is_null(),
         "audience or issue time not checked");
     require(verify(vectors::pasetoExpired, issued + 86'399).is_object() && verify(vectors::pasetoExpired, issued + 86'400).is_null(),
         "PASETO expiry differs");
@@ -95,6 +97,44 @@ void checkPaseto() {
     keys.ensure(fetch, "http://cernere.test/", now + 90'000);
     require(fetched == 2 && keys.verify(vectors::paseto, audience, now).at("role") == "admin", "keys not kept");
     require(keys.verify(vectors::pasetoOtherKind, audience, now).is_null(), "a token of another kind signed in");
+}
+
+// The length prefix of PASETO's pre-authentication encoding; every length here fits the low four bytes.
+std::string length(std::uint32_t value) {
+    std::string out(8, '\0');
+    for (int byte = 0; byte < 4; ++byte) out[byte] = static_cast<char>((value >> (8 * byte)) & 0xff);
+    return out;
+}
+
+// A clock ahead of ours may date iat and nbf in the near future, never the expiry.
+void checkPasetoClock() {
+    const std::string seed(32, '\7');  // a fixed test key, not a credential
+    const access::PublicKey pair(EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, nullptr, actio::byteData(seed), seed.size()),
+                                 EVP_PKEY_free);
+    std::string key(32, '\0');
+    std::size_t keySize = key.size();
+    require(pair && EVP_PKEY_get_raw_public_key(pair.get(), actio::writableBytes(key), &keySize) == 1, "test key broken");
+    const auto accepted = [&](Json claims) {
+        claims.set("aud", audience);
+        const std::string header = "v4.public.";
+        const auto message = claims.dump();
+        const auto signedPart = length(4) + length(header.size()) + header + length(message.size()) + message + length(0) + length(0);
+        std::string signature(64, '\0');
+        std::size_t size = signature.size();
+        const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+        require(context && EVP_DigestSignInit(context.get(), nullptr, nullptr, nullptr, pair.get()) == 1
+            && EVP_DigestSign(context.get(), actio::writableBytes(signature), &size, actio::byteData(signedPart), signedPart.size()) == 1,
+            "test token not signed");
+        return !access::verifyPaseto(header + portus::base64url_encode(message + signature), key, audience, issued * 1000).is_null();
+    };
+    for (const char* name : {"iat", "nbf"}) {
+        require(accepted(Json::object({{name, "2026-01-01T00:00:00.001Z"}}))
+            && accepted(Json::object({{name, "2026-01-01T00:00:10.000Z"}})), "a slightly fast issuer refused");
+        require(!accepted(Json::object({{name, "2026-01-01T00:00:10.001Z"}})), "a token from the future accepted");
+    }
+    require(accepted(Json::object({{"iat", "2026-01-01T00:00:05Z"}, {"exp", "2026-01-01T00:00:00.001Z"}}))
+        && !accepted(Json::object({{"iat", "2026-01-01T00:00:05Z"}, {"exp", "2026-01-01T00:00:00Z"}}))
+        && !accepted(Json::object({{"exp", "2025-12-31T23:59:59.999Z"}})), "the skew reached the expiry");
 }
 
 void checkIsoTime() {
@@ -175,6 +215,7 @@ void checkSessionCache() {
 int main() try {
     checkServiceTokens();
     checkPaseto();
+    checkPasetoClock();
     checkIsoTime();
     checkAccessVerifier();
     checkSessionCache();

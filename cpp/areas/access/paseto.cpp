@@ -12,6 +12,9 @@ namespace {
 using portus::Json;
 constexpr std::string_view header = "v4.public.";
 constexpr std::size_t signatureBytes = 64;
+// Cernere's clock may run a little ahead of ours: a token it has just issued is not from the future.
+// The bound that FAPI 2.0 (5.3.2.1) asks for, and the same as Portus's. It never extends exp.
+constexpr std::int64_t maxFutureSkewMs = 10'000;
 
 // PASETO's pre-authentication encoding: a count, then every piece behind its length, all little-endian 64 bit.
 void appendLength(std::string& out, std::uint64_t value) {
@@ -38,6 +41,7 @@ bool verifyEd25519(std::string_view key, std::string_view message, std::string_v
 }
 
 // The claim checks of the `paseto` package: a registered claim of the wrong type refuses the token.
+// Only the skew granted to iat and nbf differs; the package grants none.
 bool claimsHold(const Json& claims, std::string_view audience, std::int64_t now) {
     for (const char* name : {"iss", "sub"})
         if (const auto* value = claims.find(name); value && !value->is_string()) return false;
@@ -47,7 +51,7 @@ bool claimsHold(const Json& claims, std::string_view audience, std::int64_t now)
         if (!value) continue;
         const auto time = parseIsoTime(value->as_string());
         if (!time) return false;
-        if (std::string_view(name) == "exp" ? *time <= now : *time > now) return false;
+        if (std::string_view(name) == "exp" ? *time <= now : *time > now + maxFutureSkewMs) return false;
     }
     return true;
 }
