@@ -42,6 +42,4 @@ PublicKey readRsaJwk(const portus::Json& jwk);
 // Claims of a v4.public PASETO for one audience, or null. `key` is the raw 32-byte Ed25519 key, `nowMs` in milliseconds.
 // iat and nbf may lie up to 10 seconds ahead of `nowMs`; exp has no such margin.
 portus::Json verifyPaseto(std::string_view token, std::string_view key, std::string_view audience, std::int64_t nowMs);
-// Milliseconds since the epoch of an ISO 8601 time with an offset; nullopt for anything else.
-std::optional<std::int64_t> parseIsoTime(std::string_view text);
 }
