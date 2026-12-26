@@ -56,7 +56,7 @@ API の応答の `runId` には、印を除いた番号だけを出す。
 |---|---|
 | `final` が真で `done` | `completed` |
 | `final` が真で、ほか | `failed` |
-| `unknown` | `unknown` |
+| `final` が偽で `unknown` | `unknown` |
 | `final` が偽で、ほか (知らない語を含む) | `running` |
 
 `completed` と `failed` になった行は、後から変えない。

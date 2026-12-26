@@ -90,8 +90,8 @@ void ConcordiaDesk::watch(const std::string& id, std::function<void()> moved, st
     request.operation = std::to_underlying(DelegationOperation::Watch);
     request.contract_version = delegationVersion;
     request.params = Json::object({{"id", id}});
-    // The root, the approval, the review and the work.
-    request.context = {.chain = portus::uuidv4(), .unit_limit = 4};
+    // The root and one unit for each of up to 30 changes. With fewer, a change would arrive only at the end.
+    request.context = {.chain = portus::uuidv4(), .unit_limit = 31};
     // The longest a chain may take. A delegation can take longer; whoever still cares watches again.
     request.timing.timeout_ms = dayMs;
     request.credentials = [this](std::uint16_t) { return celeritas::ChainCredentials{.service_auth = credential()}; };

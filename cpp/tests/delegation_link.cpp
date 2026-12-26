@@ -18,8 +18,7 @@ class Concordia {
 public:
     Concordia(const Key& actio, const std::string& localName) {
         celeritas::ChainEntrance watch;
-        watch.declaration = {.operation = 0x0c02, .root_name = "delegation-watch", .timeout_ms = 86'400'000, .read_only = true,
-                             .required_units = 4, .required_depth = 2};
+        watch.declaration = {.operation = 0x0c02, .root_name = "delegation-watch", .timeout_ms = 86'400'000, .read_only = true};
         watch.errors = errors;
         watch.begin = [this](const portus::ChainKey& key, const celeritas::Request& request) {
             require(request.params.at("id") == "d1", "another delegation is watched");
@@ -77,11 +76,18 @@ public:
         const std::lock_guard lock(mutex_);
         return watches_.size();
     }
+    // One more unit for a delegation that moved on without ending.
+    void change() {
+        const auto key = lastWatch();
+        chains.advance(key, [&](portus::ChainTree& tree, std::int64_t now) {
+            const auto added = tree.add(key.call, {.name = "changed", .key = "running", .required = false, .start = true}, now);
+            if (added.change != portus::ChainChange::ok) return;
+            (void)tree.set_result(added.unit, delegation());
+            (void)tree.finish(added.unit, now);
+        });
+    }
     void finish() {
-        const auto key = [&] {
-            const std::lock_guard lock(mutex_);
-            return watches_.back();
-        }();
+        const auto key = lastWatch();
         chains.advance(key, [&](portus::ChainTree& tree, std::int64_t now) {
             (void)tree.set_data(Json::object({{"delegation", answer.at("delegation")}}), now);
             (void)tree.finish(key.call, now);
@@ -104,6 +110,11 @@ public:
     std::atomic<int> rejected = 0;
 
 private:
+    portus::ChainKey lastWatch() {
+        const std::lock_guard lock(mutex_);
+        return watches_.back();
+    }
+
     std::mutex mutex_;
     std::vector<portus::ChainKey> watches_;
     std::set<std::string> withdrawn_;
@@ -173,6 +184,11 @@ void checkDelegations() {
     std::atomic<int> moved = 0, ended = 0;
     desk->watch("d1", [&] { ++moved; }, [&] { ++ended; });
     require(eventually([&] { return concordia.watches() == 1 && moved > 0; }) && ended == 0, "the watch did not start");
+    for (int change = 0; change < 5; ++change) {
+        const int early = moved;
+        concordia.change();
+        require(eventually([&] { return moved > early; }) && ended == 0, "a change was not heard");
+    }
     const int early = moved;
     concordia.finish();
     require(eventually([&] { return ended == 1; }) && moved > early, "the end was not heard");
