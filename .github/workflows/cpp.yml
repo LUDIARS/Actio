@@ -60,6 +60,8 @@ jobs:
       CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
       ACTIO_CPP_WORK: ${{ github.workspace }}/.ci/actio-cpp
+      # 画面の試験で使うブラウザ。同じ機械にある Chromium には AppArmor の許可が無く、サンドボックスを作れずに終わる。
+      ACTIO_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
         with:
