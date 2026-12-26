@@ -6,8 +6,8 @@ on:
   push:
     branches: [main]
     paths: &cpp ["cpp/**", "scripts/cpp-cloud.sh", "scripts/check.cmake", "scripts/native.cmake", ".github/workflows/cpp.yml"]
+  # base で絞らない。ほかの PR に積んだ PR でも流す。
   pull_request:
-    branches: [main]
     paths: *cpp
 
 permissions:

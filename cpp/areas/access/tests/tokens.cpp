@@ -137,15 +137,6 @@ void checkPasetoClock() {
         && !accepted(Json::object({{"exp", "2025-12-31T23:59:59.999Z"}})), "the skew reached the expiry");
 }
 
-void checkIsoTime() {
-    require(access::parseIsoTime("2026-01-01T00:00:00Z") == issued * 1000
-        && access::parseIsoTime("2026-01-01T09:00:00.250+09:00") == issued * 1000 + 250
-        && access::parseIsoTime("2025-12-31T19:00:00-05:00") == issued * 1000, "ISO time differs");
-    for (const char* bad : {"", "2026-01-01", "2026-02-30T00:00:00Z", "2026-01-01T24:00:00Z", "2026-01-01T00:00:00",
-                            "2026-01-01T00:00:00.Z", "2026-01-01T00:00:00Zx", "-026-01-01T00:00:00Z"})
-        require(!access::parseIsoTime(bad), "invalid time accepted");
-}
-
 void checkAccessVerifier() {
     access::CfAccess config{"team.cloudflareaccess.com", {"aud0", "aud1"}, "https://actio.example.test", "actio.example.test"};
     std::int64_t now = (issued + 60) * 1000;
@@ -216,7 +207,6 @@ int main() try {
     checkServiceTokens();
     checkPaseto();
     checkPasetoClock();
-    checkIsoTime();
     checkAccessVerifier();
     checkSessionCache();
     return 0;

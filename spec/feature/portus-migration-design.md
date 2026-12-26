@@ -643,7 +643,7 @@ middleware は一致した経路にだけ掛かる。公開モード (`ACTIO_LOC
 土台に残っていること。
 
 - Hono との既定の違いのうち、標準でないメソッドの未登録経路は、境界の 403 より先に 404 になる。
-- Revisor の C++ 静的解析 (`praesidium.json`) には、`cpp/` の `.cpp` 278 個をすべて登録した。Portus は、ビルドに使う版と同じ `19a7c02` のヘッダ (`pt-19a7c0296f04`) を参照する。この版は、C++ を変える次の審査の前に、本社PCの Structor へ取り込んでおく。`cpp/areas/*/terpsichore/` の解析には、submodule の `lib/terpsichore` も要る。`.cpp` を足したら、同じ PR で登録も足す。
+- Revisor の C++ 静的解析 (`praesidium.json`) には、`cpp/` の `.cpp` 278 個をすべて登録した。Portus は、ビルドに使う版と同じ `92c4185` のヘッダ (`pt-92c41857252d`) を参照する。この版は、C++ を変える次の審査の前に、本社PCの Structor へ取り込んでおく。`cpp/areas/*/terpsichore/` の解析には、submodule の `lib/terpsichore` も要る。`.cpp` を足したら、同じ PR で登録も足す。
 
 ## 10. 決まったことと、K.M. に決めてもらう点
 
