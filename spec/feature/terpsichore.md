@@ -104,6 +104,9 @@ Ccがpartialをcompletedとして保存し、残件を別runへ委託する場�
 認証・manifest取得・レビュー・人間判断で停止した場合はCcの既存手順で残件を引き継ぐ。
 テスト実行・サービス操作・push・mergeの追加権限は付与しない。
 
+`ACTIO_SERVICE_LINK_CONCORDIA` を設定したときは、HTTP ではなくサービス間の接続で委託する。テンプレートは選ばず、持ち主が Concordia で
+承認してから始まる。送り直しと状態の決まりは [Concordia への委託](../interface/delegation.md) に従い、上の HTTP の決まりは使わない。
+
 ## API・設定
 
 基点 `/api/teams/:teamId/planning/terpsichore`。既存認証と `requireTeamRole` を使う。

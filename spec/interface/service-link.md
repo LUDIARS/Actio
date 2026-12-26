@@ -43,6 +43,7 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 | `ACTIO_SERVICE_LINK_KEY` | - | Actio の秘密鍵。Ed25519 の PEM。改行を `\n` と書いてもよい |
 | `ACTIO_SERVICE_LINK_CERNERE_KEY` | 必須 | Cernere の鍵の指紋。小文字の hex 64 桁。Cernere が起動の記録に出す |
 | `ACTIO_SERVICE_LINK_CERNERE_URL` | 任意 | Cernere が別の PC にあるときの `wss://` のアドレス。省くと同じ PC の `cernere` につなぐ |
+| `ACTIO_SERVICE_LINK_CONCORDIA` | 任意 | [Concordia への委託](delegation.md)をこの接続で送る。`local` か `wss://` のアドレス |
 | `CERNERE_PROJECT_CLIENT_ID`、`CERNERE_PROJECT_CLIENT_SECRET` | 必須 | Actio の登録の資格。ログインで使う設定と同じもの |
 
 - 「必須」は、鍵を設定したときの話である。足りない、または形が違うときは、設定の名前だけを書いて起動を止める。
@@ -119,5 +120,5 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 
 - 利用者の証明を受けること。証明が取り消されたことを知る仕組みと一緒に足す。
 - 別の PC からの接続と、変化を送り続ける操作。
-- Actio からほかのサービスを呼ぶこと。今の口のまま変えない。
+- Actio からほかのサービスを呼ぶこと。使うのは [Concordia への委託](delegation.md)だけで、ほかは今の口のまま変えない。
 - 今の HTTP の口をやめること。使う側が全部移ってから、別に決める。

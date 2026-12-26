@@ -83,15 +83,20 @@ Html previewPart(Plan& plan) {
     const auto& tasks = batch.preview.at("tasks").items();
     Html names, workers;
     for (const auto& task : tasks) names += html("<li>{}</li>", task.at("title").as_string());
-    for (const auto& one : batch.templates.items())
+    for (const auto& one : batch.templates.at("templates").items())
         workers += html(R"(<option value="{}">{} ({})</option>)", one.at("callName").as_string(), one.at("title").as_string(), one.at("callName").as_string());
-    const auto none = workers.empty() ? html("<p>利用可能な実装委託テンプレートがありません。</p>") : Html();
+    // Over the service link the owner picks the worker while approving, so the page only says so.
+    const bool onApproval = batch.templates.at("chosenOnApproval") == Json(true);
+    const auto worker = onApproval
+        ? html(R"(<input type="hidden" name="callName" value="concordia"><p>始まるのは、Concordia のカードで承認した後です。どの AI に任せるかも、そこで選びます。</p>)")
+        : html(R"(<label>実装を委託するワーカー<select name="callName" required><option value="">選択してください</option>{}</select></label>{})",
+            workers, workers.empty() ? html("<p>利用可能な実装委託テンプレートがありません。</p>") : Html());
     const auto stated = batch.preview.at("planRevision").as_number();
     return html(R"(<div id="guidance-batch"><p>委託候補 {} 件。対象は開始時に固定します。</p><ol>{}</ol>
 <form method="post" action="/tasks/planning/guidance/execution" data-swap="guidance-batch guidance-progress">{}<input type="hidden" name="planRevision" value="{}"><input type="hidden" name="sourceFingerprint" value="{}">
-<label>実装を委託するワーカー<select name="callName" required><option value="">選択してください</option>{}</select></label>{}
+{}
 <button name="do" value="start" class="guidance-start" {}>この {} 件の実装をCcへ委託</button></form></div>)", tasks.size(), names, hiddenFields(plan),
-        batch.preview.at("planRevision").dump(), batch.preview.at("sourceFingerprint").as_string(), workers, none,
+        batch.preview.at("planRevision").dump(), batch.preview.at("sourceFingerprint").as_string(), worker,
         disabled(tasks.empty() || stated != plan.revision || underWay(batch.progress)), tasks.size());
 }
 
@@ -105,12 +110,13 @@ Html progressPart(Plan& plan) {
         const auto& remote = batch.progress.at("remoteStatus").as_string();
         const auto& remaining = batch.progress.at("remainingTaskIds").items();
         const auto word = std::ranges::find(words, std::string_view(execution.at("state").as_string()), [](const auto& entry) { return entry.first; });
-        Html ids, run;
+        Html ids, run, reason;
+        if (const auto& text = batch.progress.at("remoteReason").as_string(); !text.empty()) reason = html("<p>Concordia からの説明: {}</p>", text);
         for (const auto& id : remaining) ids += html("<li>{}</li>", id.as_string());
         if (!ids.empty()) ids = html(R"(<details id="guidance-remaining"><summary>残件のタスクID</summary><ul>{}</ul></details>)", ids);
         if (const auto& id = execution.at("runId").as_string(); !id.empty()) run = html("<p>実行ID: <code>{}</code></p>", id);
-        all += html(R"(<div role="status"><p>{}{}</p><p>Actioで未完了: {} / {} 件</p>{}<p>Ccの実行終了後も、受入条件・レビュー・Actioの完了記録を確認します。</p>{}</div>)",
-            remote == "blocked" ? "Ccで返事を待って止まっています" : word == words.end() ? std::string_view() : word->second, remote.empty() ? "" : " (" + remote + ")", remaining.size(),
+        all += html(R"(<div role="status"><p>{}{}</p>{}<p>Actioで未完了: {} / {} 件</p>{}<p>Ccの実行終了後も、受入条件・レビュー・Actioの完了記録を確認します。</p>{}</div>)",
+            remote == "blocked" ? "Ccで返事を待って止まっています" : remote == "awaiting-approval" ? "Concordia で承認を待っています" : word == words.end() ? std::string_view() : word->second, remote.empty() ? "" : " (" + remote + ")", reason, remaining.size(),
             execution.at("taskIds").items().size(), ids, run);
     } else if (!batch.progress.is_null()) {
         all += html("<p>このプロジェクトからの委託はまだありません。</p>");
@@ -303,7 +309,7 @@ portus::Reply handOver(Screen& screen) {
         read(inProject(base + "/preview", project), batch.preview);
         if (batch.error.empty()) read(base + "/templates", templates);
         if (batch.error.empty()) readProgress(plan);
-        batch.templates = templates.at("templates");
+        batch.templates = templates;
         if (!batch.error.empty()) batch.preview = {};
     } else if (action == "start") {
         const auto answer = screen.send("POST", base, Json::object({{"projectId", project}, {"callName", screen.field("callName")},

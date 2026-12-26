@@ -20,9 +20,8 @@ portus::Json autonomousSprint(const Sql& sql, const std::string& team);
 
 // ExecutionRecord: {id, teamId, projectId, state, runId, createdAt, taskIds}, or null.
 portus::Json latestExecution(const Sql& sql, const std::string& team, const std::string& project);
-// Persists the intent before Concordia is called. Refuses with 409 while another batch of the project is open.
+// Persists the intent before Concordia is called; `run` is delegationMark for a batch of the service link. Refuses with 409 while another batch of the project is open.
 portus::Json reserveExecution(const Sql& sql, const std::string& team, const std::string& actor, const portus::Json& manifest,
-                              std::int64_t now);
+                              std::int64_t now, const std::optional<std::string>& run);
 portus::Json executionManifest(const Sql& sql, const std::string& team, const std::string& id);
-void observeExecution(const Sql& sql, const std::string& id, const std::optional<std::string>& run, const std::string& state);
 }

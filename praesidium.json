@@ -1696,6 +1696,75 @@
       ]
     },
     {
+      "file": "cpp/areas/plansupport/delegation/follower.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/areas/plansupport/delegation/prompt.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/areas/plansupport/delegation/rows.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/areas/plansupport/input/js_order.cpp",
       "standard": "c++23",
       "includes": [
@@ -2113,7 +2182,7 @@
       ]
     },
     {
-      "file": "cpp/areas/plansupport/terpsichore/prompt.cpp",
+      "file": "cpp/areas/plansupport/terpsichore/store.cpp",
       "standard": "c++23",
       "includes": [
         "cpp/include",
@@ -2137,9 +2206,11 @@
       ]
     },
     {
-      "file": "cpp/areas/plansupport/terpsichore/store.cpp",
+      "file": "cpp/areas/plansupport/tests/delegation.cpp",
       "standard": "c++23",
       "includes": [
+        "cpp/areas/plansupport",
+        "cpp/tests",
         "cpp/include",
         "cpp/areas/access/include",
         "cpp/areas/platform/include",
@@ -2148,11 +2219,10 @@
         "cpp/src/db",
         "cpp/src/http",
         "cpp/src/ws",
-        "cpp/contracts",
-        "lib/terpsichore/cpp/include"
+        "cpp/contracts"
       ],
       "defines": [
-        "ACTIO_HAS_TERPSICHORE=1"
+        "ACTIO_HAS_TERPSICHORE=0"
       ],
       "packages": [
         "pt-92c41857252d",
@@ -7660,6 +7730,31 @@
       ]
     },
     {
+      "file": "cpp/src/wire/concordia_desk.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "celeritas-e59ac62f2c16",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/src/wire/desk.cpp",
       "standard": "c++23",
       "includes": [
@@ -7935,6 +8030,32 @@
       ],
       "packages": [
         "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/tests/delegation_link.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/areas/access/tests",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "celeritas-e59ac62f2c16",
         "lr-bf6e494bb709",
         "odeum-openssl-3"
       ]

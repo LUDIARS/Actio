@@ -82,14 +82,15 @@ Json latestExecution(const Sql& sql, const std::string& team, const std::string&
     return row ? execution(*row) : Json();
 }
 
-Json reserveExecution(const Sql& sql, const std::string& team, const std::string& actor, const Json& manifest, std::int64_t now) {
+Json reserveExecution(const Sql& sql, const std::string& team, const std::string& actor, const Json& manifest, std::int64_t now,
+                      const std::optional<std::string>& run) {
     auto taskIds = Json::array();
     for (const auto& task : manifest.at("tasks").items()) taskIds.push_back(task.at("id"));
     const auto row = sql.plan(team, true, [&](const Sql& locked) {
         refuseAutonomousTasks(locked, team, taskIds);
-        return locked.row(R"sql(INSERT INTO terpsichore_runs(id, team_id, project_id, actor_id, task_ids, manifest_json, state, created_at)
-            VALUES ($1, $2, $3, $4, $5, $6, 'submitting', $7) ON CONFLICT DO NOTHING RETURNING )sql" + std::string(runDocument),
-            {portus::uuidv4(), team, manifest.at("projectId").as_string(), actor, taskIds.dump(), manifest.dump(), portus::iso_time(now)});
+        return locked.row(R"sql(INSERT INTO terpsichore_runs(id, team_id, project_id, actor_id, task_ids, manifest_json, state, created_at, run_id)
+            VALUES ($1, $2, $3, $4, $5, $6, 'submitting', $7, $8) ON CONFLICT DO NOTHING RETURNING )sql" + std::string(runDocument),
+            {portus::uuidv4(), team, manifest.at("projectId").as_string(), actor, taskIds.dump(), manifest.dump(), portus::iso_time(now), run});
     });
     if (!row) throw WriteError("このプロジェクトは実行中、または受付結果の確認待ちです。状態を確認してください", 409);
     return execution(*row);
@@ -99,10 +100,5 @@ Json executionManifest(const Sql& sql, const std::string& team, const std::strin
     const auto row = sql.row("SELECT manifest_json FROM terpsichore_runs WHERE id = $1 AND team_id = $2", {id, team});
     if (!row) throw WriteError("委託が見つかりません", 404);
     return engine::parseExecutionManifest(Json::parse(row->at(0).value(), stored));
-}
-
-void observeExecution(const Sql& sql, const std::string& id, const std::optional<std::string>& run, const std::string& state) {
-    sql.run("UPDATE terpsichore_runs SET run_id = $1, state = $2 WHERE id = $3 AND state IN ('submitting', 'running', 'unknown')",
-        {run, state, id});
 }
 }
