@@ -43,7 +43,8 @@ deps() {
     fetch Portus "$portus_rev"
     fetch Lorica "$lorica_rev"
     cmake -G Ninja -S "$work/src/Lorica" -B "$work/lorica-build" -DLORICA_BUILD_PROTECTION=OFF \
-        -DLORICA_BUILD_CONTRACTS=OFF -DLORICA_BUILD_TESTS=OFF "-DCMAKE_INSTALL_PREFIX=$work/prefix" >/dev/null
+        -DLORICA_BUILD_CONTRACTS=ON -DLORICA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$work/prefix" >/dev/null
+    cmake --build "$work/lorica-build" >/dev/null
     cmake --install "$work/lorica-build" >/dev/null
 }
 

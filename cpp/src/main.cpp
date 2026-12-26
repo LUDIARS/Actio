@@ -9,6 +9,7 @@
 #include "actio/log.hpp"
 #include "actio/platform/settings.hpp"
 #include "actio/postgres.hpp"
+#include "actio/service_link.hpp"
 #include "actio/websocket.hpp"
 #include "lorica/byte_view.hpp"
 #include "portus/env.hpp"
@@ -93,11 +94,15 @@ int main() try {
     app.options.watch_client_close = true;
     // The caller's X-Request-Id names the request in every log line and answer, as in Node.
     app.options.accept_request_id = true;
+    // The same routes for other services. Nothing opens without its key.
+    std::optional<actio::ServiceLink> link;
+    if (const auto config = actio::readServiceLinkConfig(setting)) link.emplace(*config, app.options, services->setting);
     server.emplace(loop, std::move(app.options));
     server->listen(port, "127.0.0.1");
     actio::logInfo("[server] Actio server running on http://localhost:" + std::to_string(port));
     loop.run();
     server.reset();
+    link.reset();
     return 0;
 } catch (const std::exception& error) {
     actio::logError(std::string("Actio startup failed: ") + error.what());

@@ -1,0 +1,20 @@
+{
+  "name": "service-link",
+  "description": "ほかの LUDIARS サービスからの接続の口。 相手の確かめ、 操作の表、 HTTP の口との橋渡し。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)cpp/src/wire/[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/include/actio/(?:service_link)\\.hpp$"
+    },
+    {
+      "pathPattern": "(^|/)cpp/tests/(?:service_link)\\.(?:cpp|hpp)$"
+    }
+  ],
+  "specRefs": [
+    "spec/interface/service-link.md"
+  ]
+}

@@ -7660,6 +7660,79 @@
       ]
     },
     {
+      "file": "cpp/src/wire/desk.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/src/wire/operations.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/src/wire/service_link.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "celeritas-e59ac62f2c16",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
       "file": "cpp/src/ws/group_commands.cpp",
       "standard": "c++23",
       "includes": [
@@ -8023,6 +8096,32 @@
       ],
       "packages": [
         "pt-92c41857252d",
+        "lr-bf6e494bb709",
+        "odeum-openssl-3"
+      ]
+    },
+    {
+      "file": "cpp/tests/service_link.cpp",
+      "standard": "c++23",
+      "includes": [
+        "cpp/src/wire",
+        "cpp/areas/access/tests",
+        "cpp/include",
+        "cpp/areas/access/include",
+        "cpp/areas/platform/include",
+        "cpp/areas/sprint/include",
+        "cpp/areas/team/include",
+        "cpp/src/db",
+        "cpp/src/http",
+        "cpp/src/ws",
+        "cpp/contracts"
+      ],
+      "defines": [
+        "ACTIO_HAS_TERPSICHORE=0"
+      ],
+      "packages": [
+        "pt-92c41857252d",
+        "celeritas-e59ac62f2c16",
         "lr-bf6e494bb709",
         "odeum-openssl-3"
       ]
