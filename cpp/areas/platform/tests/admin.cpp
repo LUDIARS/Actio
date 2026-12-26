@@ -294,12 +294,13 @@ void checkPreferences() {
 void checkInformation() {
     Fixture fixture;
     const auto ready = Json::parse(fixture.send("GET", "/api/ready").body);
-    require(ready.at("status") == Json("ok") && ready.at("version") == Json("9.9.9") && ready.at("db_status") == Json("connected")
+    require(ready.at("ok") == Json(true) && ready.at("status") == Json("ok") && ready.at("version") == Json("9.9.9") && ready.at("db_status") == Json("connected")
         && ready.at("redis_status") == Json("not_configured") && fixture.pool->statements == std::vector<std::string>{"SELECT 1 AS ok"}, "readiness differs");
     fixture.pool->down = true;
     const auto lost = fixture.send("GET", "/api/health");
     require(lost.status == 503 && Json::parse(lost.body).at("status") == Json("degraded")
         && Json::parse(lost.body).at("db_status") == Json("disconnected"), "degraded readiness differs");
+    require(Json::parse(lost.body).at("ok") == Json(true) && !Json::parse(lost.body).find("db_error"), "the health answer tells why the database failed");
     require(Json::parse(fixture.send("GET", "/").body).at("version") == Json("1.0.0")
         && Json::parse(fixture.send("GET", "/.well-known/corpus-service.json").body).at("corpusApi") == Json(2), "service description differs");
 

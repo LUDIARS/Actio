@@ -548,7 +548,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 | 01 | Cernere への接続に失敗した直後の 5 秒は、同じ失敗を返す。利用者情報のキャッシュはプロセス内 (N10) |
 | 01、04 | WebSocket のコマンドは、同じ接続の同じコマンドを受けた順に 1 つずつ動かす。長いコマンドが 3 つ以上重なると、あとのものは待つ |
 | 02 | 1 MiB を超える本文は 413 (Node は上限なし)。`Transfer-Encoding: chunked` は 411 |
-| 02 | `/api/ready`・`/api/health` の `redis_status` は常に `not_configured`。`last_connection_drop` は出さない |
+| 02 | `/api/ready`・`/api/health` の `redis_status` は常に `not_configured`。`last_connection_drop` と `db_error` は出さず、`ok` を足す |
 | 02 | モジュールの有効・無効は毎回 DB を読む。`/api/settings` と `/api/user-prefs` の PUT は 1 つのトランザクション |
 | 02 | 500 の `message`、DB のエラーの `detail` などの文は、実装ごとに違う (production では `message` は付かない) |
 | 03 | 一覧の並び順を、作成 (所属) の時刻と id の順に固定する。Node は並びを決めていない一覧が多い |
