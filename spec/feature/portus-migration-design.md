@@ -571,7 +571,7 @@ Z のほかに、使う人や運用に影響のある違い。詳しくは各 `N
 - PR は `main` に向ける。この移行は、K.M. の 12/22 の指示で GitHub の PR を使う (CLAUDE.md の Revisor の local PR の例外)。
 - PR に書くこと: 扱った経路、CTest の結果、照合の結果 (差の数と決めた違いの数)、`routes.mjs --missing` で消えた行、`NOTES.md` の未決事項。
 - 確認の通った PR は、まとめ役 (Claude) が `main` に入れる。
-- GitHub の CI は、Terpsichore を抜いた Windows のビルドとテストだけを行う (`.github/workflows/cpp.yml`)。Terpsichore を入れたビルドと Node 版との照合は `scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` で行い、結果を PR に書く。
+- GitHub の CI は、Terpsichore を抜いた Windows と Linux (GCC、clang) のビルドとテストを行い、Linux では `cpp/golden` との差も確かめる (`.github/workflows/cpp.yml`)。Terpsichore を入れたビルドと Node 版との照合は `scripts/cpp-cloud.sh` と `scripts/cpp-parity/run.mjs` で行い、結果を PR に書く。
 - GitHub の CI Check は落ちる。Actions が非公開の submodule を取得できないためで、`main` も同じ。
 
 ### 8.2 切り替え前の条件

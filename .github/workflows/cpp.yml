@@ -1,4 +1,4 @@
-# C++ 版 (cpp/) を Windows (MSVC) でビルドし、CTest まで流す。審査と同じ scripts/check.cmake を使う。
+# C++ 版 (cpp/) を Windows (MSVC) と Linux (GCC、clang) でビルドし、CTest まで流す。Windows は審査と同じ scripts/check.cmake を使う。
 # lib/terpsichore は非公開で取得できないため、それを使う経路と定期処理を外したビルドになる。
 name: cpp
 
@@ -44,3 +44,33 @@ jobs:
           done
       - name: Build and test
         run: cmake -P scripts/check.cmake
+
+  # GCC と clang でもビルドし、CTest と応答の記録 (cpp/golden) との突き合わせを流す。想定コンパイラは clang と MSVC (AIFormat §C4.11)。
+  linux:
+    name: linux (${{ matrix.cxx }}, Terpsichore なし)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc-13, cxx: g++-13 }
+          - { cc: clang-19, cxx: clang++-19 }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      ACTIO_CPP_WORK: ${{ github.workspace }}/.ci/actio-cpp
+      # 画面の試験で使うブラウザ。同じ機械にある Chromium には AppArmor の許可が無く、サンドボックスを作れずに終わる。
+      ACTIO_BROWSER: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ${{ matrix.cc }} ${{ matrix.cxx == 'g++-13' && 'g++-13' || '' }} libpq-dev libicu-dev libssl-dev ninja-build postgresql
+      - name: Fetch Portus and Lorica
+        run: scripts/cpp-cloud.sh deps
+      - name: Build and test
+        run: scripts/cpp-cloud.sh test
+      - name: Compare with the recorded answers
+        run: scripts/cpp-cloud.sh golden

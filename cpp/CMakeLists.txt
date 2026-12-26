@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 project(actio_backend VERSION 1.0.0 LANGUAGES CXX)
+# No C++ modules here. Without this Clang needs clang-scan-deps for every file.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 find_package(Lorica CONFIG REQUIRED COMPONENTS boundary)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 # portus::postgres needs libpq. The tests below also use its location to find libpq.dll.
