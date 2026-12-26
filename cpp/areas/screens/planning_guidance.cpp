@@ -110,7 +110,7 @@ Html progressPart(Plan& plan) {
         if (!ids.empty()) ids = html(R"(<details id="guidance-remaining"><summary>残件のタスクID</summary><ul>{}</ul></details>)", ids);
         if (const auto& id = execution.at("runId").as_string(); !id.empty()) run = html("<p>実行ID: <code>{}</code></p>", id);
         all += html(R"(<div role="status"><p>{}{}</p><p>Actioで未完了: {} / {} 件</p>{}<p>Ccの実行終了後も、受入条件・レビュー・Actioの完了記録を確認します。</p>{}</div>)",
-            word == words.end() ? std::string_view() : word->second, remote.empty() ? "" : " (" + remote + ")", remaining.size(),
+            remote == "blocked" ? "Ccで返事を待って止まっています" : word == words.end() ? std::string_view() : word->second, remote.empty() ? "" : " (" + remote + ")", remaining.size(),
             execution.at("taskIds").items().size(), ids, run);
     } else if (!batch.progress.is_null()) {
         all += html("<p>このプロジェクトからの委託はまだありません。</p>");

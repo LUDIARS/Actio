@@ -70,8 +70,8 @@ portus::HeaderList praeformaRequestHeaders(const std::string& baseUrl, const std
     return headers;
 }, baseUrl, token, method); /* augur-inject:contract-end:09cc997c */ }
 
-PraeformaClient::PraeformaClient(Services& services)
-    : services_(services), base_(services.setting("PRAEFORMA_URL")), token_(services.setting("PRAEFORMA_TOKEN")) {
+PraeformaClient::PraeformaClient(Services& services, std::chrono::milliseconds limit)
+    : services_(services), until_(std::chrono::steady_clock::now() + limit), base_(services.setting("PRAEFORMA_URL")), token_(services.setting("PRAEFORMA_TOKEN")) {
     if (base_.empty()) throw PraeformaError("PRAEFORMA_URL をサービス所有カタログから設定してください");
     portus::Url url;
     if (!validServiceUrl(base_, url)) throw PraeformaError("PRAEFORMA_URL が不正です");
@@ -82,7 +82,9 @@ portus::FetchResponse PraeformaClient::send(const std::string& method, const std
     request.method = method;
     request.headers = praeformaRequestHeaders(base_, token_, method);
     if (body) request.body = body->dump();
-    request.timeout_ms = 10000;
+    const auto left = std::chrono::ceil<std::chrono::milliseconds>(until_ - std::chrono::steady_clock::now()).count();
+    if (left <= 0) throw PraeformaError("Pf の応答を待つ時間の上限に達しました");
+    request.timeout_ms = static_cast<int>(std::min<std::int64_t>(left, 8'000));
     auto response = services_.fetch(withoutTrailingSlash(base_) + path, request);
     if (!response.ok()) throw PraeformaError("Pf との接続に失敗しました");
     return response;

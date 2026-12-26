@@ -11,8 +11,8 @@ void addLoginRoutes(Area& area, const std::shared_ptr<AccessState>& state);
 void addUserRoutes(Area& area);
 void addProfileRoutes(Area& area);
 
-// Requests that wait for Cernere outlast the default of one HTTP call.
-inline constexpr RouteOptions cernereRoute{std::chrono::seconds(25), {}};
+// Requests that wait for Cernere: at most 8 seconds outside (cernere_client.cpp), and the rest for the database.
+inline constexpr RouteOptions cernereRoute{std::chrono::seconds(10), {}};
 
 // Copy members under new names. An absent member stays absent, as JSON.stringify drops undefined.
 inline portus::Json pick(const portus::Json& from,

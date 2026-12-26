@@ -13,7 +13,7 @@ namespace {
 using portus::Json;
 constexpr const char* loginCookie = "actio_login";
 constexpr const char* callbackPath = "/login/callback";
-constexpr int exchangeTimeoutMs = 10'000;
+constexpr int exchangeTimeoutMs = 6'000;
 constexpr std::size_t longestCode = 512;
 
 std::string randomText() { return portus::base64url_encode(portus::random_bytes(32)); }

@@ -174,6 +174,7 @@ struct Api {
     std::string role = "leader";
     std::map<std::string, int> broken;
     bool saved = true;
+    bool halted = false;  // the running batch waits for a person
 };
 Api* api = nullptr;
 
@@ -206,6 +207,8 @@ Json answer(const portus::RequestContext& request) {
     if (path == support + "/execution/templates") return Json::object({{"templates", Json::array({Json::object({{"callName", "impl"}, {"title", "実装"}})})}});
     const auto run = Json::object({{"id", "e"}, {"state", "running"}, {"runId", "run-1"}, {"taskIds", Json::array({"a"})}});
     if (path == support + "/execution" && request.method == "POST") return Json::object({{"execution", run}});
+    if (path == support + "/execution" && api->halted)
+        return Json::object({{"execution", run}, {"remoteStatus", "blocked"}, {"remainingTaskIds", Json::array({"a"})}});
     if (path == support + "/execution") return Json::object({{"execution", nullptr}, {"remoteStatus", nullptr}, {"remainingTaskIds", Json::array()}});
     return Json::object();
 }
@@ -311,6 +314,9 @@ void handsOver(const Client& screens) {
     const auto fields = formOf(page, "<form method=\"post\" action=\"/tasks/planning/guidance/execution\"");
     require(has(page, "<button name=\"do\" value=\"preview\" class=\"guidance-assessed\" >") && has(page, "このプロジェクトからの委託はまだありません"), "a saved plan cannot be handed over");
     require(!has(page, ">二 (done)"), "the plan offers a task of another project");
+    *api = {.halted = true};
+    const auto halted = screens.get(address + "&uxProject=At");
+    require(has(halted, "Ccで返事を待って止まっています") && !has(halted, "Ccで作業中"), "a halted batch looks like work under way");
     *api = {.saved = false};
     require(has(screens.get(address + "&uxProject=At"), "value=\"preview\" class=\"guidance-assessed\" disabled"), "a plan nobody saved can be handed over");
     *api = {};

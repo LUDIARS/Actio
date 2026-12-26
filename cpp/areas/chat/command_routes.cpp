@@ -66,7 +66,8 @@ Reply interact(HttpCall& call) {
 
 void addCommandRoutes(Area& area) {
     const auto first = area.routes.size();
-    const RouteOptions options{std::chrono::seconds(8)};
+    // Concordia gives up after 5 seconds and Discord after 3, so a late answer reaches nobody.
+    const RouteOptions options{std::chrono::seconds(2)};
     area.route("POST", "/api/chat/commands/access", Guard::open(), guarded(admit), options);
     area.route("POST", "/api/chat/commands/discord/{team}/interactions", Guard::open(), guarded(interact), options);
     for (auto i = first; i < area.routes.size(); ++i)

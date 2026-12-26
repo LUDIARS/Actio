@@ -12,7 +12,7 @@ using portus::Json;
 constexpr const char* tokenCookie = "actio_token";
 constexpr std::int64_t cookieSeconds = 3600;
 constexpr std::int64_t tokenSeconds = 900;
-constexpr int exchangeTimeoutMs = 10'000;
+constexpr int exchangeTimeoutMs = 8'000;
 
 void requireLogin(const AccessState& state) {
     if (!state.deployment.loginEnabled()) throw HttpReject(503, "Cernere Composite is not configured");

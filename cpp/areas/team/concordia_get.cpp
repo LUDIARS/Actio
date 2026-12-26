@@ -6,7 +6,7 @@ namespace actio::team {
 std::optional<portus::FetchResponse> concordiaGet(const Services& services, const std::string& url) {
     portus::FetchRequest request;
     request.headers.emplace_back("Accept", "*/*");
-    request.timeout_ms = 10'000;
+    request.timeout_ms = 8'000;
     try {
         return services.fetch(url, request);
     } catch (const std::exception&) {

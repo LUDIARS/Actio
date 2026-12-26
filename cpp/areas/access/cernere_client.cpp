@@ -13,9 +13,10 @@ namespace {
 using portus::Json;
 using portus::WebSocket;
 using Clock = std::chrono::steady_clock;
-constexpr auto connectTimeout = std::chrono::seconds(10);
-constexpr auto requestTimeout = std::chrono::seconds(10);
-constexpr int loginTimeoutMs = 10'000;
+// Login, connection and request follow each other, so together they stay within 8 seconds.
+constexpr int loginTimeoutMs = 2'000;
+constexpr auto connectTimeout = std::chrono::seconds(2);
+constexpr auto requestTimeout = std::chrono::seconds(4);
 // Callers share one failed attempt for this long, so a page of names does not wait for each user in turn.
 constexpr auto retryDelay = std::chrono::seconds(5);
 constexpr std::size_t maxFrameBytes = 16 * 1024 * 1024;

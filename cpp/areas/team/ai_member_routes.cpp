@@ -71,9 +71,9 @@ portus::Reply removeAiMember(HttpCall& call) {
 }
 
 void addAiMemberRoutes(Area& area) {
-    // The lookup may take 10 seconds, and the membership is written after it.
+    // The lookup may take 8 seconds, and the membership is written after it.
     area.route("PUT", "/api/teams/{teamId}/ai-members/{identifier}", Guard::teamLeader(), putAiMember,
-               {.timeout = std::chrono::seconds(18), .maxBodyBytes = {}});
+               {.timeout = std::chrono::seconds(10), .maxBodyBytes = {}});
     area.route("DELETE", "/api/teams/{teamId}/ai-members/{callName}", Guard::teamLeader(), removeAiMember);
 }
 }

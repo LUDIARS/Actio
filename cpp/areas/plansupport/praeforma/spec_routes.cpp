@@ -8,8 +8,8 @@
 namespace actio::plansupport {
 namespace {
 using portus::Json;
-// Pf has 10 seconds to answer before the database work starts.
-const RouteOptions options{.timeout = std::chrono::seconds(20)};
+// Pf has 8 seconds to answer, and the database work gets the rest.
+const RouteOptions options{.timeout = std::chrono::seconds(10)};
 
 const shape::Type& importShape() {
     using namespace shape;
