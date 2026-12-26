@@ -63,15 +63,16 @@ Evidence collectEvidence(const Project& project, const std::string& externalId, 
         return evidence;
     }
     const auto config = openGitHub(project, services);
+    const Outside outside(services, std::chrono::seconds(60));
     try {
         SortedTexts files;
-        for (const auto& commit : searchIssueCommits(config, services, externalId)) {
+        for (const auto& commit : searchIssueCommits(config, outside, externalId)) {
             evidence.commits.push_back(commit.json());
-            for (auto& file : fetchCommitFiles(config, services, commit.hash)) files.insert(std::move(file));
+            for (auto& file : fetchCommitFiles(config, outside, commit.hash)) files.insert(std::move(file));
         }
         evidence.affected.assign(files.begin(), files.end());
         evidence.tests = matchTests(evidence.affected,
-            files.empty() ? std::nullopt : fetchRepositoryFiles(config, services));
+            files.empty() ? std::nullopt : fetchRepositoryFiles(config, outside));
         return evidence;
     } catch (const portus::FetchCancelled&) {
         throw;

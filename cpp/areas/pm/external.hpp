@@ -1,6 +1,7 @@
 // Domain: project-management
 #pragma once
 // GitHub and Notion. Every request goes through Services::fetch, and tokens are only ever put in a header.
+#include <chrono>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -11,6 +12,17 @@
 namespace actio::pm {
 // An external service failed. The message is stored in last_sync_result and shown to the user.
 class ExternalError : public std::runtime_error { using std::runtime_error::runtime_error; };
+
+// The time one piece of work had for its requests ran out. What was already sent stays sent.
+class ExternalTimeout : public ExternalError { using ExternalError::ExternalError; };
+
+// The outside for one piece of work: every request shares the same end, however many there are.
+struct Outside {
+    Outside(const Services& services, std::chrono::milliseconds limit)
+        : services(services), until(std::chrono::steady_clock::now() + limit) {}
+    const Services& services;
+    std::chrono::steady_clock::time_point until;
+};
 
 struct ExternalMilestone {
     std::string externalId;
@@ -28,18 +40,18 @@ struct NotionConfig { std::string databaseId, token; };
 GitHubConfig openGitHub(const Project& project, const Services& services);
 NotionConfig openNotion(const Project& project, const Services& services);
 
-ExternalTasks fetchExternalTasks(const Project& project, const Services& services);
+ExternalTasks fetchExternalTasks(const Project& project, const Outside& outside);
 // Send one dirty task and return the tracked values the service now holds.
-portus::Json writeBack(const Project& project, const portus::Json& task, const Services& services);
+portus::Json writeBack(const Project& project, const portus::Json& task, const Outside& outside);
 
 struct Commit {
     std::string hash, message, author, date;
     portus::Json json() const;
 };
-std::vector<Commit> searchIssueCommits(const GitHubConfig& config, const Services& services, std::string_view issue);
-std::vector<std::string> fetchCommitFiles(const GitHubConfig& config, const Services& services, std::string_view sha);
+std::vector<Commit> searchIssueCommits(const GitHubConfig& config, const Outside& outside, std::string_view issue);
+std::vector<std::string> fetchCommitFiles(const GitHubConfig& config, const Outside& outside, std::string_view sha);
 // The files on the default branch. Empty when GitHub cut the list short, so nothing can be concluded from it.
-std::optional<std::vector<std::string>> fetchRepositoryFiles(const GitHubConfig& config, const Services& services);
+std::optional<std::vector<std::string>> fetchRepositoryFiles(const GitHubConfig& config, const Outside& outside);
 
 // Pure mappings, exposed for tests.
 portus::Json taskFromIssue(const portus::Json& issue);

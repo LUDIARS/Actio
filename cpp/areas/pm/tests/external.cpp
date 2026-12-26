@@ -7,6 +7,7 @@
 #include "task_input.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <functional>
 #include <map>
 
@@ -21,6 +22,7 @@ struct Fixture {
     std::vector<std::string> urls;
     std::map<std::string, std::string> settings{{"ACTIO_CONFIG_KEY", key}};
     Project project{.id = "p", .source = "github"};
+    std::chrono::milliseconds limit = std::chrono::minutes(1);
 
     explicit Fixture(std::function<portus::FetchResponse(const std::string&, const portus::FetchRequest&)> answer) {
         project.sourceConfig = Json::object({{"owner", "o"}, {"repo", "r"}, {"token", actio::sealPmToken(secret, key)}});
@@ -31,7 +33,7 @@ struct Fixture {
             return answer(url, request);
         };
     }
-    std::string error() { return failure([&] { fetchExternalTasks(project, *services); }); }
+    std::string error() { return failure([&] { fetchExternalTasks(project, Outside(*services, limit)); }); }
 };
 
 portus::FetchResponse redirect(const char* location) {
@@ -65,6 +67,34 @@ void checkGitHub() {
     require(broken.error() == "Unsupported state or unable to authenticate data", "wrong key opened the token");
     broken.settings.clear();
     require(broken.error().contains("ACTIO_CONFIG_KEY"), "missing key not named");
+}
+
+void checkLimits() {
+    int longest = 0;
+    Fixture f([&](const std::string& url, const portus::FetchRequest& request) {
+        longest = std::max(longest, request.timeout_ms);
+        if (url.contains("/milestones") && url.ends_with("&page=2")) return portus::FetchResponse{200, {}, "[]"};
+        auto items = Json::array();
+        const int count = url.contains("/milestones") || url.ends_with("&page=1") ? 100 : 1;
+        for (int i = 0; i < count; ++i) items.push_back(Json::object({{"number", i}, {"title", "t"}, {"state", "open"}}));
+        return portus::FetchResponse{200, {}, items.dump()};
+    });
+    const auto read = fetchExternalTasks(f.project, Outside(*f.services, f.limit));
+    require(read.tasks.size() == 101 && read.milestones.size() == 100, "a later page was not read");
+    require(longest == 30'000, "one request may wait longer than the limit for one request");
+    longest = 0;
+    f.limit = std::chrono::seconds(5);
+    require(f.error().empty() && longest > 0 && longest <= 5'000, "a request may outlive the whole read");
+    f.urls.clear();
+    f.limit = {};
+    require(f.error().contains("上限に達しました") && f.urls.empty(), "asked after the time had run out");
+
+    Fixture endless([](const std::string&, const portus::FetchRequest&) {
+        auto items = Json::array();
+        for (int i = 0; i < 100; ++i) items.push_back(Json::object({{"number", i}, {"title", "t"}, {"state", "open"}}));
+        return portus::FetchResponse{200, {}, items.dump()};
+    });
+    require(endless.error().contains("上限 (10000 件)") && endless.urls.size() == 100, "an endless list was followed");
 }
 
 void checkOrigin() {
@@ -115,4 +145,4 @@ void checkTaskInput() {
 }
 }
 
-int main() { return runChecks(checkGitHub, checkOrigin, checkMappings, checkModel, checkTaskInput); }
+int main() { return runChecks(checkGitHub, checkLimits, checkOrigin, checkMappings, checkModel, checkTaskInput); }

@@ -204,6 +204,10 @@ private:
                 throw;
             } catch (const OutboundBusy&) {
                 throw;
+            } catch (const ExternalTimeout& error) {
+                // The rest stays dirty and goes out with the next synchronization.
+                errors_.push_back("Writeback stopped at " + id + ": " + error.what());
+                return;
             } catch (const std::exception& error) {
                 errors_.push_back("Writeback failed for " + id + ": " + error.what());
                 news_.push_back(writebackNews(false, ref(task, task.at("title")), error.what(), version));

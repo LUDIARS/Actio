@@ -12,6 +12,8 @@ namespace actio::pm {
 namespace {
 using portus::Json;
 constexpr int timeoutMs = 30'000;
+constexpr int pageSize = 100;
+constexpr int maxPages = 100;
 constexpr int maxCommits = 20;
 constexpr std::size_t maxResponseBytes = 64 * 1024 * 1024;
 constexpr auto githubAccept = "application/vnd.github.v3+json";
@@ -25,20 +27,26 @@ bool truthy(const Json& value) {
     return !value.is_null() && value != Json(false) && value != Json(0) && value != Json("");
 }
 
+int timeLeft(const Outside& outside) {
+    const auto left = std::chrono::ceil<std::chrono::milliseconds>(outside.until - std::chrono::steady_clock::now());
+    if (left.count() <= 0) throw ExternalTimeout("外部のサービスを待つ時間の上限に達しました");
+    return static_cast<int>(std::min<std::chrono::milliseconds::rep>(left.count(), timeoutMs));
+}
+
 // Node's fetch follows redirects, and GitHub answers 301 for a renamed repository. Follow only within the same
 // origin, so the token never reaches another host.
-portus::FetchResponse send(const Services& services, const std::string& origin, std::string path, portus::FetchRequest request) {
+portus::FetchResponse send(const Outside& outside, const std::string& origin, std::string path, portus::FetchRequest request) {
     // GitHub refuses requests without a User-Agent. Node's fetch adds these two headers by itself.
     request.headers.emplace_back("User-Agent", "Actio");
     if (std::ranges::none_of(request.headers, [](const auto& header) { return header.first == "Accept"; }))
         request.headers.emplace_back("Accept", "*/*");
-    request.timeout_ms = timeoutMs;
     request.max_response_bytes = maxResponseBytes;
     request.return_redirects = true;
     request.ignore_body = request.method == "PATCH";  // Only the status of a write is used.
     try {
         for (int hop = 0; hop < 5; ++hop) {
-            auto response = services.fetch(origin + path, request);
+            request.timeout_ms = timeLeft(outside);
+            auto response = outside.services.fetch(origin + path, request);
             if (!oneOf(std::to_string(response.status), {"301", "302", "303", "307", "308"})) return response;
             const std::string location(response.headers.get("location"));
             if (location.starts_with('/') && !location.starts_with("//")) path = location;
@@ -54,6 +62,7 @@ portus::FetchResponse send(const Services& services, const std::string& origin, 
     } catch (const OutboundBusy&) {
         throw;
     } catch (const portus::FetchError& error) {
+        timeLeft(outside);
         // The two messages Node's fetch gives.
         throw ExternalError(std::string_view(error.what()) == "timeout" ? "The operation was aborted due to timeout" : "fetch failed");
     }
@@ -69,10 +78,10 @@ Json parsed(const portus::FetchResponse& response, const std::string& failure) {
     }
 }
 
-Json githubGet(const GitHubConfig& config, const Services& services, std::string path, const char* accept) {
+Json githubGet(const GitHubConfig& config, const Outside& outside, std::string path, const char* accept) {
     portus::FetchRequest request;
     request.headers = {{"Authorization", "Bearer " + config.token}, {"Accept", accept}};
-    return parsed(send(services, apiOrigin(services, "ACTIO_PM_GITHUB_API_URL", "https://api.github.com"), std::move(path),
+    return parsed(send(outside, apiOrigin(outside.services, "ACTIO_PM_GITHUB_API_URL", "https://api.github.com"), std::move(path),
                        std::move(request)), "GitHub API error");
 }
 
@@ -90,19 +99,29 @@ Json dayOf(const Json& timestamp) {
     return Json(text.substr(0, text.find('T')));
 }
 
-ExternalTasks fetchGitHub(const GitHubConfig& config, const Services& services) {
-    ExternalTasks result;
-    for (int page = 1;; ++page) {
-        const auto data = githubGet(config, services,
-            issuesPath(config) + "/issues?state=all&per_page=100&page=" + std::to_string(page), githubAccept);
-        const auto& issues = listOf(data, "GitHub");
-        // Pull requests appear in the issue list too.
-        for (const auto& issue : issues)
-            if (!truthy(issue.at("pull_request"))) result.tasks.push_back(taskFromIssue(issue));
-        if (issues.size() < 100) break;
+[[noreturn]] void tooMany() {
+    throw ExternalError("外部の件数が上限 (" + std::to_string(pageSize * maxPages) + " 件) を超えています");
+}
+
+// Every page of a GitHub list, in order.
+Json::Array everyPage(const GitHubConfig& config, const Outside& outside, const std::string& path) {
+    Json::Array all;
+    for (int page = 1; page <= maxPages; ++page) {
+        const auto data = githubGet(config, outside, path + "&per_page=" + std::to_string(pageSize) + "&page="
+            + std::to_string(page), githubAccept);
+        const auto& items = listOf(data, "GitHub");
+        all.insert(all.end(), items.begin(), items.end());
+        if (items.size() < static_cast<std::size_t>(pageSize)) return all;
     }
-    const auto data = githubGet(config, services, issuesPath(config) + "/milestones?state=all&per_page=100", githubAccept);
-    for (const auto& milestone : listOf(data, "GitHub"))
+    tooMany();
+}
+
+ExternalTasks fetchGitHub(const GitHubConfig& config, const Outside& outside) {
+    ExternalTasks result;
+    // Pull requests appear in the issue list too.
+    for (const auto& issue : everyPage(config, outside, issuesPath(config) + "/issues?state=all"))
+        if (!truthy(issue.at("pull_request"))) result.tasks.push_back(taskFromIssue(issue));
+    for (const auto& milestone : everyPage(config, outside, issuesPath(config) + "/milestones?state=all"))
         result.milestones.push_back({milestone.at("number").dump(), milestone.at("title"), textOrNull(milestone.at("description")),
                                      dayOf(milestone.at("due_on")), milestone.at("state"), milestone.at("updated_at")});
     return result;
@@ -116,22 +135,23 @@ std::string notionOrigin(const Services& services) {
     return apiOrigin(services, "ACTIO_PM_NOTION_API_URL", "https://api.notion.com");
 }
 
-ExternalTasks fetchNotion(const NotionConfig& config, const Services& services) {
+ExternalTasks fetchNotion(const NotionConfig& config, const Outside& outside) {
     ExternalTasks result;
     std::string cursor;
-    while (true) {
-        auto body = Json::object({{"page_size", 100}});
+    for (int page = 0; page < maxPages; ++page) {
+        auto body = Json::object({{"page_size", pageSize}});
         if (!cursor.empty()) body.set("start_cursor", cursor);
         portus::FetchRequest request;
         request.method = "POST";
         request.headers = notionHeaders(config);
         request.body = body.dump();
-        const auto data = parsed(send(services, notionOrigin(services), "/v1/databases/" + config.databaseId + "/query",
+        const auto data = parsed(send(outside, notionOrigin(outside.services), "/v1/databases/" + config.databaseId + "/query",
                                       std::move(request)), "Notion API error");
-        for (const auto& page : listOf(data.at("results"), "Notion")) result.tasks.push_back(taskFromPage(page));
+        for (const auto& found : listOf(data.at("results"), "Notion")) result.tasks.push_back(taskFromPage(found));
         cursor = data.at("next_cursor").as_string();
         if (!truthy(data.at("has_more")) || cursor.empty()) return result;
     }
+    tooMany();
 }
 
 // The first property a page has among the accepted names.
@@ -232,9 +252,9 @@ Json taskFromPage(const Json& page) {
         {"milestoneExternalId", Json()}, {"milestoneName", Json()}, {"updatedAt", page.at("last_edited_time")}});
 }
 
-ExternalTasks fetchExternalTasks(const Project& project, const Services& services) {
-    if (project.source == "github") return fetchGitHub(openGitHub(project, services), services);
-    if (project.source == "notion") return fetchNotion(openNotion(project, services), services);
+ExternalTasks fetchExternalTasks(const Project& project, const Outside& outside) {
+    if (project.source == "github") return fetchGitHub(openGitHub(project, outside.services), outside);
+    if (project.source == "notion") return fetchNotion(openNotion(project, outside.services), outside);
     throw ExternalError("未対応のソースです: " + project.source);
 }
 
@@ -250,13 +270,13 @@ std::vector<std::string> githubLabels(const Json& labels, std::string_view statu
     return kept;
 }
 
-Json writeBack(const Project& project, const Json& task, const Services& services) {
+Json writeBack(const Project& project, const Json& task, const Outside& outside) {
     auto local = pmTrackedTask(task);
     const auto& externalId = task.at("externalId").as_string();
     portus::FetchRequest request;
     request.method = "PATCH";
     if (project.source == "github") {
-        const auto config = openGitHub(project, services);
+        const auto config = openGitHub(project, outside.services);
         const auto& status = local.at("status").as_string();
         auto labels = Json::array();
         for (auto& label : githubLabels(local.at("labels"), status, local.at("priority").as_string())) labels.push_back(std::move(label));
@@ -272,13 +292,13 @@ Json writeBack(const Project& project, const Json& task, const Services& service
         body.set("milestone", number.ec == std::errc{} ? Json(milestone) : Json());
         request.headers = {{"Authorization", "Bearer " + config.token}, {"Content-Type", "application/json"}, {"Accept", githubAccept}};
         request.body = body.dump();
-        const auto response = send(services, apiOrigin(services, "ACTIO_PM_GITHUB_API_URL", "https://api.github.com"),
+        const auto response = send(outside, apiOrigin(outside.services, "ACTIO_PM_GITHUB_API_URL", "https://api.github.com"),
                                    issuesPath(config) + "/issues/" + externalId, std::move(request));
         if (!response.ok()) throw ExternalError("GitHub API error on update: " + statusLine(response.status));
         return local;
     }
     if (project.source == "notion") {
-        const auto config = openNotion(project, services);
+        const auto config = openNotion(project, outside.services);
         auto properties = Json::object();
         if (const auto& title = local.at("title"); !title.as_string().empty())
             properties.set("Name", Json::object({{"title", Json::array({
@@ -286,7 +306,7 @@ Json writeBack(const Project& project, const Json& task, const Services& service
         properties.set("Status", Json::object({{"status", Json::object({{"name", local.at("status")}})}}));
         request.headers = notionHeaders(config);
         request.body = Json::object({{"properties", std::move(properties)}}).dump();
-        const auto response = send(services, notionOrigin(services), "/v1/pages/" + externalId, std::move(request));
+        const auto response = send(outside, notionOrigin(outside.services), "/v1/pages/" + externalId, std::move(request));
         if (!response.ok()) throw ExternalError("Notion API error on update: " + statusLine(response.status));
         return local;
     }
@@ -295,10 +315,10 @@ Json writeBack(const Project& project, const Json& task, const Services& service
 
 Json Commit::json() const { return Json::object({{"hash", hash}, {"message", message}, {"author", author}, {"date", date}}); }
 
-std::vector<Commit> searchIssueCommits(const GitHubConfig& config, const Services& services, std::string_view issue) {
+std::vector<Commit> searchIssueCommits(const GitHubConfig& config, const Outside& outside, std::string_view issue) {
     const std::string mention = "#" + std::string(issue);
     const auto query = escaped("repo:" + config.owner + '/' + config.repo + " \"" + mention + '"');
-    const auto data = githubGet(config, services, "/search/commits?q=" + query + "&sort=committer-date&order=desc&per_page="
+    const auto data = githubGet(config, outside, "/search/commits?q=" + query + "&sort=committer-date&order=desc&per_page="
         + std::to_string(maxCommits), "application/vnd.github+json");
     // GitHub searches by word, so #12 also finds #123.
     const auto mentions = [&](const std::string& message) {
@@ -319,17 +339,17 @@ std::vector<Commit> searchIssueCommits(const GitHubConfig& config, const Service
     return commits;
 }
 
-std::vector<std::string> fetchCommitFiles(const GitHubConfig& config, const Services& services, std::string_view sha) {
-    const auto data = githubGet(config, services, repoPath(config) + "/commits/" + escaped(sha), "application/vnd.github+json");
+std::vector<std::string> fetchCommitFiles(const GitHubConfig& config, const Outside& outside, std::string_view sha) {
+    const auto data = githubGet(config, outside, repoPath(config) + "/commits/" + escaped(sha), "application/vnd.github+json");
     std::vector<std::string> files;
     for (const auto& file : data.at("files").items()) files.push_back(file.at("filename").as_string());
     return files;
 }
 
-std::optional<std::vector<std::string>> fetchRepositoryFiles(const GitHubConfig& config, const Services& services) {
+std::optional<std::vector<std::string>> fetchRepositoryFiles(const GitHubConfig& config, const Outside& outside) {
     constexpr auto accept = "application/vnd.github+json";
-    const auto repository = githubGet(config, services, repoPath(config), accept);
-    const auto tree = githubGet(config, services, repoPath(config) + "/git/trees/"
+    const auto repository = githubGet(config, outside, repoPath(config), accept);
+    const auto tree = githubGet(config, outside, repoPath(config) + "/git/trees/"
         + escaped(repository.at("default_branch").as_string()) + "?recursive=1", accept);
     if (truthy(tree.at("truncated"))) return std::nullopt;
     std::vector<std::string> files;
