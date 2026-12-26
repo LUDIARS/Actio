@@ -19,7 +19,8 @@ void checkAnonymous() {
     for (const std::string root : roots) {
         const std::pair<const char*, const char*> refused[] = {
             {"GET", "/notifications/preferences"}, {"PUT", "/notifications/preferences"}, {"GET", "/notifications/history"},
-            {"DELETE", "/notifications/n"}, {"POST", "/notifications/n/read"}, {"POST", "/templates"}, {"PUT", "/templates/t"}, {"DELETE", "/templates/t"}};
+            {"DELETE", "/notifications/n"}, {"POST", "/notifications/n/read"}, {"POST", "/templates"}, {"PUT", "/templates/t"}, {"DELETE", "/templates/t"},
+            {"GET", "/templates"}, {"GET", "/templates/t"}, {"POST", "/templates/preview"}};
         // The caller is checked before the body, so a broken one changes nothing.
         for (const auto& [method, path] : refused) app.expect(method, root + path, "{", 400, "Authentication required");
         app.expect("POST", root + "/webhooks", "{", 400, "invalid_json");
@@ -27,8 +28,6 @@ void checkAnonymous() {
         const std::pair<const char*, const char*> unauthorized[] = {{"GET", "/webhooks"}, {"PUT", "/webhooks/w"},
             {"DELETE", "/webhooks/w"}, {"POST", "/webhooks/w/rotate-secret"}, {"GET", "/webhooks/w/logs"}};
         for (const auto& [method, path] : unauthorized) app.expect(method, root + path, "{}", 401, "Authentication required");
-        app.expect("GET", root + "/templates", "", 200, R"({"templates":[]})");
-        app.expect("GET", root + "/templates/t", "", 404, "Template not found");
         app.expect("POST", root + "/test-send", "{", 501, "no longer supported");
         app.expect("POST", root + "/webhooks/w/test", "", 501, "no longer supported");
     }
@@ -45,7 +44,10 @@ void checkOwnership() {
             result.append({p.at(0) == "mine" ? "me" : "other"});
         if (query.sql.contains("webhook_endpoints") && query.sql.contains("RETURNING")) result.append({R"({"id":"w"})"});
         if (query.sql.starts_with("SELECT") && query.sql.contains("FROM notification_templates WHERE id") && p.at(0) != "missing")
-            result.append({p.at(0) == "default" ? R"({"event":"e","isDefault":true})" : R"({"event":"e","isDefault":false})"});
+            result.append({p.at(0) == "default" ? R"({"event":"e","isDefault":true,"createdBy":"me"})"
+                : p.at(0) == "own" ? R"({"event":"e","isDefault":false,"createdBy":"me"})"
+                                   : R"({"event":"e","isDefault":false,"createdBy":"other"})"});
+        if (query.sql.starts_with("UPDATE notification_templates")) result.append({R"({"event":"e"})"});
     };
     const std::string root = roots[0];
     app.expect("DELETE", root + "/notifications/missing", "", 404, "Notification not found");
@@ -58,17 +60,23 @@ void checkOwnership() {
         app.expect(method, root + "/webhooks/foreign" + path, "{}", 403, "Forbidden");
     }
     app.expect("DELETE", root + "/templates/default", "", 400, "Cannot delete default template");
+    for (const auto* method : {"PUT", "DELETE"}) {
+        app.expect(method, root + "/templates/missing", "{", 404, "Template not found");
+        app.expect(method, root + "/templates/foreign", "{", 403, "Forbidden");
+    }
     require(app.pool->writes.empty(), "a refused change wrote");
     app.expect("POST", root + "/notifications/mine/read", "", 200, "Marked as read");
     for (const auto& [method, path] : webhook) app.expect(method, root + "/webhooks/mine" + path, "{}", 200, "");
     app.expect("DELETE", root + "/notifications/mine", "", 200, "Notification deleted");
     app.expect("DELETE", root + "/templates/own", "", 200, "Template deleted");
     app.identity->principal.role = "admin";
+    app.expect("PUT", root + "/templates/foreign", R"({"title":"t"})", 200, "");
     app.expect("POST", root + "/notifications/foreign/read", "", 200, "Marked as read");
     for (const auto& [method, path] : webhook) app.expect(method, root + "/webhooks/foreign" + path, "{}", 200, "");
     app.expect("DELETE", root + "/notifications/foreign", "", 200, "Notification deleted");
     require(app.log->lines == std::vector<std::string>{"me|Unknown|通知削除|通知「T」を削除しました",
-        "me|Unknown|テンプレート削除|通知テンプレート「e」を削除しました", "me|Unknown|通知削除|通知「T」を削除しました"},
+        "me|Unknown|テンプレート削除|通知テンプレート「e」を削除しました",
+        "me|Unknown|テンプレート更新|通知テンプレート「e」を更新しました", "me|Unknown|通知削除|通知「T」を削除しました"},
         "activity log differs");
 }
 

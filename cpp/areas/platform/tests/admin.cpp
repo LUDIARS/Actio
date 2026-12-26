@@ -178,7 +178,7 @@ void checkModuleAdministrator() {
     expect(fixture.send("GET", "/api/example/hello"), 503, R"({"error":"Module example is disabled"})", "disabled module answered");
     fixture.pool->answers.clear();
     require(fixture.send("GET", "/api/example/hello").status == 200 && fixture.send("GET", "/api/example/nope").status == 404
-        && fixture.send("GET", "/api/example/hello/me").status == 400, "example routes differ");
+        && fixture.send("GET", "/api/example/hello/me").body.contains("Hello, "), "example routes differ");
     require(fixture.command("example", "ping", {}).at("pong") == Json(true)
         && fixture.activity->lines.back() == "u||example.ping|pinged by user-u", "ping differs");
     expect(fixture.send("POST", "/api/admin/modules/example/uninstall"), 200, R"({"ok":true,"moduleId":"example","uninstalled":true})", "uninstall differs");

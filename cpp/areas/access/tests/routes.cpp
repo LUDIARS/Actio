@@ -184,9 +184,20 @@ void checkProfile() {
     require(answers(fixture.call("GET", "/api/profile/groups/group/roles", "user"), 200,
         R"({"roles":[{"id":"role-1","userId":"user","groupId":"group","roleName":"Lead"}]})"), "group roles differ");
 
+    fixture.pool->statements.clear();
+    require(fixture.call("GET", "/api/profile/users/user", "user").status == 200
+        && fixture.call("GET", "/api/profile/users/peer", "user").status == 200
+        && fixture.call("GET", "/api/profile/users/peer", "root", {}, "admin").status == 200, "another person's roles were refused");
+    require(fixture.pool->statements.size() == 3 && fixture.pool->statements.at(0).ends_with("|user")
+        && fixture.pool->statements.at(1).ends_with("|peer|user") && fixture.pool->statements.at(2).ends_with("|peer"),
+        "another person's roles are not limited to shared groups");
+
     fixture.pool->member = false;
     require(answers(fixture.call("PUT", "/api/profile/me/roles/group", "user", "{"), 403,
         R"({"error":"このグループのメンバーではありません"})"), "membership is checked after the body");
+    require(answers(fixture.call("GET", "/api/profile/groups/group/roles", "user"), 403,
+        R"({"error":"このグループのメンバーではありません"})")
+        && fixture.call("GET", "/api/profile/groups/group/roles", "root", {}, "admin").status == 200, "an outsider read the group's roles");
     fixture.pool->member = true;
     fixture.pool->statements.clear();
     require(answers(fixture.call("PUT", "/api/profile/me/roles/group", "user", R"({"roles":[" Lead ","  "]})"), 200,

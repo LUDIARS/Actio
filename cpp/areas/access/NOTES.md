@@ -37,6 +37,7 @@
 - 公開モード (`ACTIO_LOCAL_MODE=0`) では `allowed_hosts` を空にした。だれも「この PC だから」で信用しないので、Node と同じく
   どの Host も受ける。
 - トンネル越しの email は、Node と同じくプロセスごとに 1 回だけ標準出力に出す。DB、応答、ほかのログには出さない。
+- 役割の一覧は、読む人が入っているグループの分だけを返す。本人、`admin`、この PC の持ち主には全部を返す。
 - `JWT_SECRET`・`CERNERE_URL` の必須の検査は、`Services::openPool` があるとき (`main` からの起動) だけ行う。経路の一覧を作る
   道具とテストは設定なしで同じ表を組み立てるため。`FRONTEND_URL` は `main.cpp` が確かめる。
 

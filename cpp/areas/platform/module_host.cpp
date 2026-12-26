@@ -168,10 +168,8 @@ void addExample(Area& area, const std::shared_ptr<ModuleHost>& host) {
     area.route("GET", "/api/example/hello", Guard::open(), gated(host, [](HttpCall&) {
         return privateJson(Json::object({{"moduleId", example_id}, {"message", "Hello from example module (via SDK)"}}));
     }));
-    area.route("GET", "/api/example/hello/me", Guard::open(), gated(host, [](HttpCall& call) {
-        const auto id = call.request.headers.combined("x-user-id").value_or("");
-        if (id.empty()) throw HttpReject(400, "missing x-user-id (test header)");
-        const auto user = call.services.users->find(id);
+    area.route("GET", "/api/example/hello/me", Guard::user(), gated(host, [](HttpCall& call) {
+        const auto& user = call.principal;
         return privateJson(Json::object({{"moduleId", example_id},
                                          {"greeting", "Hello, " + user.name + " (role: " + user.role + ")"}}));
     }));
