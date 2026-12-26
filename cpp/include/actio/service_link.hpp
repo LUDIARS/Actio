@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace portus { struct HttpServerOptions; }
 
@@ -14,7 +15,7 @@ class DelegationDesk;
 
 struct ServiceLinkConfig {
     std::string privateKey;    // Ed25519, PEM. Secret
-    std::string cernereKey;    // SHA-256 of Cernere's public key, lower case hex
+    std::vector<std::string> cernereKeys;    // SHA-256 of Cernere's public keys, lower case hex. Two while Cernere changes its key
     std::string cernereUrl;    // wss://…; empty when Cernere runs on this PC
     std::string clientId;
     std::string clientSecret;  // Secret
