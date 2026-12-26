@@ -3,10 +3,9 @@
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
-#include <openssl/evp.h>
-#include "actio/bytes.hpp"
 #include "cf_access.hpp"
 #include "paseto_keys.hpp"
+#include "paseto_signer.hpp"
 #include "portus/crypto.hpp"
 #include "session_cache.hpp"
 #include "tokens.hpp"
@@ -99,33 +98,12 @@ void checkPaseto() {
     require(keys.verify(vectors::pasetoOtherKind, audience, now).is_null(), "a token of another kind signed in");
 }
 
-// The length prefix of PASETO's pre-authentication encoding; every length here fits the low four bytes.
-std::string length(std::uint32_t value) {
-    std::string out(8, '\0');
-    for (int byte = 0; byte < 4; ++byte) out[byte] = static_cast<char>((value >> (8 * byte)) & 0xff);
-    return out;
-}
-
 // A clock ahead of ours may date iat and nbf in the near future, never the expiry.
 void checkPasetoClock() {
-    const std::string seed(32, '\7');  // a fixed test key, not a credential
-    const access::PublicKey pair(EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, nullptr, actio::byteData(seed), seed.size()),
-                                 EVP_PKEY_free);
-    std::string key(32, '\0');
-    std::size_t keySize = key.size();
-    require(pair && EVP_PKEY_get_raw_public_key(pair.get(), actio::writableBytes(key), &keySize) == 1, "test key broken");
+    const paseto_test::Signer signer;
     const auto accepted = [&](Json claims) {
         claims.set("aud", audience);
-        const std::string header = "v4.public.";
-        const auto message = claims.dump();
-        const auto signedPart = length(4) + length(header.size()) + header + length(message.size()) + message + length(0) + length(0);
-        std::string signature(64, '\0');
-        std::size_t size = signature.size();
-        const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-        require(context && EVP_DigestSignInit(context.get(), nullptr, nullptr, nullptr, pair.get()) == 1
-            && EVP_DigestSign(context.get(), actio::writableBytes(signature), &size, actio::byteData(signedPart), signedPart.size()) == 1,
-            "test token not signed");
-        return !access::verifyPaseto(header + portus::base64url_encode(message + signature), key, audience, issued * 1000).is_null();
+        return !access::verifyPaseto(signer.sign(claims), signer.publicKey(), audience, issued * 1000).is_null();
     };
     for (const char* name : {"iat", "nbf"}) {
         require(accepted(Json::object({{name, "2026-01-01T00:00:00.001Z"}}))

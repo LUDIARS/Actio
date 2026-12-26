@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.2)
 project(actio_backend VERSION 1.0.0 LANGUAGES CXX)
 # No C++ modules here. Without this Clang needs clang-scan-deps for every file.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-find_package(Lorica CONFIG REQUIRED COMPONENTS boundary)
+find_package(Lorica CONFIG REQUIRED COMPONENTS boundary contracts)
 find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 # portus::postgres needs libpq. The tests below also use its location to find libpq.dll.
 find_package(PostgreSQL REQUIRED)
@@ -20,6 +20,13 @@ set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 # Fail the configuration instead of silently skipping portus::postgres when libpq is missing.
 set(PORTUS_WITH_POSTGRES ON CACHE STRING "" FORCE)
 add_subdirectory("${PORTUS_SOURCE_DIR}" portus-build EXCLUDE_FROM_ALL)
+
+# The connections between services. It uses the Portus and Lorica above.
+include(FetchContent)
+set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(celeritas GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
+    GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0 EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(celeritas)
 
 add_library(actio_health STATIC src/liveness.cpp)
 target_compile_features(actio_health PUBLIC cxx_std_23)
@@ -199,10 +206,28 @@ else()
 endif()
 lorica_harden_target(actio_concordia_http)
 
+# The entrance for other services. Only this library and the backend see Celeritas.
+add_library(actio_service_link STATIC src/wire/desk.cpp src/wire/operations.cpp src/wire/service_link.cpp)
+target_include_directories(actio_service_link PRIVATE src/wire)
+target_link_libraries(actio_service_link PUBLIC actio_concordia_http PRIVATE Celeritas::celeritas)
+if(MSVC)
+    target_compile_options(actio_service_link PRIVATE /utf-8)
+endif()
+lorica_harden_target(actio_service_link)
+
+# Windows finds a library beside the program that loads it. Without this one the program stops before main().
+function(actio_place_libraries target)
+    if(WIN32)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:Lorica::contracts>" "$<TARGET_FILE_DIR:${target}>")
+    endif()
+endfunction()
+
 add_executable(actio_backend src/main.cpp)
 target_compile_definitions(actio_backend PRIVATE ACTIO_VERSION=${PROJECT_VERSION})
-target_link_libraries(actio_backend PRIVATE actio_health actio_concordia_http actio_postgres Lorica::boundary)
+target_link_libraries(actio_backend PRIVATE actio_health actio_concordia_http actio_postgres actio_service_link Lorica::boundary)
 lorica_harden_target(actio_backend)
+actio_place_libraries(actio_backend)
 
 # Maintenance commands: seal the local config, create and update the tables.
 add_library(actio_admin_schema STATIC admin/schema.cpp)
@@ -251,11 +276,13 @@ set(actio_programs actio_backend actio_web actio_admin)
 if(WIN32)
     # libpq brings its own libcrypto. The tests run with that one too, so it is looked for first.
     install(TARGETS ${actio_programs} RUNTIME_DEPENDENCIES
-        DIRECTORIES "${PostgreSQL_LIBRARY_DIRS}/../bin" "${OPENSSL_INCLUDE_DIR}/../bin"
+        DIRECTORIES "${PostgreSQL_LIBRARY_DIRS}/../bin" "${OPENSSL_INCLUDE_DIR}/../bin" "$<TARGET_FILE_DIR:Lorica::contracts>"
         PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-" POST_EXCLUDE_REGEXES "[Ss]ystem32"
         RUNTIME DESTINATION bin)
 else()
+    set_target_properties(${actio_programs} PROPERTIES INSTALL_RPATH "$ORIGIN")
     install(TARGETS ${actio_programs} RUNTIME DESTINATION bin)
+    install(IMPORTED_RUNTIME_ARTIFACTS Lorica::contracts LIBRARY DESTINATION bin)
 endif()
 install(DIRECTORY web/public DESTINATION bin)
 
@@ -365,6 +392,16 @@ if(BUILD_TESTING)
     target_link_libraries(actio_issue_extensions_test PRIVATE actio_concordia_http)
     lorica_harden_target(actio_issue_extensions_test)
     add_test(NAME actio_issue_extensions_boundary COMMAND actio_issue_extensions_test)
+    add_executable(actio_service_link_test tests/service_link.cpp)
+    target_include_directories(actio_service_link_test PRIVATE src/wire areas/access/tests)
+    target_link_libraries(actio_service_link_test PRIVATE actio_service_link Celeritas::celeritas OpenSSL::Crypto)
+    if(MSVC)
+        target_compile_options(actio_service_link_test PRIVATE /utf-8)
+    endif()
+    lorica_harden_target(actio_service_link_test)
+    actio_place_libraries(actio_service_link_test)
+    add_test(NAME actio_service_link COMMAND actio_service_link_test)
+    set_tests_properties(actio_service_link PROPERTIES TIMEOUT 300)
     add_executable(actio_areas_test tests/areas.cpp)
     target_include_directories(actio_areas_test PRIVATE src/db)
     target_link_libraries(actio_areas_test PRIVATE actio_concordia_http)

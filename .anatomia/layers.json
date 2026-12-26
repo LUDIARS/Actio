@@ -18,6 +18,10 @@
       "layer": "presentation"
     },
     {
+      "glob": "cpp/src/wire/*",
+      "layer": "presentation"
+    },
+    {
       "glob": "cpp/src/app/*",
       "layer": "application"
     },
