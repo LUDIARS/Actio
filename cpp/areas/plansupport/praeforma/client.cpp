@@ -86,6 +86,7 @@ portus::FetchResponse PraeformaClient::send(const std::string& method, const std
     if (left <= 0) throw PraeformaError("Pf の応答を待つ時間の上限に達しました");
     request.timeout_ms = static_cast<int>(std::min<std::int64_t>(left, 8'000));
     auto response = services_.fetch(withoutTrailingSlash(base_) + path, request);
+    if (response.status == 404) throw PraeformaMissing(praeforma_missing);
     if (!response.ok()) throw PraeformaError("Pf との接続に失敗しました");
     return response;
 }

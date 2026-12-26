@@ -34,8 +34,8 @@
 {"name":"持ち主を名乗らないトークンは無視","path":"/api/auth/ws-token","headers":{"authorization":"Bearer x"},"expect":{"status":200,"headers":{"content-type":"application/json"},"body":{"token":"","localMode":true}}},
 {"name":"AI メンバーの ID は本文より先に断る","method":"PUT","path":"/api/teams/team/members/ai:helper","body":"{","expect":{"status":400,"headers":{"content-type":"application/json"},"body":{"error":"AI members are managed through /api/teams/:teamId/ai-members"}}},
 {"ws":"connect","volatile":["session_id"],"expect":{"status":"ws","body":{"type":"connected","session_id":"<string>","user":{"id":"actio-local","name":"Local user","role":"general"}}}},
-{"ws":"group.unknown","expect":{"status":"ws","body":{"type":"error","code":"command_error","message":"Unknown action: group.unknown"}}},
-{"ws":"nothing.unknown","expect":{"status":"ws","body":{"type":"error","code":"command_error","message":"Unknown module: nothing"}}},
+{"ws":"group.unknown","expect":{"status":"ws","body":{"type":"error","code":"command_error","message":"Unknown action: group.unknown","module":"group","action":"unknown"}}},
+{"ws":"nothing.unknown","expect":{"status":"ws","body":{"type":"error","code":"command_error","message":"Unknown module: nothing","module":"nothing","action":"unknown"}}},
 {"ws":"connect","path":"/ws?token=x","volatile":["session_id"],"expect":{"status":"ws","body":{"type":"connected","session_id":"<string>","user":{"id":"actio-local","name":"Local user","role":"general"}}}}
 ],
 "tables": [

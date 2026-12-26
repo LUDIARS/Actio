@@ -169,6 +169,8 @@ void checkModuleAdministrator() {
     expect(fixture.send("POST", "/api/admin/modules/example/disable", "null"), 400, R"({"error":"Invalid JSON body"})", "null body switched the module");
     expect(fixture.send("POST", "/api/admin/modules/example/enable", R"({"scopeType":"team"})"), 400,
         R"({"error":"scopeType must be 'global', 'group', or 'user'"})", "scope type differs");
+    expect(fixture.send("POST", "/api/admin/modules/example/enable", R"({"scopeType":"group"})"), 400,
+        R"({"error":"scopeId is required for a group or user scope"})", "a group was switched without naming it");
     require(!fixture.pool->ran("INSERT INTO module_states"), "a refused switch was stored");
     expect(fixture.send("POST", "/api/admin/modules/example/disable", "{}"), 200,
         R"({"ok":true,"moduleId":"example","scopeType":"global","scopeId":null,"enabled":false})", "switch answer differs");
@@ -196,9 +198,9 @@ void checkSettings() {
     fixture.pool->answers = {{"SELECT key, value FROM app_settings", {{"app.name", "Mine"}, {"x", "1"}}}};
     const std::string merged = R"("settings":{"session.refreshTokenDays":"30","session.accessTokenMinutes":"60","app.name":"Mine","x":"1"})";
     expect(fixture.send("GET", "/api/settings"), 200, "{" + merged + "}", "settings differ");
-    for (const char* body : {"", "{", "null"})
-        expect(fixture.send("PUT", "/api/settings", body), 500, R"({"error":"設定の保存に失敗しました"})", "unreadable body differs");
-    for (const char* body : {"{}", "[]", R"({"settings":"x"})", R"({"settings":null})"})
+    for (const char* body : {"", "{"})
+        expect(fixture.send("PUT", "/api/settings", body), 400, R"({"error":"invalid_json"})", "unreadable body differs");
+    for (const char* body : {"{}", "null", "[]", R"({"settings":"x"})", R"({"settings":null})"})
         expect(fixture.send("PUT", "/api/settings", body), 400, R"({"error":"settings オブジェクトが必要です"})", "settings type differs");
     fixture.pool->statements.clear();
     expect(fixture.send("PUT", "/api/settings", R"({"settings":{"a":"1","skipped":2}})"), 200,

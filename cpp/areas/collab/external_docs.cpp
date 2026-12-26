@@ -29,7 +29,7 @@ const portus::Json& externalDocs() {
         "method": "POST",
         "path": "/api/external/clients",
         "description": "APIクライアント作成",
-        "body": {"name":"string (必須)","scopes":"string[] (任意, デフォルト: 全スコープ)"}
+        "body": {"name":"string (必須)","scopes":"string[] (任意, デフォルト: calendar, reminders, schedules)"}
       },
       {"method":"POST","path":"/api/external/clients/:id/regenerate","description":"クライアントID・シークレット再発行"},
       {

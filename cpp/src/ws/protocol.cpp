@@ -18,6 +18,10 @@ Json wsError(std::string_view code, std::string_view message) {
     return Json::object({{"type", "error"}, {"code", code}, {"message", message}});
 }
 
+Json wsError(std::string_view code, std::string_view message, std::string_view module, std::string_view action) {
+    return Json::object({{"type", "error"}, {"code", code}, {"message", message}, {"module", module}, {"action", action}});
+}
+
 Json wsResponse(std::string_view module, std::string_view action, Json payload) {
     return Json::object({{"type", "module_response"}, {"module", module}, {"action", action},
                          {"payload", std::move(payload)}});

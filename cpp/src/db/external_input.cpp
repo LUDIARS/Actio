@@ -72,8 +72,13 @@ void updateColumn(CalendarEventValues& out, std::size_t column, const Json& inpu
         if (!value.is_bool()) throw WriteError(keyError(key, "a boolean"));
         out.values.at(column) = value.as_bool() ? "true" : "false";
         break;
+    case day:
+        out.values.at(column) = slot(value, 6, "day must be 0-6");
+        break;
+    case period:
+        out.values.at(column) = slot(value, 10, "period must be 0-10");
+        break;
     default:
-        // Node does not range-check day or period on update; only the column type is enforced.
         if (value.is_null()) throw WriteError(keyError(key, "an integer"));
         out.values.at(column) = integer(input, key);
     }

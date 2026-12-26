@@ -22,14 +22,13 @@ std::string jsText(const portus::Json& value);
 // JavaScript's array.join(", ").
 std::string jsJoin(const portus::Json& array);
 
-// The answer for input Node passes to the database unchecked and the database refuses.
-[[noreturn]] void refuseAsNode();
+inline constexpr const char* modules_gone = "グループごとのモジュールの切り替えは廃止しました";
 
 // Read one body field. Missing and null give nullopt, any other type is 400 "<key> must be ...".
 std::optional<std::string> textField(const portus::Json& body, std::string_view key);
 std::optional<std::string> boolField(const portus::Json& body, std::string_view key);
 std::optional<std::string> integerField(const portus::Json& body, std::string_view key);
-// The same for a NOT NULL column without a default, where Node answers 500.
+// The same for a NOT NULL column without a default: missing and null are 400 "<key> is required".
 std::string columnText(const portus::Json& body, std::string_view key);
 
 // SQL for a UTC timestamp column as Node's Date serializes it.

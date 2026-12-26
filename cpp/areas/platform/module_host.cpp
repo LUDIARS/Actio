@@ -129,12 +129,12 @@ Reply switchModule(HttpCall& call, const ModuleHost& host, bool enabled) {
     if (scopeType != Json("global") && scopeType != Json("group") && scopeType != Json("user"))
         throw HttpReject(400, "scopeType must be 'global', 'group', or 'user'");
     if (!scopeId.is_null() && !validString(scopeId)) throw HttpReject(400, "scopeId must be a string");
+    if (scopeId.is_null() && scopeType != Json("global")) throw HttpReject(400, "scopeId is required for a group or user scope");
     const auto scope = scopeId.is_null() ? portus::DbText() : portus::DbText(scopeId.as_string());
     const portus::DbText flag(enabled ? "t" : "f");
 
     portus::run_postgres_transaction(call.db(), call.deadline, {}, [&](portus::PostgresTransaction& transaction) {
         auto& connection = transaction.connection();
-        // Without a scopeId Node takes any row of that scope type.
         const auto found = connection.query({
             "SELECT id FROM module_states WHERE module_id = $1 AND scope_type = $2 "
             "AND ($3::text IS NULL OR scope_id = $3::text) LIMIT 1 FOR UPDATE",

@@ -22,6 +22,8 @@ Json readManifest(HttpCall& call, const char* unavailable) {
     Json manifest;
     try {
         manifest = PraeformaClient(call.services).implementationManifest(call.param("pid"));
+    } catch (const PraeformaMissing& missing) {
+        throw HttpReject(404, missing.what());
     } catch (const std::exception&) {
         throw HttpReject(502, unavailable);
     }

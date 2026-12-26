@@ -100,7 +100,7 @@ void checkSettings() {
     app.expect("PUT", path, R"({"channel":"email","enabledEvents":null,"reminder":null})", 200, "p");
     for (std::size_t i = 1; i < written.size(); ++i) require(!written.at(i), "null replaced a stored value");
     app.expect("PUT", path, R"({"channel":"email","reminder":{"before":"yes"}})", 400, "before must be a boolean");
-    app.expect("PUT", path, "{}", 500, "Internal server error");
+    app.expect("PUT", path, "{}", 400, "channel is required");
     require(app.log->lines.size() == 2, "settings log differs");
 }
 
@@ -151,7 +151,7 @@ void checkWebhooks() {
         require(actio::contracts::create_webhook.post(created, db, "me", Json())
             && !actio::contracts::create_webhook.post(Json::object({{"id", "w"}}), db, "me", Json()), "C-146 differs");
         app.expect("GET", root + "/webhooks", "", 200, R"({"webhooks":[{"id":"w"}]})");
-        app.expect("POST", root + "/webhooks", "{}", 500, R"({"error":"Internal server error"})");
+        app.expect("POST", root + "/webhooks", "{}", 400, "url is required");
     }
 }
 }

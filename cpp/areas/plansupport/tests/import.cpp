@@ -110,6 +110,8 @@ void checkUnavailable() {
     body.set("fingerprint", specHash);
     app.answer = [](const std::string&, const portus::FetchRequest&) -> portus::FetchResponse { throw portus::FetchError("timed out"); };
     app.expect(body, 502, "登録前の Pf 仕様再確認に失敗しました", "an unreachable Pf");
+    app.answer = [](const std::string&, const portus::FetchRequest&) { return portus::FetchResponse{404, {}, "{}"}; };
+    app.expect(body, 404, "Pf に見つかりません", "a specification Pf does not have");
     app.setting = [](const std::string&) { return ""; };
     app.expect(body, 502, "登録前の Pf 仕様再確認に失敗しました", "a missing address");
     require(app.pool->count("BEGIN") == 0, "a transaction started without a fresh spec");

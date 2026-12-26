@@ -159,7 +159,7 @@ TaskListQuery parseTaskListQuery(const portus::Json& query, const Caller& caller
     input.category = portus::trim(query.at("category").as_string());
     input.updatedSince = requireDate(query, "updated_since");
     input.dueAfter = requireDate(query, "due_after");
-    input.dueBefore = isoDate(query.at("dueBefore").as_string());
+    input.dueBefore = requireDate(query, "dueBefore");
     return input;
 }
 }

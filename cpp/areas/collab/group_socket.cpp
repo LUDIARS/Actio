@@ -103,7 +103,7 @@ Json updateModules(Call& call, const Json& payload) {
         throw WriteError("Permission denied", 403);
     requireModules(payload);
     // As PUT /api/groups/:id/modules: there is no column to write.
-    refuseAsNode();
+    throw WriteError(modules_gone, 410);
 }
 
 // The migrated schedule and event commands, with the activity log Node writes for the two that create a row.

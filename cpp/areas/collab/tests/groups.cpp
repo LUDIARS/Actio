@@ -55,11 +55,11 @@ void checkOrder() {
     app.expect("PUT", base + "led/members/nobody/role", R"({"role":"owner"})", 400, "role は leader/member");
     app.expect("PUT", base + "led/members/nobody/role", R"({"role":"leader"})", 404, "対象メンバー");
     app.expect("PUT", base + "led/members/boss/role", R"({"role":"member"})", 403, "オーナーのロール");
-    // Update modules: permission, body, and Node's failure without looking at the group.
+    // Update modules: permission, body, and the refusal without looking at the group.
     app.expect("PUT", base + "missing/modules", "{", 403, "Permission denied");
     app.expect("PUT", base + "led/modules", R"({"enabledModules":"pm"})", 400, "must be an array");
     app.expect("PUT", base + "led/modules", R"({"enabledModules":["pm","x",1,null]})", 400, "Invalid module IDs: x, 1, ");
-    app.expect("PUT", base + "led/modules", R"({"enabledModules":["pm"]})", 500, "Internal server error");
+    app.expect("PUT", base + "led/modules", R"({"enabledModules":["pm"]})", 410, "廃止しました");
     app.expect("POST", "/api/groups", R"({"name":""})", 400, "name is required");
     app.expect("POST", "/api/groups", R"({"name":1})", 400, "name must be a string");
     app.expect("POST", base + "missing/join", "", 404, "Group not found");
@@ -68,7 +68,7 @@ void checkOrder() {
     require(app.log->lines.empty() && app.pool->commits == 0, "a refused request was committed or logged");
 
     app.identity->principal.role = "admin";
-    app.expect("POST", base + "foreign/invite", R"({"userId":"mate"})", 200, "null をグループに招待しました");
+    app.expect("POST", base + "foreign/invite", R"({"userId":"mate"})", 200, R"({"message":"グループに招待しました"})");
     app.identity->principal = {};
     for (const char* path : {"my", "led", "led/modules", "users/search"})
         app.expect("GET", base + path, "", 401, "Authentication required");
@@ -81,13 +81,13 @@ void checkWrites() {
     require(app.pool->writes.size() == 2 && app.pool->commits == 1, "the group and its owner are not one transaction");
     app.expect("POST", "/api/groups/foreign/join", "", 200, "Joined group");
     app.expect("POST", "/api/groups/led/leave", "", 200, "Left group");
-    app.expect("POST", "/api/groups/led/invite", R"({"userId":"new"})", 200, "null をグループに招待しました");
+    app.expect("POST", "/api/groups/led/invite", R"({"userId":"new"})", 200, R"({"message":"グループに招待しました"})");
     app.expect("PUT", "/api/groups/led/members/mate/role", R"({"role":"leader"})", 200, "ロールを leader に変更しました");
     require(app.log->lines == std::vector<std::string>{
         "me|Unknown|グループ作成|グループ「New」が追加されました",
         "me|Unknown|グループ参加|グループ「Other」に参加しました",
         "me|Unknown|グループ脱退|グループ「Led」から脱退しました",
-        "me|Unknown|グループ招待|「null」をグループ「Led」に招待しました",
+        "me|Unknown|グループ招待|「new」をグループ「Led」に招待しました",
         "me|Unknown|ロール変更|「mate」のロールを「leader」に変更しました（グループ: Led）"}, "activity log differs");
 }
 

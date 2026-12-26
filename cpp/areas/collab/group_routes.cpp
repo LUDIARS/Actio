@@ -1,6 +1,7 @@
 // Domain: group-collaboration
 // The REST side of groups. Group schedules and events are in src/http/group_event_routes.cpp.
 #include "group_routes.hpp"
+#include "actio/log.hpp"
 #include "groups.hpp"
 #include "support.hpp"
 #include "write_input.hpp"
@@ -19,7 +20,8 @@ portus::Reply detail(HttpCall& call) {
     try {
         return privateJson(readGroupDetail(session(call), call.param("id"), call.principal.id));
     } catch (const portus::DbRejected& failure) {
-        return privateJson(Json::object({{"error", "グループ情報の取得に失敗しました"}, {"detail", failure.what()}}), 500);
+        logError(std::string("[groups] グループ情報の取得に失敗しました: ") + failure.what());
+        return privateJson(Json::object({{"error", "グループ情報の取得に失敗しました"}}), 500);
     }
 }
 
@@ -54,9 +56,8 @@ portus::Reply invite(HttpCall& call) {
         inviteMember(db, group, *target);
         return managed;
     });
-    // Node prints the retired users.name column, which is NULL for every row the current versions write.
-    record(call, "グループ招待", "「null」をグループ「" + name + "」に招待しました");
-    return message("null をグループに招待しました");
+    record(call, "グループ招待", "「" + call.body().at("userId").as_string() + "」をグループ「" + name + "」に招待しました");
+    return message("グループに招待しました");
 }
 
 portus::Reply changeRole(HttpCall& call) {
@@ -85,8 +86,8 @@ portus::Reply updateModules(HttpCall& call) {
     if (!canManageGroup(call.principal.role, memberRole(session(call), call.param("id"), call.principal.id)))
         throw WriteError("Permission denied", 403);
     requireModules(call.body());
-    // Node's PostgreSQL schema has no enabled_modules column, so its UPDATE sets nothing and fails.
-    refuseAsNode();
+    // Groups have no column for it, so nothing was ever stored.
+    throw HttpReject(410, modules_gone);
 }
 }
 

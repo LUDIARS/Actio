@@ -91,7 +91,7 @@ Json regenerateApiClient(Session db, std::string_view user, std::string_view id)
 Json updateApiClient(Session db, std::string_view user, std::string_view id, const Json& input) {
     // Node writes null into these NOT NULL columns and fails.
     for (const auto* key : {"name", "scopes", "isActive"}) {
-        if (const auto* value = input.find(key); value && value->is_null()) refuseAsNode();
+        if (const auto* value = input.find(key); value && value->is_null()) throw WriteError(std::string(key) + " must not be null");
     }
     std::optional<std::string> scopes;
     if (const auto* requested = input.find("scopes")) {

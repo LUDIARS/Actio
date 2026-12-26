@@ -31,7 +31,7 @@ Json exchangeCode(const Services& services, const std::string& cernereUrl, const
         throw HttpReject(401, "fetch failed");
     }
     if (!response.ok())
-        throw HttpReject(401, "Cernere exchange failed: " + std::to_string(response.status) + ' ' + response.body);
+        throw HttpReject(401, "Cernere exchange failed: " + std::to_string(response.status));
     try {
         auto user = Json::parse(response.body).at("user");
         if (isUserId(user.at("id").as_string())) return user;
