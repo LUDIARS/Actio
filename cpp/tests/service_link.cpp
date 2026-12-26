@@ -109,7 +109,7 @@ void checkDesk() {
 void checkTable() {
     std::set<std::uint16_t> numbers;
     for (const auto& each : actio::wire::operations())
-        require(numbers.insert(each.number).second && each.number >> 8 == 0x0a && each.scope.contains(':'), "the table is broken");
+        require(numbers.insert(each.number).second && each.number >> 8 == 0x0b && each.scope.contains(':'), "the table is broken");
     bool missing = false;
     try {
         const actio::wire::Desk desk(portus::HttpServerOptions{}, {});

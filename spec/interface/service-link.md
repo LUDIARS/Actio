@@ -19,20 +19,20 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 
 | 名前 | 口 | 要る scope | `waitMs` | 副作用 | 同じ処理をする口 |
 |---|---|---|---|---|---|
-| `auth.me` | `0x0a01` | `actio-team:read` | 1000 | なし | `GET /api/auth/me` |
-| `team.list` | `0x0a02` | `actio-team:read` | 1000 | なし | `GET /api/teams` |
-| `project.list` | `0x0a03` | `actio-team:read` | 1000 | なし | `GET /api/projects/cc` |
-| `task.list` | `0x0a10` | `actio-task:read` | 1000 | なし | `GET /api/tasks` |
-| `task.read` | `0x0a11` | `actio-task:read` | 1000 | なし | `GET /api/tasks/{id}` |
-| `task.create` | `0x0a12` | `actio-task:write` | 1000 | あり | `POST /api/tasks` |
-| `task.update` | `0x0a13` | `actio-task:write` | 1000 | あり | `PATCH /api/tasks/{id}` |
-| `task.delete` | `0x0a14` | `actio-task:write` | 1000 | あり | `DELETE /api/tasks/{id}` |
-| `task.category.list` | `0x0a18` | `actio-task:read` | 1000 | なし | `GET /api/tasks/categories` |
-| `task.category.register` | `0x0a19` | `actio-task:write` | 1000 | あり | `POST /api/tasks/categories` |
-| `task.category.unregister` | `0x0a1a` | `actio-task:write` | 1000 | あり | `DELETE /api/tasks/categories/{name}` |
-| `chat.command.admit` | `0x0a20` | `actio-chat:read` | 2000 | なし | `POST /api/chat/commands/access` |
+| `auth.me` | `0x0b01` | `actio-team:read` | 1000 | なし | `GET /api/auth/me` |
+| `team.list` | `0x0b02` | `actio-team:read` | 1000 | なし | `GET /api/teams` |
+| `project.list` | `0x0b03` | `actio-team:read` | 1000 | なし | `GET /api/projects/cc` |
+| `task.list` | `0x0b10` | `actio-task:read` | 1000 | なし | `GET /api/tasks` |
+| `task.read` | `0x0b11` | `actio-task:read` | 1000 | なし | `GET /api/tasks/{id}` |
+| `task.create` | `0x0b12` | `actio-task:write` | 1000 | あり | `POST /api/tasks` |
+| `task.update` | `0x0b13` | `actio-task:write` | 1000 | あり | `PATCH /api/tasks/{id}` |
+| `task.delete` | `0x0b14` | `actio-task:write` | 1000 | あり | `DELETE /api/tasks/{id}` |
+| `task.category.list` | `0x0b18` | `actio-task:read` | 1000 | なし | `GET /api/tasks/categories` |
+| `task.category.register` | `0x0b19` | `actio-task:write` | 1000 | あり | `POST /api/tasks/categories` |
+| `task.category.unregister` | `0x0b1a` | `actio-task:write` | 1000 | あり | `DELETE /api/tasks/categories/{name}` |
+| `chat.command.admit` | `0x0b20` | `actio-chat:read` | 2000 | なし | `POST /api/chat/commands/access` |
 
-どれも単発で答える。契約の番号 `0x0a` と、操作と error の番号は、AIFormat の台帳へ登録するまでの仮の割り当てである。
+どれも単発で答える。契約の番号 `0x0b` と、操作と error の番号は、AIFormat の台帳へ登録するまでの仮の割り当てである。
 
 ## 待受
 
@@ -84,15 +84,15 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 
 | 番号 | `code` | `retryable` | 条件 | 復旧 |
 |---|---|---|---|---|
-| `0x0a01` | `ACTIO_VERSION_UNSUPPORTED` | 0 | `contractVersion` が違う | 部品を上げる |
-| `0x0a02` | `ACTIO_UNAUTHENTICATED` | 0 | 資格が違う、期限切れ、または利用者の証明が付いている | 資格を取り直す。続くなら登録を確かめる |
-| `0x0a03` | `ACTIO_INVALID_ARGUMENT` | 0 | 項目が足りない、型や値域が違う、知らない項目がある。HTTP の 400 など | 要求を直す |
-| `0x0a04` | `ACTIO_FORBIDDEN` | 0 | scope が無い。HTTP の 401 と 403 | 管理者が scope を足す |
-| `0x0a05` | `ACTIO_NOT_FOUND` | 0 | 対象が無い。HTTP の 404 | 一覧を読み直す |
-| `0x0a06` | `ACTIO_CONFLICT` | 0 | 今の状態とぶつかる。HTTP の 409 と 410 | 読み直してから決める |
-| `0x0a07` | `ACTIO_TOO_LARGE` | 0 | HTTP の 413。または答えが 1 フレーム (1 MiB) に入らない | 要求を小さくする。一覧は `limit` を下げる |
-| `0x0a08` | `ACTIO_BUSY` | 1 | 接続ごとの要求の上限 | 時間を置く |
-| `0x0a09` | `ACTIO_UNAVAILABLE` | 条件による | データベースなどが使えない (HTTP の 502、503、504) なら 1。内部の失敗は 0 | 時間を置く。書き込みは、結果を読み直してから決める |
+| `0x0b01` | `ACTIO_VERSION_UNSUPPORTED` | 0 | `contractVersion` が違う | 部品を上げる |
+| `0x0b02` | `ACTIO_UNAUTHENTICATED` | 0 | 資格が違う、期限切れ、または利用者の証明が付いている | 資格を取り直す。続くなら登録を確かめる |
+| `0x0b03` | `ACTIO_INVALID_ARGUMENT` | 0 | 項目が足りない、型や値域が違う、知らない項目がある。HTTP の 400 など | 要求を直す |
+| `0x0b04` | `ACTIO_FORBIDDEN` | 0 | scope が無い。HTTP の 401 と 403 | 管理者が scope を足す |
+| `0x0b05` | `ACTIO_NOT_FOUND` | 0 | 対象が無い。HTTP の 404 | 一覧を読み直す |
+| `0x0b06` | `ACTIO_CONFLICT` | 0 | 今の状態とぶつかる。HTTP の 409 と 410 | 読み直してから決める |
+| `0x0b07` | `ACTIO_TOO_LARGE` | 0 | HTTP の 413。または答えが 1 フレーム (1 MiB) に入らない | 要求を小さくする。一覧は `limit` を下げる |
+| `0x0b08` | `ACTIO_BUSY` | 1 | 接続ごとの要求の上限 | 時間を置く |
+| `0x0b09` | `ACTIO_UNAVAILABLE` | 条件による | データベースなどが使えない (HTTP の 502、503、504) なら 1。内部の失敗は 0 | 時間を置く。書き込みは、結果を読み直してから決める |
 
 `message` は HTTP の口の `error` の文と同じで、内部の失敗では `internal error` だけを返す。
 

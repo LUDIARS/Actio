@@ -10,15 +10,15 @@ namespace actio::wire {
 inline constexpr std::uint16_t contractVersion = 1;
 
 enum class Failure : std::uint16_t {
-    VersionUnsupported = 0x0a01,
-    Unauthenticated = 0x0a02,
-    InvalidArgument = 0x0a03,
-    Forbidden = 0x0a04,
-    NotFound = 0x0a05,
-    Conflict = 0x0a06,
-    TooLarge = 0x0a07,
-    Busy = 0x0a08,
-    Unavailable = 0x0a09,
+    VersionUnsupported = 0x0b01,
+    Unauthenticated = 0x0b02,
+    InvalidArgument = 0x0b03,
+    Forbidden = 0x0b04,
+    NotFound = 0x0b05,
+    Conflict = 0x0b06,
+    TooLarge = 0x0b07,
+    Busy = 0x0b08,
+    Unavailable = 0x0b09,
 };
 
 // Where a key of `params` goes in the HTTP request. Only a Query may be left out.
