@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 #include "actio/log.hpp"
+#include "concordia_desk.hpp"
 #include "desk.hpp"
 #include "portus/cbor.hpp"
 #include "portus/service_session.hpp"
@@ -51,6 +52,13 @@ std::optional<ServiceLinkConfig> readServiceLinkConfig(const std::function<std::
     config.cernereUrl = portus::trim(setting("ACTIO_SERVICE_LINK_CERNERE_URL"));
     if (!config.cernereUrl.empty() && !config.cernereUrl.starts_with("wss://"))
         throw std::invalid_argument("ACTIO_SERVICE_LINK_CERNERE_URL must start with wss://");
+    // "local" for this PC. Without it delegations take the same way as before.
+    if (const auto concordia = std::string(portus::trim(setting("ACTIO_SERVICE_LINK_CONCORDIA"))); concordia == "local")
+        config.concordiaUrl = "";
+    else if (concordia.starts_with("wss://"))
+        config.concordiaUrl = concordia;
+    else if (!concordia.empty())
+        throw std::invalid_argument("ACTIO_SERVICE_LINK_CONCORDIA must be local or start with wss://");
     config.clientId = required("CERNERE_PROJECT_CLIENT_ID");
     config.clientSecret = required("CERNERE_PROJECT_CLIENT_SECRET");
     return config;
@@ -81,6 +89,9 @@ struct ServiceLink::Impl {
         if (!started.node) throw std::runtime_error("the service link cannot open (" + std::string(celeritas::to_string(started.error)) + ')');
         node = std::move(started.node);
         openSession(config, ownKey);
+        if (config.concordiaUrl)
+            delegations = std::make_shared<wire::ConcordiaDesk>(
+                node->peer({.service = "concordia", .local_name = config.concordiaLocalName, .url = *config.concordiaUrl}), *session);
         logLink("open; own key " + ownKey);
     }
 
@@ -90,6 +101,7 @@ struct ServiceLink::Impl {
 
     void stop() {
         node->stop();
+        if (delegations) delegations->stop();
         if (session) session->stop();
     }
 
@@ -128,11 +140,13 @@ struct ServiceLink::Impl {
     const wire::Desk desk;
     std::unique_ptr<celeritas::Node> node;
     std::unique_ptr<portus::ServiceSession> session;
+    std::shared_ptr<wire::ConcordiaDesk> delegations;
 };
 
 ServiceLink::ServiceLink(const ServiceLinkConfig& config, const portus::HttpServerOptions& options,
                          std::function<std::string(const std::string&)> setting)
     : impl_(std::make_unique<Impl>(config, options, std::move(setting))) {}
 ServiceLink::~ServiceLink() = default;
+std::shared_ptr<DelegationDesk> ServiceLink::delegations() const { return impl_->delegations; }
 void ServiceLink::stop() { impl_->stop(); }
 }

@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include "actio/comment_events.hpp"
+#include "actio/delegation.hpp"
 #include "actio/issue_fields.hpp"
 #include "portus/db.hpp"
 #include "portus/http.hpp"
@@ -116,6 +117,8 @@ struct Services : std::enable_shared_from_this<Services> {
     std::shared_ptr<Push> push;
     std::shared_ptr<IssueFields> fields;
     std::shared_ptr<CommentEvents> comments;
+    // Empty unless the service link reaches Concordia. main sets it before anything runs.
+    std::shared_ptr<DelegationDesk> delegations;
     // Whether the local owner's row is known to exist, so that later calls skip the insert.
     std::atomic<bool> ownerProvisioned{false};
 

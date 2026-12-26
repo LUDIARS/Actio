@@ -1,5 +1,6 @@
 // Domain: administration
 // What is sent to Cernere at the start, and when nothing is.
+#include <algorithm>
 #include <cstdio>
 #include "actio/access/cernere.hpp"
 #include "harness.hpp"
@@ -45,7 +46,7 @@ int main() try {
 
     // The server runs it once after it assembled everything.
     const auto app = actio::assembleApp("test", services(true, {{"ACTIO_LOCAL_MODE", "1"}}));
-    require(app.starts.size() == 1 && app.starts.front().name == "cernere-schema", "the start does not run it");
+    require(std::ranges::count(app.starts, "cernere-schema", &actio::Job::name) == 1, "the start does not run it");
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

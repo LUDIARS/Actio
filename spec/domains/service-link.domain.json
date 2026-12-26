@@ -11,7 +11,7 @@
       "pathPattern": "(^|/)cpp/include/actio/(?:service_link)\\.hpp$"
     },
     {
-      "pathPattern": "(^|/)cpp/tests/(?:service_link)\\.(?:cpp|hpp)$"
+      "pathPattern": "(^|/)cpp/tests/(?:service_link|service_peers|delegation_link)\\.(?:cpp|hpp)$"
     }
   ],
   "specRefs": [

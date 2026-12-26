@@ -3,7 +3,8 @@
 #include <array>
 #include <future>
 #include <semaphore>
-#include "../fakes.hpp"
+#include "../fake_delegations.hpp"
+#include "delegation/follower.hpp"
 #include "terpsichore/ledger_event.hpp"
 #include "terpsichore/routes.hpp"
 #include "terpsichore/testing/fake_concordia.hpp"
@@ -32,7 +33,7 @@ std::string record(const std::string& id, const std::string& state, const std::s
 }
 
 struct Batch {
-    fakes::Harness app{[](actio::Area& area) { registerExecutionRoutes(area); }};
+    fakes::Harness app{[](actio::Area& area) { registerExecutionRoutes(area, std::make_shared<DelegationFollower>()); }};
     std::vector<std::string> tasks{task("a")};
     std::optional<std::string> loop, stored;
     bool reserved = true;
@@ -47,7 +48,7 @@ struct Batch {
         app.pool->rules = {
             {"FROM team_refs", [=](const auto&) { return one("1"); }, {}},
             {"INSERT INTO terpsichore_runs", [=, this](const fakes::Statement& sql) {
-                return reserved ? one(record(sql.params.at(0).value(), "submitting", "null")) : Rows{}; }, {}},
+                return reserved ? one(record(sql.params.at(0).value(), "submitting", sql.params.at(7) ? Json(*sql.params.at(7)).dump() : "null")) : Rows{}; }, {}},
             {"UPDATE terpsichore_runs", [](const auto&) { return Rows{}; }, {}},
             {"FROM terpsichore_runs", [=, this](const auto&) { return stored ? one(*stored) : Rows{}; }, {}},
             {"FROM terpsichore_plans", [=](const auto&) {
@@ -134,6 +135,41 @@ void checkStatus() {
         "an uncertain run was settled");
 }
 
+// Over the service link: no HTTP request to Concordia besides the ledger, and a status that only the database answers.
+void checkDelegated() {
+    const auto linked = [](Batch& batch) {
+        const auto desk = std::make_shared<fakes::Delegations>();
+        batch.app.services->delegations = desk;
+        desk->pool = batch.app.pool;
+        return desk;
+    };
+    {
+        Batch batch;
+        const auto desk = linked(batch);
+        const auto workers = Json::parse(batch.app.send("GET", base + "/templates").body);
+        require(workers.at("templates").items().empty() && workers.at("chosenOnApproval") == Json(true), "a worker can be picked");
+        const auto reply = batch.start();
+        const auto execution = Json::parse(reply.body).at("execution");
+        require(reply.status == 202 && execution.at("runId") == Json("d1") && execution.at("state") == Json("running"), "the batch was not accepted: " + reply.body);
+        require(batch.observed().at(0) == "delegation:d1" && desk->asked.contains("terpsichore:" + execution.at("id").as_string()), "the delegation was not stored");
+        require(batch.events() == 1 && batch.concordia.sends() == 0, "the batch went over HTTP too");
+    }
+    for (const auto& [kind, status] : {std::pair{fakes::Delegations::Kind::Refused, 409}, std::pair{fakes::Delegations::Kind::Unsettled, 502}}) {
+        Batch batch;
+        linked(batch)->fails = kind;
+        const auto reply = batch.start();
+        require(reply.status == status && reply.body.contains("断りの理由") && batch.concordia.sends() == 0, "an error was answered differently: " + reply.body);
+    }
+    Batch batch;
+    const auto desk = linked(batch);
+    batch.stored = record("e", "running", R"("delegation:d1")");
+    const auto shown = Json::parse(batch.app.send("GET", base + "?projectId=At").body);
+    require(shown.at("execution").at("runId") == Json("d1") && shown.at("remoteStatus").is_null() && batch.app.sent.empty() && desk->reads == 0,
+        "the status waited for Concordia");
+    batch.stored = record("e", "submitting", R"("delegation:")");
+    require(Json::parse(batch.app.send("GET", base + "?projectId=At").body).at("execution").at("runId").is_null(), "the mark is shown");
+}
+
 void checkEvent() {
     const auto batch = [](const char* project) { return Json::object({{"id", "e"}, {"projectId", project}}); };
     auto tasks = Json::array();
@@ -147,5 +183,5 @@ void checkEvent() {
 
 int main() {
     return fakes::run("start", checkStart) | fakes::run("conflict", checkConflict) | fakes::run("lost answer", checkLostAnswer)
-        | fakes::run("status", checkStatus) | fakes::run("event", checkEvent);
+        | fakes::run("status", checkStatus) | fakes::run("delegated", checkDelegated) | fakes::run("event", checkEvent);
 }

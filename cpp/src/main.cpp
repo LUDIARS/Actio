@@ -84,6 +84,13 @@ int main() try {
     const std::unique_ptr<actio::Services, decltype([](actio::Services* running) { running->finish(); })> finish(services.get());
     actio::WebSocketService websocket(loop, app.options, localMode,
         localMode ? services->pool : std::shared_ptr<portus::DbPool>{}, services, std::move(app.commands));
+    // The same routes for other services, and Actio's own requests to them. Nothing opens without its key. Before the jobs
+    // and the first deferred work, which hand delegations over through it.
+    std::optional<actio::ServiceLink> link;
+    if (const auto config = actio::readServiceLinkConfig(setting)) {
+        link.emplace(*config, app.options, services->setting);
+        services->delegations = link->delegations();
+    }
     std::optional<actio::JobRunner> jobs;
     if (actio::backgroundJobsEnabled(services->setting)) jobs.emplace(loop, services, std::move(app.jobs));
     for (auto& start : app.starts) services->defer(std::move(start.name), start.timeout, std::move(start.run));
@@ -94,14 +101,12 @@ int main() try {
     app.options.watch_client_close = true;
     // The caller's X-Request-Id names the request in every log line and answer, as in Node.
     app.options.accept_request_id = true;
-    // The same routes for other services. Nothing opens without its key.
-    std::optional<actio::ServiceLink> link;
-    if (const auto config = actio::readServiceLinkConfig(setting)) link.emplace(*config, app.options, services->setting);
     server.emplace(loop, std::move(app.options));
     server->listen(port, "127.0.0.1");
     actio::logInfo("[server] Actio server running on http://localhost:" + std::to_string(port));
     loop.run();
     server.reset();
+    jobs.reset();
     link.reset();
     return 0;
 } catch (const std::exception& error) {

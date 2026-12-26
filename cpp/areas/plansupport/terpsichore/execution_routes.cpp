@@ -1,10 +1,11 @@
 // Domain: planning-support
 #include <algorithm>
+#include "../delegation/follower.hpp"
+#include "../delegation/prompt.hpp"
 #include "actio/team/ledger.hpp"
 #include "engine.hpp"
 #include "ledger_event.hpp"
 #include "portus/util.hpp"
-#include "prompt.hpp"
 #include "routes.hpp"
 #include "store.hpp"
 #include "write_input.hpp"
@@ -19,8 +20,8 @@ constexpr const char* contractMismatch = "委託の入力またはCc応答が契
 ConcordiaExecutionClient concordiaOf(const Services& services) { return {services.setting("CONCORDIA_URL"), services.fetch}; }
 
 // These routes answer every contract mismatch, of the request or of Concordia, with one message.
-HttpHandler inContract(portus::Reply (*handler)(HttpCall&)) {
-    return [handler](HttpCall& call) {
+HttpHandler inContract(HttpHandler handler) {
+    return [handler = std::move(handler)](HttpCall& call) {
         try {
             return handler(call);
         } catch (const shape::Mismatch&) {
@@ -36,6 +37,12 @@ HttpHandler inContract(portus::Reply (*handler)(HttpCall&)) {
 std::string executionState(const std::string& status) {
     if (status == "completed") return "completed";
     return status == "failed" || status == "spawn_failed" || status == "cancelled" ? "failed" : "running";
+}
+
+// The mark of a delegation is for the row alone; everybody else sees the id Concordia gave.
+Json shown(Json execution) {
+    if (const auto delegation = delegationIn(execution.at("runId"))) execution.set("runId", delegation->empty() ? Json() : Json(*delegation));
+    return execution;
 }
 
 std::string queriedProject(const HttpCall& call) {
@@ -62,8 +69,14 @@ Source readSource(HttpCall& call, const std::string& project) {
     return {std::move(saved), std::move(report), std::move(selected)};
 }
 
+Json manifestOf(const Source& source) {
+    return engine::buildExecutionManifest(source.saved.at("input"), source.saved.at("revision"), source.selected, source.report);
+}
+
 portus::Reply templates(HttpCall& call) {
     call.releaseDb();
+    // The owner picks the worker when approving the delegation in Concordia.
+    if (call.services.delegations) return privateJson(Json::object({{"templates", Json::array()}, {"chosenOnApproval", true}}));
     return privateJson(Json::object({{"templates", concordiaOf(call.services).listTemplates()}}));
 }
 
@@ -79,7 +92,32 @@ portus::Reply manifest(HttpCall& call) {
     return privateJson(executionManifest(Sql(call.db(), call.deadline), call.param("teamId"), call.param("id")));
 }
 
-portus::Reply start(HttpCall& call) {
+// Asks once within the request. Whatever stays open is the follower's.
+portus::Reply delegate(HttpCall& call, DelegationFollower& follower, const std::string& team, const Source& source) {
+    const auto record = reserveExecution(Sql(call.db(), call.deadline), team, call.principal.id, manifestOf(source), portus::now_ms(),
+                                         std::string(delegationMark));
+    auto execution = shown(record);
+    const auto ledger = [&](const std::optional<std::string>& run) {
+        team::recordLedgerEvent(call.services, sprintDecisionEvent(record, "Concordia", source.selected, run.has_value(), run));
+    };
+    try {
+        const auto id = follower.submit(call, {.execution = record.at("id").as_string(), .team = team,
+            .project = record.at("projectId").as_string(), .actor = call.principal.id, .state = "submitting", .id = {},
+            .tasks = record.at("taskIds").items().size()});
+        ledger(id);
+        execution.set("runId", id);
+        execution.set("state", "running");
+        return privateJson(Json::object({{"execution", execution}}), 202);
+    } catch (const DelegationError& error) {
+        if (error.kind == DelegationError::Kind::Refused) throw HttpReject(409, error.what());
+        ledger(std::nullopt);
+        execution.set("state", "unknown");
+        return privateJson(Json::object({{"error", std::string(error.what()) + "。つながり次第、同じ委託を自動で確かめます"},
+                                         {"execution", execution}}), 502);
+    }
+}
+
+portus::Reply start(HttpCall& call, DelegationFollower& follower) {
     const auto input = engine::parseExecutionStart(call.bodyOrNull());
     const auto team = call.param("teamId");
     const auto& project = input.at("projectId").as_string();
@@ -90,12 +128,13 @@ portus::Reply start(HttpCall& call) {
     if (source.report.at("sourceFingerprint") != input.at("sourceFingerprint"))
         throw HttpReject(409, "タスクかスプリントが変更されています。再評価してください");
     if (source.selected.items().empty()) throw HttpReject(409, "定義と依存が揃った未着手のAIタスクがありません");
+    if (call.services.delegations) return delegate(call, follower, team, source);
     call.releaseDb();
     const auto concordia = concordiaOf(call.services);
     const auto target = concordia.resolve(project, callName);
 
-    const auto accepted = engine::buildExecutionManifest(source.saved.at("input"), source.saved.at("revision"), source.selected, source.report);
-    auto record = reserveExecution(Sql(call.db(), call.deadline), team, call.principal.id, accepted, portus::now_ms());
+    const auto accepted = manifestOf(source);
+    auto record = reserveExecution(Sql(call.db(), call.deadline), team, call.principal.id, accepted, portus::now_ms(), std::nullopt);
     call.releaseDb();
     const auto id = record.at("id").as_string();
     const auto observe = [&](const std::optional<std::string>& run, const std::string& state) {
@@ -115,15 +154,24 @@ portus::Reply start(HttpCall& call) {
     }
 }
 
-portus::Reply status(HttpCall& call) {
+portus::Reply status(HttpCall& call, DelegationFollower& follower) {
     const auto project = queriedProject(call);
     const auto team = call.param("teamId");
     auto execution = latestExecution(Sql(call.db(), call.deadline), team, project);
     if (execution.is_null())
         return privateJson(Json::object({{"execution", nullptr}, {"remainingTaskIds", Json::array()}, {"remoteStatus", nullptr}}));
     Json remoteStatus;
-    const auto& state = execution.at("state").as_string();
-    if (state == "submitting" || state == "running" || state == "unknown") {
+    std::optional<std::string> remoteReason;
+    const auto state = execution.at("state").as_string();
+    const bool open = state == "submitting" || state == "running" || state == "unknown";
+    if (delegationIn(execution.at("runId"))) {
+        // Only the database and what the follower has heard, so the answer never waits for Concordia.
+        const auto heard = follower.progress(execution.at("id").as_string()).value_or(DelegationFollower::Progress{});
+        if (open && heard.state.empty()) follower.wake(call.services, DelegationFollower::Watch::Renew);
+        if (!heard.state.empty()) remoteStatus = heard.state;
+        remoteReason = heard.reason;
+        execution = shown(std::move(execution));
+    } else if (open) {
         call.releaseDb();
         const auto concordia = concordiaOf(call.services);
         const auto id = execution.at("id").as_string();
@@ -144,18 +192,20 @@ portus::Reply status(HttpCall& call) {
     for (const auto& id : execution.at("taskIds").items())
         if (std::ranges::none_of(plan.tasks.items(), [&](const Json& task) { return task.at("id") == id && task.at("status") == Json("done"); }))
             remaining.push_back(id);
-    return privateJson(Json::object({{"execution", execution}, {"remoteStatus", remoteStatus}, {"remainingTaskIds", remaining}}));
+    auto answer = Json::object({{"execution", execution}, {"remoteStatus", remoteStatus}, {"remainingTaskIds", remaining}});
+    if (remoteReason) answer.set("remoteReason", *remoteReason);
+    return privateJson(answer);
 }
 }
 
-void registerExecutionRoutes(Area& area) {
+void registerExecutionRoutes(Area& area, const std::shared_ptr<DelegationFollower>& follower) {
     // Up to three answers of 15 seconds from Concordia, with database work before and after them.
     const RouteOptions options{.timeout = std::chrono::seconds(60), .maxBodyBytes = supportBodyLimit};
     const std::string base = "/api/teams/{teamId}/planning/terpsichore/execution";
     area.route("GET", base + "/templates", Guard::teamLeader(), inContract(templates), options);
     area.route("GET", base + "/preview", Guard::teamLeader(), inContract(preview), options);
     area.route("GET", base + "/{id}/manifest", Guard::teamMember(), inContract(manifest), options);
-    area.route("POST", base, Guard::teamLeader(), inContract(start), options);
-    area.route("GET", base, Guard::teamMember(), inContract(status), options);
+    area.route("POST", base, Guard::teamLeader(), inContract([follower](HttpCall& call) { return start(call, *follower); }), options);
+    area.route("GET", base, Guard::teamMember(), inContract([follower](HttpCall& call) { return status(call, *follower); }), options);
 }
 }

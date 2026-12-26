@@ -175,6 +175,7 @@ struct Api {
     std::map<std::string, int> broken;
     bool saved = true;
     bool halted = false;  // the running batch waits for a person
+    bool linked = false;  // batches go over the service link, and the last one waits for the owner's approval
 };
 Api* api = nullptr;
 
@@ -204,9 +205,12 @@ Json answer(const portus::RequestContext& request) {
     if (path == support + "/assess") return Json::object({{"report", report("s2")}});
     if (path == support + "/advice") return Json::object({{"cards", Json::array({Json::object({{"id", "1"}, {"judgment", "<i>判断</i>"}, {"rationale", "根拠"}, {"confidence", 0.55}, {"sourceRef", "r"}})})}});
     if (path == support + "/execution/preview") return Json::object({{"planRevision", 4}, {"sourceFingerprint", "s1"}, {"tasks", Json::array({Json::object({{"id", "a"}, {"title", "<b>一</b>"}})})}});
+    if (path == support + "/execution/templates" && api->linked) return Json::object({{"templates", Json::array()}, {"chosenOnApproval", true}});
     if (path == support + "/execution/templates") return Json::object({{"templates", Json::array({Json::object({{"callName", "impl"}, {"title", "実装"}})})}});
     const auto run = Json::object({{"id", "e"}, {"state", "running"}, {"runId", "run-1"}, {"taskIds", Json::array({"a"})}});
     if (path == support + "/execution" && request.method == "POST") return Json::object({{"execution", run}});
+    if (path == support + "/execution" && api->linked)
+        return Json::object({{"execution", run}, {"remoteStatus", "awaiting-approval"}, {"remoteReason", "<i>前の理由"}, {"remainingTaskIds", Json::array({"a"})}});
     if (path == support + "/execution" && api->halted)
         return Json::object({{"execution", run}, {"remoteStatus", "blocked"}, {"remainingTaskIds", Json::array({"a"})}});
     if (path == support + "/execution") return Json::object({{"execution", nullptr}, {"remoteStatus", nullptr}, {"remainingTaskIds", Json::array()}});
@@ -317,6 +321,11 @@ void handsOver(const Client& screens) {
     *api = {.halted = true};
     const auto halted = screens.get(address + "&uxProject=At");
     require(has(halted, "Ccで返事を待って止まっています") && !has(halted, "Ccで作業中"), "a halted batch looks like work under way");
+    *api = {.linked = true};
+    const auto waiting = screens.get(address + "&uxProject=At");
+    require(has(waiting, "Concordia で承認を待っています") && has(waiting, "&lt;i&gt;前の理由") && !has(waiting, "Ccで作業中"), "a batch nobody approved looks like work under way");
+    const auto offered = post(screens, target, press(fields, "preview"), own);
+    require(has(offered, "name=\"callName\" value=\"concordia\"") && !has(offered, "<select name=\"callName\"") && !has(offered, "テンプレートがありません"), "a worker must be picked before the approval");
     *api = {.saved = false};
     require(has(screens.get(address + "&uxProject=At"), "value=\"preview\" class=\"guidance-assessed\" disabled"), "a plan nobody saved can be handed over");
     *api = {};
