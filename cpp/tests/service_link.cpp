@@ -119,7 +119,7 @@ void checkConfig() {
             return found == settings.end() ? std::string() : found->second;
         });
     };
-    const Settings whole{{"ACTIO_SERVICE_LINK_KEY", "first\\nsecond"}, {"ACTIO_SERVICE_LINK_CERNERE_KEY", std::string(64, 'a')},
+    const Settings whole{{"ACTIO_SERVICE_LINK_KEY", "first\\nsecond"}, {"ACTIO_SERVICE_LINK_CERNERE_KEYS", std::string(64, 'a')},
                          {"CERNERE_PROJECT_CLIENT_ID", "id"}, {"CERNERE_PROJECT_CLIENT_SECRET", "hidden"}};
     require(read(whole)->privateKey == "first\nsecond" && read(whole)->cernereUrl.empty(), "settings differ");
     auto keyless = whole;
@@ -137,10 +137,23 @@ void checkConfig() {
         }
         return false;
     };
-    require(refused("ACTIO_SERVICE_LINK_CERNERE_KEY", "") && refused("ACTIO_SERVICE_LINK_CERNERE_KEY", std::string(64, 'A'))
+    require(refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", "") && refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", std::string(64, 'A'))
         && refused("ACTIO_SERVICE_LINK_CERNERE_URL", "https://cernere.example.test") && refused("CERNERE_PROJECT_CLIENT_ID", "")
         && refused("CERNERE_PROJECT_CLIENT_SECRET", " ") && refused("ACTIO_SERVICE_LINK_CONCORDIA", "1")
         && refused("ACTIO_SERVICE_LINK_CONCORDIA", "https://concordia.example.test"), "a broken setting was taken");
+    const std::string first(64, 'a'), second(64, 'b'), older(64, 'c');
+    require(refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + ',') && refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + second)
+        && refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + ',' + second + ',' + older), "broken fingerprints were taken");
+    using Keys = std::vector<std::string>;
+    auto changing = whole;
+    require(read(changing)->cernereKeys == Keys{first}, "one fingerprint differs");
+    changing["ACTIO_SERVICE_LINK_CERNERE_KEYS"] = first + " , " + second;
+    changing["ACTIO_SERVICE_LINK_CERNERE_KEY"] = older;
+    require(read(changing)->cernereKeys == Keys{first, second}, "two fingerprints differ");
+    changing.erase("ACTIO_SERVICE_LINK_CERNERE_KEYS");
+    require(read(changing)->cernereKeys == Keys{older}, "the older name is not read");
+    changing["ACTIO_SERVICE_LINK_CERNERE_KEY"] = older + ',' + first;
+    require(read(changing)->cernereKeys == Keys{older, first}, "the older name does not take two");
     auto delegating = whole;
     delegating["ACTIO_SERVICE_LINK_CONCORDIA"] = "local";
     require(!read(whole)->concordiaUrl && read(delegating)->concordiaUrl == "", "the way of delegations differs");
@@ -216,7 +229,7 @@ void checkConnection() {
     const auto app = realApp();
     actio::ServiceLinkConfig config;
     config.privateKey = own.privatePem;
-    config.cernereKey = cernere.key.fingerprint;
+    config.cernereKeys = {Key().fingerprint, cernere.key.fingerprint};    // Cernere has changed to the second
     config.clientId = "client";
     config.clientSecret = "secret";
     config.localName = "actio-" + run;

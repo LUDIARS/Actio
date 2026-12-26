@@ -34,6 +34,18 @@ celeritas::Identity identityFrom(const std::string& privateKey) try {
     throw std::invalid_argument("ACTIO_SERVICE_LINK_KEY must be an Ed25519 private key in PEM");
 }
 
+// One fingerprint, or two separated by a comma. `name` says in the refusal which setting is wrong.
+std::vector<std::string> readFingerprints(const char* name, const std::string& text) {
+    std::vector<std::string> keys;
+    for (const auto& part : portus::split(text, ',')) {
+        keys.emplace_back(portus::trim(part));
+        if (keys.back().size() != 64 || keys.back().find_first_not_of("0123456789abcdef") != std::string::npos)
+            throw std::invalid_argument(std::string(name) + " must be a SHA-256 in lower case hex, or two separated by a comma");
+    }
+    if (keys.size() > 2) throw std::invalid_argument(std::string(name) + " takes at most two keys");
+    return keys;
+}
+
 void logLink(const std::string& message) { logInfo("[service-link] " + message); }
 }
 
@@ -46,9 +58,11 @@ std::optional<ServiceLinkConfig> readServiceLinkConfig(const std::function<std::
         if (value.empty()) throw std::invalid_argument(std::string("ACTIO_SERVICE_LINK_KEY requires ") + name);
         return value;
     };
-    config.cernereKey = required("ACTIO_SERVICE_LINK_CERNERE_KEY");
-    if (config.cernereKey.size() != 64 || config.cernereKey.find_first_not_of("0123456789abcdef") != std::string::npos)
-        throw std::invalid_argument("ACTIO_SERVICE_LINK_CERNERE_KEY must be a SHA-256 in lower case hex");
+    // The singular is the older name. It counts only without the other.
+    constexpr const char* keys = "ACTIO_SERVICE_LINK_CERNERE_KEYS";
+    constexpr const char* olderKeys = "ACTIO_SERVICE_LINK_CERNERE_KEY";
+    const char* const given = portus::trim(setting(keys)).empty() && !portus::trim(setting(olderKeys)).empty() ? olderKeys : keys;
+    config.cernereKeys = readFingerprints(given, required(given));
     config.cernereUrl = portus::trim(setting("ACTIO_SERVICE_LINK_CERNERE_URL"));
     if (!config.cernereUrl.empty() && !config.cernereUrl.starts_with("wss://"))
         throw std::invalid_argument("ACTIO_SERVICE_LINK_CERNERE_URL must start with wss://");
@@ -66,7 +80,7 @@ std::optional<ServiceLinkConfig> readServiceLinkConfig(const std::function<std::
 
 struct ServiceLink::Impl {
     Impl(const ServiceLinkConfig& config, const portus::HttpServerOptions& options, wire::Setting setting)
-        : trust("actio", {.service = cernere, .keys = {config.cernereKey}}), desk(options, std::move(setting)) {
+        : trust("actio", {.service = cernere, .keys = config.cernereKeys}), desk(options, std::move(setting)) {
         celeritas::NodeOptions setup;
         setup.service = trust.self();
         setup.local_name = config.localName;

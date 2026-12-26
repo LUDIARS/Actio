@@ -142,7 +142,7 @@ void checkDelegations() {
     const auto app = actio::assembleApp("test", actio::makeServices(true, {}));
     actio::ServiceLinkConfig config;
     config.privateKey = own.privatePem;
-    config.cernereKey = cernere.key.fingerprint;
+    config.cernereKeys = {cernere.key.fingerprint};
     config.clientId = "client";
     config.clientSecret = "secret";
     config.localName = "actio-" + run;

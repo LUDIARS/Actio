@@ -41,12 +41,14 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 | 設定 | 必須 | 内容 |
 |---|---|---|
 | `ACTIO_SERVICE_LINK_KEY` | - | Actio の秘密鍵。Ed25519 の PEM。改行を `\n` と書いてもよい |
-| `ACTIO_SERVICE_LINK_CERNERE_KEY` | 必須 | Cernere の鍵の指紋。小文字の hex 64 桁。Cernere が起動の記録に出す |
+| `ACTIO_SERVICE_LINK_CERNERE_KEYS` | 必須 | Cernere の鍵の指紋。小文字の hex 64 桁。Cernere が起動の記録に出す。鍵を替える間は、`,` で区切って 2 つ書ける |
 | `ACTIO_SERVICE_LINK_CERNERE_URL` | 任意 | Cernere が別の PC にあるときの `wss://` のアドレス。省くと同じ PC の `cernere` につなぐ |
 | `ACTIO_SERVICE_LINK_CONCORDIA` | 任意 | [Concordia への委託](delegation.md)をこの接続で送る。`local` か `wss://` のアドレス |
 | `CERNERE_PROJECT_CLIENT_ID`、`CERNERE_PROJECT_CLIENT_SECRET` | 必須 | Actio の登録の資格。ログインで使う設定と同じもの |
 
 - 「必須」は、鍵を設定したときの話である。足りない、または形が違うときは、設定の名前だけを書いて起動を止める。
+- `ACTIO_SERVICE_LINK_CERNERE_KEYS` が無ければ、前の名前の `ACTIO_SERVICE_LINK_CERNERE_KEY` を同じ書き方で読む。両方あれば前者だけを使う。
+- Cernere の鍵を替えるときは、先に Actio の設定へ新しい指紋を足して起動し直す。Cernere が替わった後に、古い指紋を消す。
 - 同じ PC の共有メモリだけで受け、名前は `actio`。別の PC からは受けない。
 - 起動の記録に、Actio 自身の鍵の指紋を出す。Cernere に登録するときに、これと見比べる。
 - Cernere につながるまでは、だれも認めない。止まるときは、動いている処理の終わりを待つ。
