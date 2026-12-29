@@ -146,6 +146,6 @@ Answer Desk::answer(const Operation& operation, const Json& params) const {
     if (operation.tellsCreated) body.set("created", reply.status == 201);
     auto encoded = portus::cbor_encode(body);
     if (encoded.bytes) return {std::move(*encoded.bytes), {}};
-    return {{}, Refused{Failure::TooLarge, false, "the answer does not fit into one frame; ask for less"}};
+    return {{}, Refused{Failure::TooLarge, false, "the answer does not fit into one message; ask for less"}};
 }
 }
