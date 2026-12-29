@@ -25,7 +25,7 @@ add_subdirectory("${PORTUS_SOURCE_DIR}" portus-build EXCLUDE_FROM_ALL)
 include(FetchContent)
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(celeritas GIT_REPOSITORY https://github.com/LUDIARS/Celeritas.git
-    GIT_TAG e59ac62f2c1635d1f325eebc95b90a10e45600d0 EXCLUDE_FROM_ALL)
+    GIT_TAG 5d125355e3b22c751a99a2fb29b551ed59417d58 EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(celeritas)
 
 add_library(actio_health STATIC src/liveness.cpp)

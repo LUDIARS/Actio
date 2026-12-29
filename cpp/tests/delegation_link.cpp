@@ -155,13 +155,15 @@ void checkDelegations() {
     config.concordiaUrl = "";
     actio::ServiceLink link(config, app.options, app.services->setting);
     const auto desk = link.delegations();
-    const auto request = Json::object({{"requestKey", "terpsichore:e"}, {"project", "At"}});
+    // Longer than one frame, as a plan can be.
+    const std::string prompt(100'000, 'p');
+    const auto request = Json::object({{"requestKey", "terpsichore:e"}, {"project", "At"}, {"prompt", prompt}});
     const auto submit = [&] { return desk->submit(request); };
 
     require(failure(submit).starts_with("unsettled: "), "a request went to a service that Cernere does not name");
     cernere.offer("concordia", concordia.key.fingerprint);
     require(eventually([&] { return failure(submit) == "none"; }), "Concordia cannot be reached");
-    require(concordia.submitted.at("requestKey") == "terpsichore:e" && concordia.submitted.at("project") == "At" && submit().at("id") == "d1", "the request or the answer differs");
+    require(concordia.submitted.at("requestKey") == "terpsichore:e" && concordia.submitted.at("project") == "At" && concordia.submitted.at("prompt") == prompt && submit().at("id") == "d1", "the request or the answer differs");
     const auto found = desk->read({"d1", "d2"});
     require(found.size() == 1 && found.front().at("state") == "awaiting-approval", "the reading differs");
 
