@@ -242,8 +242,8 @@ struct TaskPool final : portus::DbPool {
     std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(inserted); }
 };
 
-actio::App realApp() {
-    auto services = actio::makeServices(true, std::make_shared<TaskPool>());
+actio::App realApp(bool local = true) {
+    auto services = actio::makeServices(local, std::make_shared<TaskPool>());
     services->setting = [](const std::string&) { return std::string(); };
     return actio::assembleApp("test", services);
 }
@@ -336,13 +336,13 @@ void checkProcesses() {
 }
 #endif
 
-void checkConnection() {
+void checkConnection(bool local) {
     const Key own;
     const auto run = portus::uuidv4();
     Cernere cernere(own, "cernere-" + run);
     const Service concordia("concordia", own, "actio-" + run);
     const Service stranger("stranger", own, "actio-" + run);
-    const auto app = realApp();
+    const auto app = realApp(local);
     actio::ServiceLinkConfig config;
     config.privateKey = own.privatePem;
     config.cernereKeys = {Key().fingerprint, cernere.key.fingerprint};    // Cernere has changed to the second
@@ -357,6 +357,16 @@ void checkConnection() {
     // Nobody is in the register yet.
     require(outcome(concordia.ask("team.list", Json::object(), auth)) == "lost", "an unregistered service came in");
     cernere.admit("concordia", concordia.key.fingerprint, {"actio-task:read", "actio-team:read"});
+    if (!local) {
+        // A service scope does not sign the caller in as the owner of a public deployment.
+        require(eventually([&] {
+            const auto answer = concordia.ask("task.list", Json::object(), auth);
+            if (!answer.refused) return false;
+            std::printf("public task.list with read scope: 0x%04x\n", unsigned(answer.refused->code));
+            return answer.refused->code == std::to_underlying(Failure::Forbidden);
+        }), "a service credential acted as the owner outside local mode");
+        return;
+    }
     require(eventually([&] { return outcome(concordia.ask("team.list", Json::object(), auth)) == "ok"; }), "a registered service stays out");
 
     // The answer of the HTTP address.
@@ -416,7 +426,8 @@ int main(int argc, char** argv) try {
     checkTable();
     checkDesk();
     checkConfig();
-    checkConnection();
+    checkConnection(true);
+    checkConnection(false);
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

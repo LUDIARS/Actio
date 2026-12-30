@@ -72,6 +72,8 @@ bin/actio_web
   `ACTIO_BACKGROUND_JOBS=1` は同じ DB につき 1 プロセスだけに設定する。
 - [サービス間接続](spec/interface/service-link.md)は同じホストなら同じ利用者の IPC、離れた Cernere と Concordia へは WSS を使う。
   Actio の受け口はローカル専用。別ホストから Actio に直接 WSS でつなぐ設定はない。
+  公開構成ではサービス資格と scope が正しくてもログインが必要なタスク操作は `ACTIO_FORBIDDEN` になる。
+  Cc の定期処理で持ち主の権限が必要なら公開前に認可経路を決め、公開ホストでローカルモードを有効にしない。
   Cernere の鍵指紋、15 分のサービス資格、呼び出し元ごとの scope と、委託の受付・照会を隔離環境で別に確認する。
 - バックエンドで `GET /api/health/live` は生存、`GET /api/ready` は DB の準備を確認する。
   DB 不通でも `ok` は真のため、準備完了には HTTP 200 と `db_status=connected` を要求する。
