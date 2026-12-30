@@ -48,6 +48,7 @@ async function open(content, reply = () => { throw new Error("no request was exp
   ready = new Promise((done, failed) => { script.onload = done; script.onerror = failed; });
   page.body.append(script);
   await ready;
+  self.online = (connected) => Object.defineProperty(window.navigator, "onLine", { value: connected, configurable: true });
   self.hide = (away) => { Object.defineProperty(page, "hidden", { value: away, configurable: true }); page.dispatchEvent(new Event("visibilitychange")); };
   self.type = (id, text) => { self.$(id).value = text; self.$(id).dispatchEvent(new Event("input", { bubbles: true })); };
   return self;
@@ -221,8 +222,26 @@ test("news from the server refreshes the parts that listen, except the one in us
   same(at.asked.map((one) => one.parts), ["count"], "parts");
 });
 
+test("a minute away while offline keeps the page until a later online return", async () => {
+  const at = await open("<p>一覧</p>");
+  let now = at.window.Date.now();
+  at.window.Date.now = () => now;
+  at.online(false);
+  at.hide(true);
+  now += 61_000;
+  at.hide(false);
+  await pause(50);
+  same([at.reloaded, at.$("ui-resume").hidden], [false, true], "offline");
+  at.online(true);
+  at.hide(true);
+  now += 61_000;
+  at.hide(false);
+  await until(() => at.reloaded, "online reload");
+});
+
 test("a minute away reloads the page", async () => {
   const at = await open("<p>一覧</p>");
+  at.online(true);
   const now = at.window.Date.now();
   at.hide(true);
   at.hide(false);
@@ -238,6 +257,7 @@ test("something typed is asked about instead of reloaded away", async () => {
   for (const [content, touch] of [['<form data-draft><input id="field"></form>', (at) => at.type("field", "書きかけ")], ['<form data-draft="typed"></form>', () => {}], ["<p data-once>一度だけ</p>", () => {}]]) {
     const at = await open(content);
     const now = at.window.Date.now();
+    at.online(true);
     touch(at);
     at.hide(true);
     at.window.Date.now = () => now + 61_000;
