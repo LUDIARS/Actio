@@ -1,5 +1,6 @@
 // Domain: planning-support
 // A batch over the service link: one delegation whatever is lost or restarted, and a row that ends when Concordia says so.
+#include <cstdio>
 #include <future>
 #include "../delegation/follower.hpp"
 #include "../delegation/prompt.hpp"
@@ -115,6 +116,7 @@ void checkLostAnswer() {
     table.desk->loses = false;
     follower->follow(call, Watch::Renew);
     require(table.row("e") == "running delegation:d1" && table.desk->held.size() == 1, "the batch was handed over twice");
+    std::printf("lost answer replay: %s held=%zu\n", table.row("e").c_str(), table.desk->held.size());
     require(table.row("old") == "submitting a-run-over-http", "a batch sent over HTTP was touched");
 }
 
@@ -131,6 +133,7 @@ void checkEnds() {
         table.desk->watches.front().moved();
         table.settle();
         require(table.row("e") == std::string(row) + " delegation:d1", std::string("the row differs for ") + state);
+        std::printf("fixture state=%s final=%d row=%s\n", state, int(final), table.row("e").c_str());
         require(follower->progress("e")->state == state && follower->progress("e")->reason == "理由", "the progress was not kept");
     }
 }
@@ -163,6 +166,7 @@ void checkRestart() {
     table.desk->move("e", "done", true);
     table.desk->watches.back().ended();
     table.settle();
+    std::printf("restart and watch renewal: %s\n", table.row("e").c_str());
     require(table.row("e") == "completed delegation:d1", "the end was missed");
 }
 

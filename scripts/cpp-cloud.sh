@@ -63,7 +63,28 @@ build() {
 }
 
 run_tests() {
-    ctest --test-dir "$build" --no-tests=error --output-on-failure ${1:+-R "$1"}
+    if [ -n "${1:-}" ]; then
+        ctest --test-dir "$build" --no-tests=error --output-on-failure -R "$1"
+        return
+    fi
+    # 必須の通信試験は名前ごとに実行し、欠落・無効化・スキップも失敗とする。
+    local name report="$build/service-link.xml"
+    for name in actio_service_link actio_v4_ipc actio_delegation_link actio_area_plansupport_delegation; do
+        ctest --test-dir "$build" --no-tests=error -V -R "^${name}$" --output-junit "$report"
+        python3 - "$name" "$report" <<'PYTHON'
+import sys
+import xml.etree.ElementTree as xml
+
+name, report = sys.argv[1:]
+cases = xml.parse(report).findall("testcase")
+if len(cases) != 1 or cases[0].get("name") != name or cases[0].get("status") != "run" or any(
+    cases[0].find(tag) is not None for tag in ("skipped", "failure", "error")
+):
+    sys.exit(f"{name} did not pass")
+PYTHON
+    done
+    ctest --test-dir "$build" --no-tests=error --output-on-failure \
+        -E '^actio_(service_link|v4_ipc|delegation_link|area_plansupport_delegation)$'
 }
 
 # 使い捨ての PostgreSQL を 127.0.0.1 に立て、終わったら消す。記録は記録した日の答えなので、使うプログラム全部の時計をその日に合わせる。

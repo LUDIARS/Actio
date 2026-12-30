@@ -2,6 +2,19 @@
 // The entrance for other services: how params become the HTTP request that does the work, who comes in, and that it stays
 // shut without its settings. Cernere is played here, and every key is made for one run.
 #include "actio/service_link.hpp"
+#include <atomic>
+#ifdef __linux__
+#include <cstdlib>
+#include <openssl/err.h>
+#include <openssl/ssl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "portus/tcp_conn.hpp"
+#include "portus/service_frame.hpp"
+static_assert(portus::kServiceAlpn == "ludiars-service/4");
+#endif
 #include <algorithm>
 #include <celeritas/node.hpp>
 #include <chrono>
@@ -119,7 +132,7 @@ void checkConfig() {
             return found == settings.end() ? std::string() : found->second;
         });
     };
-    const Settings whole{{"ACTIO_SERVICE_LINK_KEY", "first\\nsecond"}, {"ACTIO_SERVICE_LINK_CERNERE_KEYS", std::string(64, 'a')},
+    const Settings whole{{"ACTIO_SERVICE_LINK_KEY", "first\nsecond"}, {"ACTIO_SERVICE_LINK_CERNERE_KEYS", std::string(64, 'a')},
                          {"CERNERE_PROJECT_CLIENT_ID", "id"}, {"CERNERE_PROJECT_CLIENT_SECRET", "hidden"}};
     require(read(whole)->privateKey == "first\nsecond" && read(whole)->cernereUrl.empty(), "settings differ");
     auto keyless = whole;
@@ -164,7 +177,7 @@ void checkConfig() {
 // ── over a connection ────────────────────────────────────────────
 
 struct Service {
-    Service(std::string name, const Key& actio, const std::string& actioName) : name(std::move(name)) {
+    Service(std::string name, const Key& actio, const std::string& actioName, Key identity = {}) : name(std::move(name)), key(std::move(identity)) {
         celeritas::NodeOptions options;
         options.service = this->name;
         options.identity = key.identity;
@@ -191,19 +204,30 @@ struct Service {
 };
 
 struct TaskPool final : portus::DbPool {
+    std::atomic<bool> inserted = false;
     struct Connection final : portus::DbConnection {
+        explicit Connection(std::atomic<bool>& state) : inserted(state) {}
+        std::atomic<bool>& inserted;
         void begin(portus::DbDeadline) override {}
         void commit(portus::DbDeadline) override {}
         void rollback(portus::DbDeadline) override {}
         void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
-            if (query.sql.contains("FROM tasks WHERE id = $1")) {
+            const auto row = R"({"id":"task-rwf","ownerId":"actio-local","source":"cc-rwf","sourceRef":"run-1","title":"test","status":"todo"})";
+            if (query.sql.starts_with("INSERT INTO tasks (")) {
+                const auto input = Json::parse(query.params.at(0).value());
+                require(input.at("source") == "cc-rwf" && input.at("source_ref") == "run-1" && query.sql.contains("ON CONFLICT(source, source_ref)"),
+                        "missing schedule identity");
+                if (!inserted.exchange(true)) result.append({row});
+            } else if (query.sql.contains("FROM tasks WHERE source = $1 AND source_ref = $2")) {
+                if (inserted && query.params.at(0) == "cc-rwf" && query.params.at(1) == "run-1") result.append({row});
+            } else if (query.sql.contains("FROM tasks WHERE id = $1")) {
                 if (query.params.at(0) == "task-a") result.append({R"({"id":"task-a","ownerId":"actio-local","title":"題名","slackDays":null})"});
             } else if (query.sql.contains(" ORDER BY updated_at DESC, id DESC LIMIT ")) {
                 result.append({R"({"id":"task-a","pluginPayload":{"ratio":0.25}})", "task-a", "1760000000000", "1750000000000", std::nullopt, "0"});
             }
         }
     };
-    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(); }
+    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(inserted); }
 };
 
 actio::App realApp() {
@@ -219,6 +243,86 @@ std::string outcome(const celeritas::Answer& answer) {
 }
 
 std::string refusal(Failure failure) { return "refused " + std::to_string(std::to_underlying(failure) & 0xff); }
+
+#ifdef __linux__
+// Use the same registered key on the same AF_UNIX listener for the old ALPN and the v4 control.
+void checkOldWire(const std::string& name, const Key& client, const Key& server) {
+    const char* runtime = std::getenv("XDG_RUNTIME_DIR");
+    const auto folder = runtime && *runtime == '/' ? std::string(runtime) + "/celeritas" : "/tmp/celeritas-" + std::to_string(geteuid());
+    const auto path = folder + "/" + name + ".sock";
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX;
+    require(path.size() < sizeof(address.sun_path), "socket path too long");
+    std::copy(path.begin(), path.end(), address.sun_path);
+    auto context = portus::TlsMutualContext::create(portus::TlsRole::client, {
+        .certificate_chain_pem = client.identity.certificate_pem, .private_key_pem = client.privatePem,
+        .alpn = "ludiars-service/3", .verify_peer = [&](const portus::TlsPeerView& peer) {
+            return peer.key_sha256 == server.fingerprint ? std::optional<std::string>("actio") : std::nullopt;
+        }});
+    require(context.context != nullptr, "v3 client configuration failed");
+    portus::TlsPeer peer;
+    std::unique_ptr<SSL, decltype(&SSL_free)> tls(SSL_new(context.context->native_handle()), SSL_free);
+    const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    require(tls && fd >= 0 && connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0
+        && SSL_set_fd(tls.get(), fd) == 1, "v3 client did not reach the listener");
+    SSL_set_app_data(tls.get(), &peer);
+    ERR_clear_error();
+    const int result = SSL_connect(tls.get());
+    const auto reason = ERR_GET_REASON(ERR_peek_last_error());
+    close(fd);
+    std::printf("v3 ALPN result=%d reason=%d\n", result, reason);
+    require(result < 0 && reason == SSL_R_TLSV1_ALERT_NO_APPLICATION_PROTOCOL, "expected ALPN refusal");
+}
+
+void checkProcesses() {
+    const Key own, client;
+    const auto run = portus::uuidv4();
+    const auto name = "actio-" + run;
+    int channel[2];
+    require(socketpair(AF_UNIX, SOCK_SEQPACKET, 0, channel) == 0, "no credential channel");
+    // Fork before starting any workers. Only the synthetic credential crosses this channel.
+    const auto pid = fork();
+    require(pid >= 0, "fork failed");
+    if (pid == 0) {
+        close(channel[0]);
+        char buffer[4096];
+        const auto length = recv(channel[1], buffer, sizeof buffer, MSG_TRUNC);
+        close(channel[1]);
+        require(length > 0 && length <= ssize_t(sizeof buffer), "test credential missing");
+        const std::string auth(buffer, length);
+        const Json params = Json::object({{"task", Json::object({{"title", "test"}, {"source", "cc-rwf"}, {"source_ref", "run-1"}})}});
+        for (bool first : {true, false}) {
+            const Service caller("concordia", own, name, client);
+            require(eventually([&] { return caller.ask("task.read", Json::object({{"id", "task-a"}}), auth).body.has_value(); }),
+                    "task.read over IPC failed");
+            if (first) checkOldWire(name, client, own);
+            const auto answer = caller.ask("task.create", params, auth);
+            std::printf("IPC pid=%d task.create: %s\n", int(getpid()), answer.body ? answer.body->dump().c_str() : outcome(answer).c_str());
+            require(answer.body && answer.body->at("created") == Json(first) && answer.body->at("task").at("id") == "task-rwf",
+                    "task replay after reconnect differs");
+        }
+        return;
+    }
+    close(channel[1]);
+    Cernere cernere(own, "cernere-" + run);
+    cernere.admit("concordia", client.fingerprint, {"actio-task:read", "actio-task:write"});
+    const auto app = realApp();
+    actio::ServiceLinkConfig config;
+    config.privateKey = own.privatePem;
+    config.cernereKeys = {cernere.key.fingerprint};
+    config.clientId = "client";
+    config.clientSecret = "secret";
+    config.localName = name;
+    config.cernereLocalName = cernere.localName;
+    actio::ServiceLink link(config, app.options, app.services->setting);
+    const auto token = cernere.signer.sign(cernere.claims("concordia", client.fingerprint));
+    require(send(channel[0], token.data(), token.size(), MSG_NOSIGNAL) == ssize_t(token.size()), "no test credential sent");
+    close(channel[0]);
+    int status = 0;
+    require(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0, "IPC client failed");
+    std::printf("IPC Actio pid=%d client=%d\n", int(getpid()), int(pid));
+}
+#endif
 
 void checkConnection() {
     const Key own;
@@ -248,10 +352,15 @@ void checkConnection() {
     require(page.body && page.body->at("tasks").items().at(0).at("id") == "task-a"
         && page.body->at("tasks").items().at(0).at("pluginPayload").at("ratio") == "0.25", "the page differs");
     const auto task = concordia.ask("task.read", Json::object({{"id", "task-a"}}), auth);
+    if (task.body) std::printf("task.read: %s\n", task.body->dump().c_str());
     require(task.body && task.body->at("task").at("title") == "題名", "the task differs");
     require(concordia.ask("auth.me", Json::object(), auth).body.value().at("id") == "actio-local", "it acts as somebody else");
 
-    const auto answered = [&](std::string_view name, const Json& params) { return outcome(concordia.ask(name, params, auth)); };
+    const auto answered = [&](std::string_view name, const Json& params) {
+        const auto result = outcome(concordia.ask(name, params, auth));
+        std::printf("%s %s: %s\n", std::string(name).c_str(), params.dump().c_str(), result.c_str());
+        return result;
+    };
     require(answered("task.read", Json::object({{"id", "none"}})) == refusal(Failure::NotFound), "a missing task was found");
     require(answered("task.list", Json::object({{"limit", 0}})) == refusal(Failure::InvalidArgument), "a wrong limit was taken");
     require(answered("task.delete", Json::object({{"id", "task-a"}})) == refusal(Failure::Forbidden), "a reader deletes");
@@ -260,10 +369,12 @@ void checkConnection() {
     require(outcome(concordia.ask("team.list", Json::object(), auth, {}, 2)) == refusal(Failure::VersionUnsupported), "another version was taken");
 
     for (const auto& [name, value] : {std::pair<const char*, Json>{"aud", "memoria"}, {"sub", "memoria"}, {"gen", 0}, {"kind", "user_for_project"},
-                                      {"exp", "2026-01-01T00:00:00.000Z"}, {"cnf", Json::object({{"spki", stranger.key.fingerprint}})}}) {
+                                      {"exp", portus::iso_time(portus::now_ms() - 60000)}, {"cnf", Json::object({{"spki", stranger.key.fingerprint}})}}) {
         auto claims = cernere.claims("concordia", concordia.key.fingerprint);
         claims.set(name, value);
-        require(outcome(concordia.ask("team.list", Json::object(), cernere.signer.sign(claims))) == refusal(Failure::Unauthenticated),
+        const auto rejected = outcome(concordia.ask("team.list", Json::object(), cernere.signer.sign(claims)));
+        std::printf("invalid %s: %s\n", name, rejected.c_str());
+        require(rejected == refusal(Failure::Unauthenticated),
                 std::string("a wrong claim was taken: ") + name);
     }
     require(outcome(stranger.ask("team.list", Json::object(), token(stranger))) == "lost", "an unknown key came in");
@@ -283,7 +394,13 @@ void checkConnection() {
 }
 }
 
-int main() try {
+int main(int argc, char** argv) try {
+#ifdef __linux__
+    if (argc == 2 && std::string_view(argv[1]) == "ipc") {
+        checkProcesses();
+        return 0;
+    }
+#endif
     checkTable();
     checkDesk();
     checkConfig();

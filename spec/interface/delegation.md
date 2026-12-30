@@ -35,6 +35,8 @@ updated: 2026-12-26
 | `0x0c02` | `delegation.watch` | 変わったことを知るためだけに使う。状態は読まない |
 | `0x0c03` | `delegation.read` | 状態を読む。一度に 50 件まで |
 
+- 受付の応答は `created` が真偽値で `delegation.requestKey` が要求と一致することを確かめる。
+- 読み取りでは要求した番号が `delegations` (要求順) と `missing` に合わせてちょうど一度ずつ現れることを確かめる。応答に不整合があれば、その組の状態を確定せず再照会する。
 - 同じ委託の要求は、いつ送っても同じ中身になる。委託の行に書いた値だけから作る。
 - Actio は `delegation.withdraw` を使わない。取り下げは Concordia の画面で行う。
 - `CONCORDIA_UNAUTHENTICATED` のときは、資格を取り直して一度だけやり直す。

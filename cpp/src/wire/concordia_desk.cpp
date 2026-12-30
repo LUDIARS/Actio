@@ -1,8 +1,10 @@
 // Domain: service-link
 #include "concordia_desk.hpp"
+#include <algorithm>
 #include <chrono>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string_view>
 #include <utility>
 #include "portus/cbor.hpp"
@@ -74,14 +76,37 @@ Json ConcordiaDesk::ask(DelegationOperation operation, const Json& params) {
     std::unreachable();
 }
 
-Json ConcordiaDesk::submit(const Json& request) { return checked(ask(DelegationOperation::Submit, request).at("delegation")); }
+Json ConcordiaDesk::submit(const Json& request) {
+    const auto answer = ask(DelegationOperation::Submit, request);
+    auto delegation = checked(answer.at("delegation"));
+    if (!answer.at("created").is_bool() || request.at("requestKey").as_string().empty()
+        || delegation.at("requestKey") != request.at("requestKey"))
+        throw DelegationError(Kind::Unsettled, "Concordia の受付と委託が一致しません");
+    return delegation;
+}
 
 std::vector<Json> ConcordiaDesk::read(const std::vector<std::string>& ids) {
+    std::set<std::string> pending(ids.begin(), ids.end());
+    if (ids.empty() || ids.size() > 50 || pending.size() != ids.size())
+        throw DelegationError(Kind::Refused, "委託の番号は重なりのない 1〜50 件で指定してください");
     auto wanted = Json::array();
     for (const auto& id : ids) wanted.push_back(id);
     const auto answer = ask(DelegationOperation::Read, Json::object({{"ids", std::move(wanted)}}));
     std::vector<Json> found;
-    for (const auto& delegation : answer.at("delegations").items()) found.push_back(checked(delegation));
+    // The two lists must account for each requested id exactly once, before any row is settled.
+    const DelegationError mismatch(Kind::Unsettled, "Concordia の答えと委託の番号が一致しません");
+    if (!answer.at("delegations").is_array() || !answer.at("missing").is_array()) throw mismatch;
+    auto next = ids.begin();
+    for (const auto& delegation : answer.at("delegations").items()) {
+        found.push_back(checked(delegation));
+        const auto& id = delegation.at("id").as_string();
+        next = std::find(next, ids.end(), id);
+        if (next == ids.end() || !pending.erase(id)) throw mismatch;
+        ++next;
+    }
+    for (const auto& id : answer.at("missing").items())
+        if (!id.is_string() || !pending.erase(id.as_string())) throw mismatch;
+    if (!pending.empty()) throw mismatch;
     return found;
 }
 
