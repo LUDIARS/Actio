@@ -41,7 +41,19 @@ struct Batch {
     // Holds the deferred ledger event back, so that it never runs beside the request under test.
     std::shared_ptr<std::binary_semaphore> gate = std::make_shared<std::binary_semaphore>(0);
 
-    ~Batch() { gate->release(); }
+    // Deferred fetch callbacks borrow this fixture, including on refusals and failed assertions.
+    // Drain the single worker before destroying its targets, and release the gate only once.
+    void drain() {
+        if (!gate) return;
+        auto finished = std::make_shared<std::promise<void>>();
+        auto done = finished->get_future();
+        if (!app.services->defer("finished", std::chrono::seconds(5), [finished](actio::Call&) { finished->set_value(); }))
+            std::terminate();
+        gate->release();
+        gate.reset();
+        if (done.wait_for(std::chrono::seconds(10)) != std::future_status::ready) std::terminate();
+    }
+    ~Batch() { drain(); }
     Batch() {
         app.services->defer("gate", std::chrono::seconds(5), [gate = gate](actio::Call&) { gate->acquire(); });
         const auto one = [](std::string value) { return Rows{{std::move(value)}}; };
@@ -72,10 +84,7 @@ struct Batch {
     }
     // Ledger events, once the deferred work has run.
     std::size_t events() {
-        std::promise<void> finished;
-        app.services->defer("finished", std::chrono::seconds(5), [&](actio::Call&) { finished.set_value(); });
-        gate->release();
-        finished.get_future().wait();
+        drain();
         return static_cast<std::size_t>(std::ranges::count_if(app.sent, [](const auto& call) { return call.first.ends_with(ledger); }));
     }
     std::vector<std::optional<std::string>> observed() const { return app.pool->log.at(app.pool->position("UPDATE terpsichore_runs")).params; }
