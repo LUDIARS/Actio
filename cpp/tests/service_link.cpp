@@ -154,6 +154,18 @@ void checkConfig() {
         && refused("ACTIO_SERVICE_LINK_CERNERE_URL", "https://cernere.example.test") && refused("CERNERE_PROJECT_CLIENT_ID", "")
         && refused("CERNERE_PROJECT_CLIENT_SECRET", " ") && refused("ACTIO_SERVICE_LINK_CONCORDIA", "1")
         && refused("ACTIO_SERVICE_LINK_CONCORDIA", "https://concordia.example.test"), "a broken setting was taken");
+    for (const auto* key : {"ACTIO_SERVICE_LINK_CERNERE_URL", "ACTIO_SERVICE_LINK_CONCORDIA"}) {
+        for (const auto* invalid : {"wss://", "wss://:443", "wss://example.test:65536", "wss://example.test:",
+                                    "wss://hidden@example.test", "wss://@example.test", "wss://example.test/#hidden"}) {
+            require(refused(key, invalid), "invalid WSS destination accepted");
+        }
+        std::printf("%s: invalid WSS destinations refused\n", key);
+    }
+    auto remote = whole;
+    remote["ACTIO_SERVICE_LINK_CERNERE_URL"] = "wss://[::1]:8443/register";
+    remote["ACTIO_SERVICE_LINK_CONCORDIA"] = "wss://concordia.example.test:443/service";
+    require(read(remote)->cernereUrl == remote.at("ACTIO_SERVICE_LINK_CERNERE_URL")
+            && read(remote)->concordiaUrl == remote.at("ACTIO_SERVICE_LINK_CONCORDIA"), "valid WSS destination changed");
     const std::string first(64, 'a'), second(64, 'b'), older(64, 'c');
     require(refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + ',') && refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + second)
         && refused("ACTIO_SERVICE_LINK_CERNERE_KEYS", first + ',' + second + ',' + older), "broken fingerprints were taken");

@@ -4,6 +4,7 @@
 #   scripts/cpp-cloud.sh build     構成とビルド
 #   scripts/cpp-cloud.sh test [R]  ビルドしてから CTest (R は ctest -R の正規表現)
 #   scripts/cpp-cloud.sh golden [組...]  Node 版の応答の記録 (cpp/golden) と C++ 版を比べる。--update で記録を直す
+#   scripts/cpp-cloud.sh package   正規の部品を含む Linux 候補を試験し、作業場所にアーカイブを作る
 #   scripts/cpp-cloud.sh           deps + build + test
 # Windows の審査は scripts/check.cmake が担当する。このスクリプトは本社PCでは使わない。
 set -euo pipefail
@@ -68,8 +69,12 @@ run_tests() {
         return
     fi
     # 必須の通信試験は名前ごとに実行し、欠落・無効化・スキップも失敗とする。
-    local name report="$build/service-link.xml"
-    for name in actio_service_link actio_v4_ipc actio_delegation_link actio_area_plansupport_delegation; do
+    local name report
+    local required=(actio_service_link actio_v4_ipc actio_delegation_link actio_area_plansupport_delegation
+                    actio_health_response actio_area_platform_admin actio_ui)
+    python3 "$root/cpp/tests/backend_health.py" "$build/actio_backend"
+    for name in "${required[@]}"; do
+        report="$build/$name.xml"
         ctest --test-dir "$build" --no-tests=error -V -R "^${name}$" --output-junit "$report"
         python3 - "$name" "$report" <<'PYTHON'
 import sys
@@ -84,7 +89,7 @@ if len(cases) != 1 or cases[0].get("name") != name or cases[0].get("status") != 
 PYTHON
     done
     ctest --test-dir "$build" --no-tests=error --output-on-failure \
-        -E '^actio_(service_link|v4_ipc|delegation_link|area_plansupport_delegation)$'
+        -E "^($(IFS='|'; echo "${required[*]}"))$"
 }
 
 # 使い捨ての PostgreSQL を 127.0.0.1 に立て、終わったら消す。記録は記録した日の答えなので、使うプログラム全部の時計をその日に合わせる。
@@ -110,11 +115,62 @@ golden() {
     return $status
 }
 
+# Only a full, pinned checkout may produce a deployment candidate. Never publish it from this script.
+check_sources() {
+    local expected actual dirty pair
+    expected=$(git -C "$root" rev-parse HEAD:lib/terpsichore)
+    if [ ! -f "$terpsichore/CMakeLists.txt" ] || [ "$(git -C "$terpsichore" rev-parse HEAD)" != "$expected" ]; then
+        echo "Terpsichore checkout required at $expected" >&2
+        return 1
+    fi
+    for pair in "$work/src/Portus:32659970a4f9f148aab6de10033bbf2ea40adcc7" \
+                "$work/src/Lorica:bf6e494bb709b9c567e1f73c40968e35553dffe1" \
+                "$terpsichore:$expected" "$root:$revision"; do
+        actual=$(git -C "${pair%:*}" rev-parse HEAD)
+        dirty=$(git -C "${pair%:*}" status --porcelain)
+        if [ "$actual" != "${pair##*:}" ] || [ -n "$dirty" ]; then
+            echo "Expected clean checkout at ${pair##*:}" >&2
+            return 1
+        fi
+    done
+}
+
+package() (
+    local revision stage name
+    revision=$(git -C "$root" rev-parse HEAD)
+    check_sources
+    build
+    local transport="$build/_deps/celeritas-src"
+    if [ "$(git -C "$transport" rev-parse HEAD)" != 5d125355e3b22c751a99a2fb29b551ed59417d58 ] ||
+       [ -n "$(git -C "$transport" status --porcelain)" ] ||
+       ! grep -qx 'FETCHCONTENT_SOURCE_DIR_CELERITAS:PATH=' "$build/CMakeCache.txt"; then
+        echo "Unexpected Celeritas checkout" >&2
+        exit 1
+    fi
+    run_tests
+    golden
+    check_sources
+    stage=$(mktemp -d)
+    trap 'rm -rf -- "$stage"' EXIT
+    cmake --install "$build" --config Release --prefix "$stage"
+    python3 "$root/cpp/tests/backend_health.py" "$stage/bin/actio_backend"
+    name="actio-$revision-linux-$(uname -m).tar.gz"
+    (
+        cd "$stage"
+        echo "$revision" >REVISION
+        find bin REVISION -type f -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS
+        tar -czf "$name" bin REVISION SHA256SUMS
+    )
+    mv "$stage/$name" "$work/$name"
+    sha256sum "$work/$name"
+)
+
 case "${1:-all}" in
     deps) deps ;;
     build) build ;;
     test) build; run_tests "${2:-}" ;;
     golden) build; golden "${@:2}" ;;
+    package) package ;;
     all) deps; build; run_tests ;;
-    *) sed -n '2,9p' "$0"; exit 2 ;;
+    *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

@@ -9,6 +9,7 @@
 #include "portus/cbor.hpp"
 #include "portus/service_session.hpp"
 #include "portus/tls_mutual.hpp"
+#include "portus/url.hpp"
 #include "portus/util.hpp"
 
 namespace actio {
@@ -46,6 +47,15 @@ std::vector<std::string> readFingerprints(const char* name, const std::string& t
     return keys;
 }
 
+// Match the transport parser at startup. Never put the address or credentials in an error.
+bool remoteAddress(const std::string& address) {
+    portus::Url parsed;
+    if (!address.starts_with("wss://") || !portus::parse_url(address, parsed) || address.contains('#')) return false;
+    const auto authority = std::string_view(address).substr(6);
+    const auto host = authority.substr(0, authority.find_first_of("/?"));
+    return !host.contains('@') && !host.ends_with(':');
+}
+
 void logLink(const std::string& message) { logInfo("[service-link] " + message); }
 }
 
@@ -64,12 +74,12 @@ std::optional<ServiceLinkConfig> readServiceLinkConfig(const std::function<std::
     const char* const given = portus::trim(setting(keys)).empty() && !portus::trim(setting(olderKeys)).empty() ? olderKeys : keys;
     config.cernereKeys = readFingerprints(given, required(given));
     config.cernereUrl = portus::trim(setting("ACTIO_SERVICE_LINK_CERNERE_URL"));
-    if (!config.cernereUrl.empty() && !config.cernereUrl.starts_with("wss://"))
-        throw std::invalid_argument("ACTIO_SERVICE_LINK_CERNERE_URL must start with wss://");
+    if (!config.cernereUrl.empty() && !remoteAddress(config.cernereUrl))
+        throw std::invalid_argument("ACTIO_SERVICE_LINK_CERNERE_URL must be a wss:// address without user information or a fragment");
     // "local" for this PC. Without it delegations take the same way as before.
     if (const auto concordia = std::string(portus::trim(setting("ACTIO_SERVICE_LINK_CONCORDIA"))); concordia == "local")
         config.concordiaUrl = "";
-    else if (concordia.starts_with("wss://"))
+    else if (remoteAddress(concordia))
         config.concordiaUrl = concordia;
     else if (!concordia.empty())
         throw std::invalid_argument("ACTIO_SERVICE_LINK_CONCORDIA must be local or start with wss://");

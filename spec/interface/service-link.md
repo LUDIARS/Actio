@@ -46,6 +46,8 @@ LUDIARS のほかのサービスが、同じ PC で Actio に直につながり�
 | `ACTIO_SERVICE_LINK_CONCORDIA` | 任意 | [Concordia への委託](delegation.md)をこの接続で送る。`local` か `wss://` のアドレス |
 | `CERNERE_PROJECT_CLIENT_ID`、`CERNERE_PROJECT_CLIENT_SECRET` | 必須 | Actio の登録の資格。ログインで使う設定と同じもの |
 
+Cernere と Concordia の `wss://` は起動時に Portus で解析する。ホストは必須。ポートを明記する場合は 1〜65535 とし、利用者情報とフラグメントは含めない。設定エラーにはアドレスを出さない。
+
 - 「必須」は、鍵を設定したときの話である。足りない、または形が違うときは、設定の名前だけを書いて起動を止める。
 - `ACTIO_SERVICE_LINK_CERNERE_KEYS` が無ければ、前の名前の `ACTIO_SERVICE_LINK_CERNERE_KEY` を同じ書き方で読む。両方あれば前者だけを使う。
 - Cernere の鍵を替えるときは、先に Actio の設定へ新しい指紋を足して起動し直す。Cernere が替わった後に、古い指紋を消す。

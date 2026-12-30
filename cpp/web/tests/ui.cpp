@@ -91,9 +91,8 @@ int run(const fs::path& ui, const fs::path& cases) {
     const auto home = folder.path.string();
     std::vector<std::string> arguments{"--headless=new", "--disable-gpu", "--no-first-run", "--disable-background-networking", "--disable-component-update",
         "--disable-sync", "--no-proxy-server", "--user-data-dir=" + (folder.path / "profile").string()};
-#ifndef _WIN32
-    // The browser refuses to run its sandbox as root, which is what a container has.
-    if (geteuid() == 0) arguments.push_back("--no-sandbox");
+#ifdef __linux__
+    if (geteuid() == 0) throw std::runtime_error("run the browser test as an unprivileged user with a working sandbox");
 #endif
     arguments.push_back(site.address);
     actio::replay::Process process(program, arguments, folder.path, "browser.log", {{"HOME", home}, {"TEMP", home}, {"TMP", home}, {"LOCALAPPDATA", home}, {"USERPROFILE", home}});
