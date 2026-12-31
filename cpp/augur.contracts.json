@@ -572,7 +572,7 @@
     },
     {
       "id": "C-100",
-      "criterion": "C-100 humanTeamRole(user, role): AI メンバーには行の役割が何であっても人間の判断に使える役割を与えず、人間の役割はそのまま返す",
+      "criterion": "C-100 humanTeamRole(user, role): AI メンバーとサービスには行の役割が何であっても人間の判断に使える役割を与えず、人間の役割はそのまま返す",
       "symbol": "humanTeamRole",
       "file": "areas/access/guards.cpp",
       "module": "areas/access/contracts/human_team_role_contract.hpp",

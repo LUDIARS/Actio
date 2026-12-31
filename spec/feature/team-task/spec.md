@@ -261,6 +261,12 @@ Cc の delegation template を、 チームの **AI メンバー** として登�
   (`modules/task/sprint-gates/routes.ts`) も AI メンバーの id を人間のログインとして扱わない。
 - スクラムマスター役の割り当てと、 その主体へのフェーズ操作の開放は **別 PR** で実装する (本節の範囲外)。
 
+### 3.2 サービスのメンバー
+
+公開モードで、ほかのサービスにチームのタスクを読ませるときは、`team_members` に `user_id = service:<名前>`、`role = member` の行を置く。
+足すのも外すのも、人と同じ `PUT` / `DELETE /api/teams/:teamId/members/:userId` (管理者) で行う。サービスは、行の役割が何でも、
+人が決める操作の判断者にはならない。見える範囲と、できる操作は[ほかのサービスからの接続の API](../../interface/service-link.md) に書く。
+
 ## 4. 2 レーン運用
 
 ```

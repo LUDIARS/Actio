@@ -4,7 +4,7 @@ type: interface
 service: actio
 domain: service-link
 status: implemented
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 # ほかのサービスからの接続の API
@@ -59,8 +59,24 @@ Cernere と Concordia の `wss://` は起動時に Portus で解析する。ホ�
 
 1. 接続の相手と、要求ごとの資格は、Cernere の仕様の「受ける側の確かめ方」どおりに確かめる。違えば `ACTIO_UNAUTHENTICATED`。
 2. 相手の登録に、操作の表の scope が無ければ、`params` の中身を見る前に `ACTIO_FORBIDDEN` で断る。
-3. その後は、同じ PC のプロセスが利用者の証明なしで HTTP の口を呼んだときと同じに扱う。ローカルモードでは PC の持ち主として
-   動く。ローカルモードでなければ匿名になり、ログインの要る操作は `ACTIO_FORBIDDEN` になる。
+3. ローカルモードでは、同じ PC のプロセスが利用者の証明なしで HTTP の口を呼んだときと同じに扱い、PC の持ち主として動く。
+4. 公開モード (`ACTIO_LOCAL_MODE=0`) では、scope ごとに次のとおり動く。サービスが、持ち主やほかの利用者として動くことはない。
+
+| scope | 公開モードでできること |
+|---|---|
+| `actio-task:read` | `task.list`、`task.read`、`task.category.list`。サービス自身 (`service:<名前>`) として読む |
+| `actio-task:write` | なし。`ACTIO_FORBIDDEN` |
+| `actio-team:read` | なし。`ACTIO_FORBIDDEN` |
+| `actio-chat:read` | `chat.command.admit`。動きはローカルモードと同じ |
+
+scope が決めるのは、頼んでよい操作だけである。どのタスクが見えるかは、人と同じ[閲覧の範囲](../feature/task-visibility.md)で要求ごとに決める。
+サービスに見えるのは、自分が作ったタスク、担当のタスク、自分が入っているチームのタスクで、ほかは見えない。
+
+- チームのタスクを見せるには、Actio の管理者がサービスをチームに足す:
+  `PUT /api/teams/{teamId}/members/service:<名前>` に `{"role":"member"}`。外せば、次の要求から見えない。
+- チームに入ったサービスも、人が決める操作 (`X-Decided-By` の判断者など) はできない。
+- `task.list` は、`scope` を省くと自分が作ったものだけを返す。見えるもの全部を読むには `scope=all`、一つのチームなら `team_id` を付ける。
+- `task.category.list` は、サービス自身の分類だけを返す。
 
 利用者の証明 (`subjectAuth`) は受けない。付いていれば `ACTIO_UNAUTHENTICATED` で断る。
 
@@ -92,7 +108,7 @@ Cernere と Concordia の `wss://` は起動時に Portus で解析する。ホ�
 | `0x0b01` | `ACTIO_VERSION_UNSUPPORTED` | 0 | `contractVersion` が違う | 部品を上げる |
 | `0x0b02` | `ACTIO_UNAUTHENTICATED` | 0 | 資格が違う、期限切れ、または利用者の証明が付いている | 資格を取り直す。続くなら登録を確かめる |
 | `0x0b03` | `ACTIO_INVALID_ARGUMENT` | 0 | 項目が足りない、型や値域が違う、知らない項目がある。HTTP の 400 など | 要求を直す |
-| `0x0b04` | `ACTIO_FORBIDDEN` | 0 | scope が無い。HTTP の 401 と 403 | 管理者が scope を足す |
+| `0x0b04` | `ACTIO_FORBIDDEN` | 0 | scope が無い。公開モードで、できない操作か、見えないタスク。HTTP の 401 と 403 | 管理者が scope を足すか、サービスをチームに足す |
 | `0x0b05` | `ACTIO_NOT_FOUND` | 0 | 対象が無い。HTTP の 404 | 一覧を読み直す |
 | `0x0b06` | `ACTIO_CONFLICT` | 0 | 今の状態とぶつかる。HTTP の 409 と 410 | 読み直してから決める |
 | `0x0b07` | `ACTIO_TOO_LARGE` | 0 | HTTP の 413。または答えが 1 つのメッセージ (1 MiB) に入らない | 要求を小さくする。一覧は `limit` を下げる |
@@ -113,6 +129,10 @@ Cernere と Concordia の `wss://` は起動時に Portus で解析する。ホ�
 | 登録に無い鍵 | 接続が成り立たず、要求は届かない |
 | `actio-task:read` を持つ相手の `task.list` | `GET /api/tasks` と同じ項目 |
 | `actio-task:read` だけの相手の `task.delete` | `ACTIO_FORBIDDEN`。タスクは残る |
+| 公開モードで、`actio-task:read` を持つ相手の `task.list` | 見えるタスクだけ。無ければ空の一覧 |
+| 公開モードで、サービスが入っていないチームや、ほかの人のタスクの `task.read` | `ACTIO_FORBIDDEN` |
+| 公開モードで、サービスをチームから外した後の要求 | そのチームのタスクは見えない |
+| 公開モードの、書き込みとチームの操作 | scope があっても `ACTIO_FORBIDDEN`。何も書かない |
 | ほかのサービス宛て、ほかの鍵、前の世代、期限切れの資格 | どれも `ACTIO_UNAUTHENTICATED` |
 | 利用者の証明が付いた要求 | `ACTIO_UNAUTHENTICATED` |
 | 動いている間に、相手の登録が消える | 張ってある接続が切れ、次の要求は届かない |
@@ -122,6 +142,7 @@ Cernere と Concordia の `wss://` は起動時に Portus で解析する。ホ�
 
 ## まだしていないこと
 
+- 公開モードでの書き込みと、チームとプロジェクトの一覧。だれの名前で書くか、どこまで見せるかを決めてから開ける。
 - 利用者の証明を受けること。証明が取り消されたことを知る仕組みと一緒に足す。
 - 別の PC からの接続と、変化を送り続ける操作。
 - Actio からほかのサービスを呼ぶこと。使うのは [Concordia への委託](delegation.md)だけで、ほかは今の口のまま変えない。

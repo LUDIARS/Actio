@@ -21,6 +21,7 @@ Cloudflare Access はアクセスログの取得だけを担い、利用者の�
 |---|---|
 | Actio 管理者 (`userRole=admin`) | 全件 |
 | ローカルモードの持ち主 (`actio-local`, 確定済み経路のみ) | 全件 |
+| 公開モードで[サービス間の接続](../interface/service-link.md)から読むサービス (`service:<名前>`) | 下の行と同じ。持ち主や管理者にはならない |
 | それ以外 | owner が自分 / assignee が自分 / `team_id` が自分の所属チーム (`team_members`) |
 
 - 所属チームは要求ごとに `team_members` から引く (外したメンバーを即座に締め出す)。

@@ -10,6 +10,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "actio/comment_events.hpp"
 #include "actio/delegation.hpp"
@@ -20,8 +21,16 @@
 #include "portus/thread_pool.hpp"
 
 namespace actio {
-// How the request reached Actio. Loopback and CfAccess are the local owner; Token is a Cernere login.
-enum class Access { Anonymous, Loopback, CfAccess, Token };
+// How the request reached Actio. Loopback and CfAccess are the local owner; Token is a Cernere login; Service is another
+// LUDIARS service that the service link has proved.
+enum class Access { Anonymous, Loopback, CfAccess, Token, Service };
+
+// A service is `service:<name>`, apart from people and from AI members. It sits in team_members under that ID.
+inline constexpr std::string_view service_id_prefix = "service:";
+inline bool isServiceId(std::string_view id) { return id.starts_with(service_id_prefix); }
+
+// The key of request.state under which the service link names the caller it has proved. Nothing a client sends gets there.
+inline constexpr const char* service_caller_state = "serviceCaller";
 
 struct Principal {
     std::string id = "anonymous";

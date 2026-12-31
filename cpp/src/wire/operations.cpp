@@ -3,7 +3,6 @@
 
 namespace actio::wire {
 namespace {
-constexpr std::string_view readTasks = "actio-task:read";
 constexpr std::string_view writeTasks = "actio-task:write";
 constexpr std::string_view readTeams = "actio-team:read";
 constexpr std::string_view readChat = "actio-chat:read";

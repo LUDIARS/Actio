@@ -56,6 +56,8 @@
 
 - 経路は `Identity` が決めた利用者 (`call.principal`) として動く。タスクを読み書きする関数には `actio/caller.hpp` の `Caller` を渡す。
   利用者、管理者かどうか、所属チームを持ち、関数の側で持ち主に読み替えることはない。
+- 公開モードでは、サービス間の接続が確かめた相手を `request.state` で受け取り、`service:<名前>` (`Access::Service`) として動かす。
+  外からの要求では、ここに値を入れられない。渡すのは `actio-task:read` の操作だけで、ほかの操作は匿名のまま断る。
 - 立場ごとの答え (匿名・一員・リーダー・部外者・管理者) は、Node 版の応答の記録 `cpp/golden/access_users.json` と比べる。
 - コメント・つながり・カスタム項目は、Node が PostgreSQL で 500 になるので比べられない。答えは `spec/feature/task-visibility.md` の 4 章のとおりで、
   同じファイルに C++ 版の答えを記録した。

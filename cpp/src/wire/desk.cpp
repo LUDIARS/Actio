@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include "actio/area.hpp"
 #include "portus/cbor.hpp"
 #include "portus/id.hpp"
 #include "portus/util.hpp"
@@ -43,7 +44,7 @@ std::string textOf(const Json& value, std::string_view name) {
 }
 
 // The request as a process on this PC would send it. Actio serves such a process as the PC's owner in local mode and as
-// nobody otherwise, and a service with the scope gets exactly that.
+// nobody otherwise.
 portus::RequestContext requestFor(const Operation& operation, const Json& params) {
     for (const auto& [key, value] : params.members())
         if (std::ranges::find(operation.params, key, &Param::name) == operation.params.end()) throw Invalid("unknown key: " + key);
@@ -130,7 +131,7 @@ portus::Reply Desk::run(portus::RequestContext& request, std::size_t index) cons
     return middlewares_[index](request, [&] { return run(request, index + 1); });
 }
 
-Answer Desk::answer(const Operation& operation, const Json& params) const {
+Answer Desk::answer(const Operation& operation, const Json& params, const std::string& caller) const {
     portus::RequestContext request;
     try {
         request = requestFor(operation, params);
@@ -138,6 +139,7 @@ Answer Desk::answer(const Operation& operation, const Json& params) const {
         return {{}, Refused{Failure::InvalidArgument, false, invalid.what()}};
     }
     request.route = routes_.at(operation.number);
+    if (operation.scope == readTasks) request.state.set(service_caller_state, caller);
     if (!operation.secret.empty())
         request.headers.add("Authorization", "Bearer " + setting_(std::string(operation.secret)));
     const auto reply = run(request, 0);
