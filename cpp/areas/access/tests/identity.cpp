@@ -92,6 +92,26 @@ void checkPublicMode() {
     require(enter(fixture, makeRequest("GET", "/api/profile/me", "127.0.0.1", localHost))->anonymous(), "loopback trusted");
 }
 
+// The service link names the service it has proved in request.state. No request from outside can.
+void checkService() {
+    for (const bool local : {false, true}) {
+        AppFixture fixture;
+        fixture.settings["JWT_SECRET"] = vectors::hmacKey();
+        fixture.start(local);
+        auto request = makeRequest("GET", "/api/tasks", "127.0.0.1", localHost, {{actio::service_caller_state, "memoria"}});
+        require(enter(fixture, request)->access == (local ? Access::Loopback : Access::Anonymous), "a header names a service");
+        request.state.set(actio::service_caller_state, "concordia");
+        const auto caller = *enter(fixture, request);
+        require(local ? caller.localOwner() : caller.access == Access::Service && caller.id == "service:concordia"
+            && caller.role == "general" && !caller.anonymous() && !caller.localOwner(), "the service is somebody else");
+    }
+    AppFixture fixture;
+    fixture.settings["JWT_SECRET"] = vectors::hmacKey();
+    fixture.start(false);
+    require(enter(fixture, makeRequest("GET", "/api/tasks", "192.0.2.1", publicHost,
+        {{"Authorization", bearer("service:concordia")}}))->anonymous(), "a person's token names a service");
+}
+
 void checkTunnel(bool login) {
     // Before the fixture: its deferred audit may still ask for the keys while the fixture is torn down.
     const Team team;
@@ -250,6 +270,7 @@ int main() try {
     checkContracts();
     checkLoopback();
     checkPublicMode();
+    checkService();
     checkTunnel(false);
     checkTunnel(true);
     checkUpgrade();

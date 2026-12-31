@@ -21,6 +21,10 @@ enum class Failure : std::uint16_t {
     Unavailable = 0x0b09,
 };
 
+// Outside local mode this scope lets a service read tasks as itself: those it made, is assigned to, or whose team it is in
+// (spec/feature/task-visibility.md). Every other scope opens nothing there that needs a login.
+inline constexpr std::string_view readTasks = "actio-task:read";
+
 // Where a key of `params` goes in the HTTP request. Only a Query may be left out.
 enum class Place { Path, Query, Field, Body };
 struct Param {

@@ -51,11 +51,11 @@ std::string readToken(const portus::Headers& headers) {
 
 std::string textOr(const Json& value, const char* fallback) { return value.is_string() ? value.as_string() : fallback; }
 
-// Node reads `sub ?? userId`. An ID PostgreSQL cannot store identifies nobody.
+// Node reads `sub ?? userId`. An ID PostgreSQL cannot store identifies nobody, and no token of a person names a service.
 std::string userId(const Json& claims) {
     const auto& subject = claims.at("sub");
     const auto& id = (subject.is_null() ? claims.at("userId") : subject).as_string();
-    return id.contains('\0') || id == "anonymous" ? std::string() : id;
+    return id.contains('\0') || id == "anonymous" || isServiceId(id) ? std::string() : id;
 }
 
 Principal tokenPrincipal(UserDirectory::User user) {
@@ -136,6 +136,9 @@ bool AccessIdentity::admit(const portus::RequestContext& request) {
 }
 
 Principal AccessIdentity::resolve(const portus::RequestContext& request) {
+    // In local mode a service works as the owner of this PC, like any other process here.
+    if (const auto& service = request.state.at(service_caller_state); !state_->deployment.localMode && service.is_string())
+        return {std::string(service_id_prefix) + service.as_string(), service.as_string(), "", "general", Access::Service};
     auto boundary = inspect(state_->deployment, request);
     if (boundary.kind == Boundary::Kind::Loopback) return localOwner(Access::Loopback);
     if (boundary.kind == Boundary::Kind::Assertion) {

@@ -22,7 +22,7 @@ ApiClient requireApiClient(HttpCall& call, std::string_view scope) {
 }
 
 std::string humanTeamRole(std::string_view user, std::string_view role) { return ::augur::invoke_observed(::augur::ContractSpec{"C-100", "45774a69", "areas/access/guards.cpp:21"}, actio::contracts::human_team_role, [&]() -> std::string { /* augur-inject:contract-wrap:45774a69 */
-    return isAiMember(user) || role == "ai" ? std::string() : std::string(role);
+    return isAiMember(user) || isServiceId(user) || role == "ai" ? std::string() : std::string(role);
 }, user, role); /* augur-inject:contract-end:45774a69 */ }
 
 std::string requireDecidedBy(HttpCall& call, std::string_view team, bool leader) {

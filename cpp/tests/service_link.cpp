@@ -20,6 +20,7 @@ static_assert(portus::kServiceAlpn == "ludiars-service/4");
 #include <chrono>
 #include <cstdio>
 #include <map>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -55,6 +56,9 @@ portus::HttpServerOptions echoing(int& status) {
     options.middlewares.push_back([](portus::RequestContext& request, const portus::Next& next) {
         const auto expected = request.path.starts_with("/api/chat/") ? "Bearer shared" : "";
         require(request.remote_addr == "127.0.0.1" && request.headers.get("authorization") == expected, "the credential differs");
+        // Only a read of tasks says who asks. Everything else stays a request without a name.
+        const bool readsTasks = request.method == "GET" && request.path.starts_with("/api/tasks");
+        require(request.state.at(actio::service_caller_state) == (readsTasks ? Json("concordia") : Json()), "the wrong caller is named");
         return next();
     });
     return options;
@@ -66,7 +70,7 @@ void checkDesk() {
     const actio::wire::Desk desk(options, [](const std::string& key) {
         return std::string(key == "ACTIO_CHAT_SHARED_SECRET" ? "shared" : "");
     });
-    const auto ask = [&](std::string_view name, const Json& params) { return desk.answer(operation(name), params); };
+    const auto ask = [&](std::string_view name, const Json& params) { return desk.answer(operation(name), params, "concordia"); };
     const auto refused = [&](std::string_view name, const Json& params) {
         const auto answer = ask(name, params);
         require(answer.refused.has_value(), "an unusable request went through");
@@ -242,8 +246,65 @@ struct TaskPool final : portus::DbPool {
     std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(inserted); }
 };
 
-actio::App realApp(bool local = true) {
-    auto services = actio::makeServices(local, std::make_shared<TaskPool>());
+// Tasks of several people, and the teams `service:concordia` is in. The rows follow the conditions Actio binds, so a condition
+// that is missing shows as a task too many.
+struct TeamTaskPool final : portus::DbPool {
+    std::mutex mutex;
+    std::vector<std::string> teams;
+    std::atomic<int> writes = 0;
+
+    void join(std::vector<std::string> now) {
+        const std::lock_guard lock(mutex);
+        teams = std::move(now);
+    }
+
+    static std::vector<Json> tasks() {
+        const auto task = [](const char* id, const char* owner, Json assignee, Json team) {
+            return Json::object({{"id", id}, {"ownerId", owner}, {"assigneeId", std::move(assignee)}, {"teamId", std::move(team)},
+                                 {"title", id}});
+        };
+        return {task("made", "service:concordia", {}, {}), task("assigned", "person", "service:concordia", "team-b"),
+                task("in-team", "person", {}, "team-a"), task("other-team", "person", {}, "team-b"),
+                task("private", "person", {}, {}), task("owner", "actio-local", {}, {})};
+    }
+
+    struct Connection final : portus::DbConnection {
+        explicit Connection(TeamTaskPool& pool) : pool(pool) {}
+        TeamTaskPool& pool;
+        void begin(portus::DbDeadline) override {}
+        void commit(portus::DbDeadline) override {}
+        void rollback(portus::DbDeadline) override {}
+        void execute(const portus::DbQuery& query, portus::DbDeadline, portus::DbResult& result) override {
+            if (!query.sql.contains("SELECT") || query.sql.contains("INSERT") || query.sql.contains("UPDATE") || query.sql.contains("DELETE"))
+                ++pool.writes;
+            if (query.sql.contains("SELECT team_id FROM team_members WHERE user_id = $1")) {
+                const std::lock_guard lock(pool.mutex);
+                if (query.params.at(0) == "service:concordia")
+                    for (const auto& team : pool.teams) result.append({team});
+            } else if (query.sql.contains("FROM tasks WHERE id = $1")) {
+                for (const auto& task : tasks())
+                    if (task.at("id").as_string() == query.params.at(0)) result.append({task.dump()});
+            } else if (query.sql.contains("coalesce(json_agg(label")) {
+                result.append({query.params.at(0) == "service:concordia" ? R"(["own"])" : R"(["other"])"});
+            } else if (query.sql.contains(" ORDER BY updated_at DESC, id DESC LIMIT ")) {
+                const auto user = std::ranges::find(query.params, std::optional<std::string>("service:concordia"));
+                const auto shown = [&](const Json& task) {
+                    if (user == query.params.end()) return !query.sql.contains("owner_id = $");
+                    if (task.at("ownerId").as_string() == **user) return true;
+                    if (!query.sql.contains("OR team_id IN (")) return false;
+                    const auto inTeams = Json::parse(std::next(user)->value());
+                    return task.at("assigneeId") == Json(**user) || std::ranges::find(inTeams.items(), task.at("teamId")) != inTeams.items().end();
+                };
+                for (const auto& task : tasks())
+                    if (shown(task)) result.append({task.dump(), task.at("id").as_string(), "1760000000000", "1750000000000", std::nullopt, "0"});
+            }
+        }
+    };
+    std::unique_ptr<portus::DbConnection> acquire(portus::DbDeadline) override { return std::make_unique<Connection>(*this); }
+};
+
+actio::App realApp(bool local = true, std::shared_ptr<portus::DbPool> pool = std::make_shared<TaskPool>()) {
+    auto services = actio::makeServices(local, std::move(pool));
     services->setting = [](const std::string&) { return std::string(); };
     return actio::assembleApp("test", services);
 }
@@ -283,7 +344,7 @@ void checkOldWire(const std::string& name, const Key& client, const Key& server)
     const auto reason = ERR_GET_REASON(ERR_peek_last_error());
     close(fd);
     std::printf("v3 ALPN result=%d reason=%d\n", result, reason);
-    require(result < 0 && reason == SSL_R_TLSV1_ALERT_NO_APPLICATION_PROTOCOL, "expected ALPN refusal");
+    require(result < 0 && reason == SSL_AD_REASON_OFFSET + SSL_AD_NO_APPLICATION_PROTOCOL, "expected ALPN refusal");
 }
 
 void checkProcesses() {
@@ -336,13 +397,79 @@ void checkProcesses() {
 }
 #endif
 
-void checkConnection(bool local) {
+// Outside local mode a service reads tasks as itself, never as the owner or as another person.
+void checkPublic() {
+    const Key own;
+    const auto run = portus::uuidv4();
+    Cernere cernere(own, "cernere-" + run);
+    const Service concordia("concordia", own, "actio-" + run);
+    const Service writer("memoria", own, "actio-" + run);
+    const auto pool = std::make_shared<TeamTaskPool>();
+    const auto app = realApp(false, pool);
+    actio::ServiceLinkConfig config;
+    config.privateKey = own.privatePem;
+    config.cernereKeys = {cernere.key.fingerprint};
+    config.clientId = "client";
+    config.clientSecret = "secret";
+    config.localName = "actio-" + run;
+    config.cernereLocalName = cernere.localName;
+    actio::ServiceLink link(config, app.options, app.services->setting);
+
+    const auto auth = cernere.signer.sign(cernere.claims("concordia", concordia.key.fingerprint));
+    const auto asked = [&](std::string_view name, const Json& params) { return outcome(concordia.ask(name, params, auth)); };
+    const auto listed = [&](const Json& params) {
+        const auto answer = concordia.ask("task.list", params, auth);
+        require(answer.body.has_value(), "public task.list: " + outcome(answer));
+        std::vector<std::string> ids;
+        for (const auto& task : answer.body->at("tasks").items()) ids.push_back(task.at("id").as_string());
+        return ids;
+    };
+    const auto read = [](const char* id) { return Json::object({{"id", id}}); };
+    const auto everything = Json::object({{"scope", "all"}});
+    using Ids = std::vector<std::string>;
+
+    cernere.admit("concordia", concordia.key.fingerprint, {"actio-task:read", "actio-team:read"});
+    require(eventually([&] { return asked("task.list", Json::object()) == "ok"; }), "the read scope does not list tasks outside local mode");
+    require(listed(Json::object()) == Ids{"made"} && listed(everything) == Ids{"made", "assigned"}, "a service in no team sees other tasks");
+    require(asked("task.read", read("made")) == "ok" && asked("task.read", read("assigned")) == "ok"
+        && asked("task.read", read("in-team")) == refusal(Failure::Forbidden), "a service in no team reads other tasks");
+
+    // Membership opens a team, for the next request already, and closes it again.
+    pool->join({"team-a"});
+    require(listed(everything) == Ids{"made", "assigned", "in-team"} && asked("task.read", read("in-team")) == "ok", "the team stays closed");
+    require(asked("task.list", Json::object({{"team_id", "team-a"}})) == "ok"
+        && asked("task.list", Json::object({{"team_id", "team-b"}})) == refusal(Failure::Forbidden), "team_id asks for the wrong thing");
+    for (const auto* id : {"other-team", "private", "owner"})
+        require(asked("task.read", read(id)) == refusal(Failure::Forbidden), std::string("another person's task is open: ") + id);
+    require(asked("task.read", read("none")) == refusal(Failure::NotFound), "a missing task was found");
+    require(concordia.ask("task.category.list", Json::object(), auth).body.value().at("items") == Json::array({Json("own")}),
+            "the categories are somebody else's");
+    pool->join({});
+    require(listed(everything) == Ids{"made", "assigned"}, "a removed member still sees the team");
+
+    // The read scope writes nothing, and no scope signs a service in for anything but reading tasks.
+    const auto change = Json::object({{"id", "made"}, {"changes", Json::object({{"title", "new"}})}});
+    const auto create = Json::object({{"task", Json::object({{"title", "new"}})}});
+    for (const auto& [name, params] : {std::pair<const char*, Json>{"task.create", create}, {"task.update", change},
+                                       {"task.delete", read("made")}, {"task.category.register", Json::object({{"name", "n"}})},
+                                       {"task.category.unregister", Json::object({{"name", "n"}})}, {"auth.me", Json::object()},
+                                       {"team.list", Json::object()}, {"project.list", Json::object()}})
+        require(asked(name, params) == refusal(Failure::Forbidden), std::string("open with the read scopes: ") + name);
+    cernere.admit("memoria", writer.key.fingerprint, {"actio-task:write"});
+    const auto writing = cernere.signer.sign(cernere.claims("memoria", writer.key.fingerprint));
+    require(eventually([&] { return outcome(writer.ask("task.create", create, writing)) == refusal(Failure::Forbidden); }),
+            "the write scope creates tasks outside local mode");
+    require(outcome(writer.ask("task.list", Json::object(), writing)) == refusal(Failure::Forbidden), "the write scope reads");
+    require(pool->writes == 0, "a refused request reached the database");
+}
+
+void checkConnection() {
     const Key own;
     const auto run = portus::uuidv4();
     Cernere cernere(own, "cernere-" + run);
     const Service concordia("concordia", own, "actio-" + run);
     const Service stranger("stranger", own, "actio-" + run);
-    const auto app = realApp(local);
+    const auto app = realApp();
     actio::ServiceLinkConfig config;
     config.privateKey = own.privatePem;
     config.cernereKeys = {Key().fingerprint, cernere.key.fingerprint};    // Cernere has changed to the second
@@ -357,16 +484,6 @@ void checkConnection(bool local) {
     // Nobody is in the register yet.
     require(outcome(concordia.ask("team.list", Json::object(), auth)) == "lost", "an unregistered service came in");
     cernere.admit("concordia", concordia.key.fingerprint, {"actio-task:read", "actio-team:read"});
-    if (!local) {
-        // A service scope does not sign the caller in as the owner of a public deployment.
-        require(eventually([&] {
-            const auto answer = concordia.ask("task.list", Json::object(), auth);
-            if (!answer.refused) return false;
-            std::printf("public task.list with read scope: 0x%04x\n", unsigned(answer.refused->code));
-            return answer.refused->code == std::to_underlying(Failure::Forbidden);
-        }), "a service credential acted as the owner outside local mode");
-        return;
-    }
     require(eventually([&] { return outcome(concordia.ask("team.list", Json::object(), auth)) == "ok"; }), "a registered service stays out");
 
     // The answer of the HTTP address.
@@ -426,8 +543,8 @@ int main(int argc, char** argv) try {
     checkTable();
     checkDesk();
     checkConfig();
-    checkConnection(true);
-    checkConnection(false);
+    checkConnection();
+    checkPublic();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());

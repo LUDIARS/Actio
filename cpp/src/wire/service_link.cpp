@@ -151,7 +151,7 @@ struct ServiceLink::Impl {
 
     void serve(const wire::Operation& operation, const celeritas::Request& request, const celeritas::Reply& reply) const {
         auto answer = trust.has_scope(request.caller.service, operation.scope)
-            ? desk.answer(operation, request.params)
+            ? desk.answer(operation, request.params, request.caller.service)
             : wire::Answer{{}, wire::Refused{wire::Failure::Forbidden, false, "the caller lacks " + std::string(operation.scope)}};
         logLink(request.caller.service + ' ' + std::string(operation.name) + (answer.refused ? " refused" : " ok"));
         if (!answer.refused) return void(reply.finish(std::move(answer.body)));

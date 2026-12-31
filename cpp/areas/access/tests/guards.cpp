@@ -125,7 +125,7 @@ void checkApiClient() {
 
 void checkDecider() {
     Fixture fixture;
-    fixture.pool->roles = {{"team/lead", "leader"}, {"team/member", "member"}, {"team/ai:helper", "leader"},
+    fixture.pool->roles = {{"team/lead", "leader"}, {"team/member", "member"}, {"team/ai:helper", "leader"}, {"team/service:concordia", "leader"},
                            {"team/robot", "ai"}, {"other/outsider", "leader"}};
     const auto attempt = [&](const char* user, bool leader) {
         fixture.headers({{"X-Decided-By", user}});
@@ -145,6 +145,7 @@ void checkDecider() {
     require(attempt("member", true) == refused && attempt("outsider", false) == refused && attempt("nobody", false) == refused,
         "a decider without the role was admitted");
     require(attempt("ai:helper", false) == refused && attempt("robot", false) == refused, "an AI member decided");
+    require(attempt("service:concordia", false) == refused, "a service decided");
 }
 
 void checkPrincipals() {
@@ -158,6 +159,7 @@ void checkPrincipals() {
         && is(access::loopbackOrAdmin, "user", "admin", Access::Token)
         && !is(access::loopbackOrAdmin, "user", "general", Access::Token), "loopbackOrAdmin differs");
     require(is(access::localOwnerOrAdmin, "actio-local", "general", Access::CfAccess)
+        && !is(access::localOwnerOrAdmin, "service:concordia", "general", Access::Service)
         && is(access::localOwnerOrAdmin, "user", "admin", Access::Token)
         && !is(access::localOwnerOrAdmin, "actio-local", "general", Access::Token), "a claimed owner ID became the owner");
     require(is(access::humanLogin, "user", "general", Access::Token)
@@ -165,6 +167,7 @@ void checkPrincipals() {
         && !is(access::humanLogin, "actio-local", "general", Access::Token)
         && !is(access::humanLogin, "actio-local", "general", Access::Loopback)
         && !is(access::humanLogin, "actio-local", "general", Access::CfAccess)
+        && !is(access::humanLogin, "service:concordia", "general", Access::Service)
         && !is(access::humanLogin, "anonymous", "general", Access::Anonymous), "humanLogin differs");
 }
 
@@ -188,7 +191,7 @@ void checkTaskView() {
 }
 
 void checkContracts() {
-    for (const auto* user : {"user", "ai:helper"})
+    for (const auto* user : {"user", "ai:helper", "service:concordia"})
         for (const auto* role : {"leader", "member", "ai", ""})
             require(actio::contracts::human_team_role.post(access::humanTeamRole(user, role), user, role),
                 "humanTeamRole contract broken");

@@ -1,7 +1,7 @@
 // Domain: service-link
 #pragma once
-// Turns the params of one operation into the request its HTTP route serves, runs it, and turns the reply back. It decides
-// nothing about who may ask: the link has checked the caller and the scope before.
+// Turns the params of one operation into the request its HTTP route serves, runs it, and turns the reply back. The link
+// has checked the caller and the scope before; what the caller may see is decided by the route, as for anyone else.
 #include <functional>
 #include <map>
 #include <optional>
@@ -27,7 +27,8 @@ class Desk {
 public:
     // Throws std::logic_error when an operation has no route.
     Desk(const portus::HttpServerOptions& options, Setting setting);
-    Answer answer(const Operation& operation, const portus::Json& params) const;
+    // `caller` is the service the link has proved.
+    Answer answer(const Operation& operation, const portus::Json& params, const std::string& caller) const;
 
 private:
     portus::Reply run(portus::RequestContext& request, std::size_t index) const;
