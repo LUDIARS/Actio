@@ -16,6 +16,8 @@
 //   data-once            element: shown once, so no automatic reload takes it away and leaving the page removes it
 //   data-toggle="id cls" button: switch a class
 //   data-live="event"    element: refresh when the server announces the event
+//   data-declared        element: a declared screen (declared.js). It reads again by itself: news and a return to the
+//                        page arrive there as the event "stale", and the page is never reloaded under it
 //   data-draft           form: ask before losing what was typed; "typed" when the server filled it with unsaved text.
 //                        data-edited marks it once a field changed
 //   data-resend="key"    form: what its data-keep button sends is kept until an answer comes. With no answer, or an
@@ -157,8 +159,11 @@ for (const type of ["input", "change"]) document.addEventListener(type, (event) 
 document.addEventListener("reset", (event) => drafts.delete(event.target));
 
 let hiddenAt = 0;
-function resume(stale) {
-  if (!stale || !navigator.onLine) return;
+const declared = () => document.querySelector("[data-declared]");
+const stale = () => declared().dispatchEvent(new Event("stale"));
+function resume(late) {
+  if (!late || !navigator.onLine) return;
+  if (declared()) return stale();
   if (unsaved()) $("ui-resume").hidden = false; else location.reload();
 }
 document.addEventListener("visibilitychange", () => {
@@ -178,6 +183,7 @@ function listen() {
     const message = JSON.parse(data);
     if (message.type === "ping") return socket.send(JSON.stringify({ type: "pong", ts: message.ts }));
     if (message.type !== "notification" || Date.now() < quietUntil) return;
+    if (declared()?.dataset.live.split(" ").includes(message.event)) return stale();
     const parts = [...document.querySelectorAll(`[data-live~="${CSS.escape(message.event)}"]`)]
       .filter((part) => !part.contains(document.activeElement) && !part.querySelector("[data-extended]")).map((part) => part.id);
     if (parts.length) load(location.href, {}, { swap: parts, keepUrl: true });

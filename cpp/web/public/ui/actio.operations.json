@@ -1,0 +1,75 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "operations",
+  "name": "actio",
+  "contract": "actio-front/1",
+  "operations": {
+    "tasks.list": {
+      "level": "read", "about": "タスクの一覧。本文は入らない",
+      "input": {"type": "object", "additionalProperties": false, "properties": {
+        "kind": {"type": "string", "enum": ["task", "goal", "issue", "all"]},
+        "scope": {"type": "string", "enum": ["owned", "assigned", "all"]},
+        "status": {"type": "string", "enum": ["open", "in_progress", "blocked", "done", "cancelled", "active", "all"]},
+        "sort": {"type": "string", "enum": ["personal", "priority"]},
+        "q": {"type": "string", "maxLength": 200},
+        "category": {"type": "string", "maxLength": 200},
+        "assignee": {"type": "string", "maxLength": 200},
+        "cursor": {"type": "string", "maxLength": 2000},
+        "size": {"type": "string", "enum": ["50", "100", "200"]}
+      } }
+    },
+    "tasks.show": {
+      "level": "read", "about": "タスク 1 件の全文",
+      "input": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 200}
+      } }
+    },
+    "tasks.categories": {
+      "level": "read", "about": "自分のタスクで使っているカテゴリ",
+      "input": {"type": "object", "additionalProperties": false, "properties": {} }
+    },
+    "tasks.create": {
+      "level": "write", "about": "タスクを作る",
+      "input": {"type": "object", "additionalProperties": false, "required": ["title"], "properties": {
+        "title": {"type": "string", "minLength": 1, "maxLength": 500},
+        "description": {"type": ["string", "null"], "maxLength": 100000},
+        "requirements": {"type": ["string", "null"], "maxLength": 100000},
+        "status": {"type": "string", "enum": ["open", "in_progress", "blocked", "done", "cancelled"]},
+        "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+        "kind": {"type": "string", "enum": ["task", "goal", "issue"]},
+        "category": {"type": ["string", "null"], "maxLength": 200},
+        "deadline": {"type": ["string", "null"], "maxLength": 40},
+        "estimatedMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+        "executorType": {"type": "string", "enum": ["human", "ai"]},
+        "aiExecutor": {"type": ["string", "null"], "maxLength": 128},
+        "publicHidden": {"type": "boolean"},
+        "publicSummary": {"type": ["string", "null"], "maxLength": 1000}
+      } }
+    },
+    "tasks.edit": {
+      "level": "write", "about": "タスクの、送った項目だけを変える",
+      "input": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 200},
+        "title": {"type": "string", "maxLength": 500},
+        "description": {"type": ["string", "null"], "maxLength": 100000},
+        "requirements": {"type": ["string", "null"], "maxLength": 100000},
+        "status": {"type": "string", "enum": ["open", "in_progress", "blocked", "done", "cancelled"]},
+        "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+        "kind": {"type": "string", "enum": ["task", "goal", "issue"]},
+        "category": {"type": ["string", "null"], "maxLength": 200},
+        "deadline": {"type": ["string", "null"], "maxLength": 40},
+        "estimatedMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+        "executorType": {"type": "string", "enum": ["human", "ai"]},
+        "aiExecutor": {"type": ["string", "null"], "maxLength": 128},
+        "publicHidden": {"type": "boolean"},
+        "publicSummary": {"type": ["string", "null"], "maxLength": 1000}
+      } }
+    },
+    "tasks.delete": {
+      "level": "human", "about": "タスクを消す。元に戻せない",
+      "input": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 200}
+      } }
+    }
+  }
+}

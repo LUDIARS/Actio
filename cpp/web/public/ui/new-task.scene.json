@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "new-task",
+  "title": "新規作成",
+  "needs": [{ "part": "task-new", "why": "タスクを書いて作る" }],
+  "body": [{ "type": "part", "part": "task-new", "on": { "made": { "go": "task", "with": { "id": "{$event.id}" } } } }]
+}

@@ -237,7 +237,7 @@ target_link_libraries(actio_route_list PRIVATE actio_concordia_http)
 lorica_harden_target(actio_route_list)
 
 # The frontend's web server. It relays to actio_backend over HTTP, so it links none of the backend's code.
-add_library(actio_web_server STATIC web/config.cpp web/routing.cpp web/server.cpp)
+add_library(actio_web_server STATIC web/config.cpp web/declarations.cpp web/routing.cpp web/server.cpp)
 target_compile_features(actio_web_server PUBLIC cxx_std_23)
 target_include_directories(actio_web_server PUBLIC web PRIVATE .)
 target_link_libraries(actio_web_server PUBLIC portus::portus)
@@ -390,6 +390,8 @@ if(BUILD_TESTING)
         add_test(NAME ${target} COMMAND ${target})
         set_tests_properties(${target} PROPERTIES ENVIRONMENT "TZ=UTC")
     endforeach()
+    # It compares the operations the declarations may use with the table in the code.
+    target_compile_definitions(actio_area_screens_front PRIVATE ACTIO_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/web/public/ui")
     if(WIN32)
         find_path(ACTIO_LIBPQ_DLL_DIR NAMES libpq.dll HINTS "${PostgreSQL_LIBRARY_DIRS}/../bin" REQUIRED)
         set_tests_properties(actio_postgres_boundary PROPERTIES

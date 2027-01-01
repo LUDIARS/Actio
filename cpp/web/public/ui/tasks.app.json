@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "app",
+  "name": "tasks",
+  "service": "actio",
+  "contract": "actio-front/1",
+  "title": "タスク",
+  "scenes": ["tasks", "new-task"],
+  "words": {
+    "errors": {
+      "not_found": "タスクが見つかりません。消されたか、見られる範囲の外にあります。",
+      "not_allowed": "このタスクは、作った人か担当の人だけが変えられます。",
+      "unavailable": "Actio がいま答えられません。少し待ってから、もう一度試してください。"
+    }
+  }
+}

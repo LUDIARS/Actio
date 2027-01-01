@@ -98,6 +98,8 @@ portus::Reply Screen::go(const std::string& address) {
 portus::Reply Screen::show(const Page& page) const {
     const auto theme = chosenTheme(call);
     const auto css = page.stylesheet.empty() ? Html() : html(R"(<link rel="stylesheet" href="/{}">)", page.stylesheet);
+    Html scripts;
+    for (const auto& script : page.scripts) scripts += html(R"(<script src="/{}" defer></script>)", script);
     const auto head = html(R"(<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -109,7 +111,8 @@ portus::Reply Screen::show(const Page& page) const {
 <link rel="stylesheet" href="/ui.css">
 {}
 <script src="/ui.js" defer></script>
-</head>)", page.title, css);
+{}
+</head>)", page.title, css, scripts);
     const auto body = html(R"(<body>
 <div class="layout-root" data-screen="{}">
 <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -135,6 +138,19 @@ Screens::Screens(Area& area) : area_(area), dispatch_(Dispatch::attach(area)) {
         // Not the API's old answer to a large body, which speaks of a failure of the server.
         for (auto& route : options.routes) if (route.max_body_bytes == form_limit) route.body_too_large = options.body_too_large;
     });
+}
+
+void Screens::json(std::string path, std::function<portus::Reply(Screen&, const portus::Json&)> handler) {
+    area_.route("POST", std::move(path), Guard::open(), [handler = std::move(handler), dispatch = dispatch_](HttpCall& call) {
+        if (call.principal.anonymous()) throw HttpReject(401, "unauthorized");
+        // The type makes a browser ask before another site may send it, and the sender's name is checked as well.
+        if (!sentFromHere(call.request.headers) || !portus::to_lower(call.request.headers.get("content-type")).starts_with("application/json"))
+            throw HttpReject(403, "not_from_this_site");
+        const auto ask = call.bodyOrNull();
+        if (!ask.is_object()) throw HttpReject(400, "invalid_body");
+        Screen screen(call, *dispatch);
+        return handler(screen, ask);
+    }, {.timeout = std::chrono::seconds(30), .maxBodyBytes = 256 * 1024});
 }
 
 void Screens::add(const char* method, std::string path, ScreenHandler handler) {

@@ -1,0 +1,149 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-filters",
+  "title": "タスクの絞り込み",
+  "about": "条件を変えると、いまの条件の全部を知らせる。",
+  "props": {
+    "kind": { "type": "text", "default": "task" },
+    "scope": { "type": "text", "default": "owned" },
+    "status": { "type": "text", "default": "all" },
+    "q": { "type": "text", "default": "" },
+    "category": { "type": "text", "default": "" },
+    "assignee": { "type": "text", "default": "" }
+  },
+  "emits": { "change": ["kind", "scope", "status", "q", "category", "assignee"] },
+  "state": {
+    "kind": "{$props.kind}",
+    "scope": "{$props.scope}",
+    "status": "{$props.status}",
+    "q": "{$props.q}",
+    "category": "{$props.category}",
+    "assignee": "{$props.assignee}"
+  },
+  "reads": { "known": { "op": "tasks.categories" } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "kind",
+      "label": "種別",
+      "options": [
+        { "value": "task", "label": "タスク" },
+        { "value": "goal", "label": "目標" },
+        { "value": "issue", "label": "イシュー" },
+        { "value": "all", "label": "全て" }
+      ],
+      "emit": {
+        "event": "change",
+        "with": {
+          "kind": "{$state.kind}",
+          "scope": "{$state.scope}",
+          "status": "{$state.status}",
+          "q": "{$state.q}",
+          "category": "{$state.category}",
+          "assignee": "{$state.assignee}"
+        }
+      }
+    },
+    {
+      "type": "filter",
+      "state": "scope",
+      "label": "対象",
+      "options": [{ "value": "owned", "label": "自分が作成" }, { "value": "assigned", "label": "自分が担当" }, { "value": "all", "label": "全て" }],
+      "emit": {
+        "event": "change",
+        "with": {
+          "kind": "{$state.kind}",
+          "scope": "{$state.scope}",
+          "status": "{$state.status}",
+          "q": "{$state.q}",
+          "category": "{$state.category}",
+          "assignee": "{$state.assignee}"
+        }
+      }
+    },
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "状態",
+      "options": [
+        { "value": "all", "label": "全ステータス" },
+        { "value": "active", "label": "終わっていない" },
+        { "value": "open", "label": "未着手" },
+        { "value": "in_progress", "label": "進行中" },
+        { "value": "blocked", "label": "ブロック" },
+        { "value": "done", "label": "完了" },
+        { "value": "cancelled", "label": "キャンセル" }
+      ],
+      "emit": {
+        "event": "change",
+        "with": {
+          "kind": "{$state.kind}",
+          "scope": "{$state.scope}",
+          "status": "{$state.status}",
+          "q": "{$state.q}",
+          "category": "{$state.category}",
+          "assignee": "{$state.assignee}"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "q",
+          "label": "題名で探す",
+          "as": "text",
+          "emit": {
+            "event": "change",
+            "with": {
+              "kind": "{$state.kind}",
+              "scope": "{$state.scope}",
+              "status": "{$state.status}",
+              "q": "{$state.q}",
+              "category": "{$state.category}",
+              "assignee": "{$state.assignee}"
+            }
+          }
+        },
+        {
+          "type": "filter",
+          "state": "category",
+          "label": "カテゴリ",
+          "as": "select",
+          "all": "全カテゴリ",
+          "optionsFrom": { "from": "$reads.known.items", "value": "{$item}" },
+          "emit": {
+            "event": "change",
+            "with": {
+              "kind": "{$state.kind}",
+              "scope": "{$state.scope}",
+              "status": "{$state.status}",
+              "q": "{$state.q}",
+              "category": "{$state.category}",
+              "assignee": "{$state.assignee}"
+            }
+          }
+        },
+        {
+          "type": "filter",
+          "state": "assignee",
+          "label": "担当 (ユーザ ID)",
+          "as": "text",
+          "emit": {
+            "event": "change",
+            "with": {
+              "kind": "{$state.kind}",
+              "scope": "{$state.scope}",
+              "status": "{$state.status}",
+              "q": "{$state.q}",
+              "category": "{$state.category}",
+              "assignee": "{$state.assignee}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

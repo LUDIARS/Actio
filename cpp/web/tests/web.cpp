@@ -227,6 +227,16 @@ void checkBackendPages(const Dist& dist) {
     require(get(running.port, "/assets/app-abc123.js").starts_with("HTTP/1.1 200 "), "a file was not served");
     const auto page = [&](std::string_view path, std::string_view host = "localhost") { return get(running.port, std::string(path), std::string(host)); };
     require(page("/api/echo").starts_with("HTTP/1.1 200 "), "the API was not relayed");
+    // The declarations of a screen come as one list, and a broken file is named.
+    require(page("/ui/declarations.json").starts_with("HTTP/1.1 404 "), "declarations came from nowhere");
+    write(dist.path / "ui" / "b.part.json", "{\"name\": \"b\"}\n");
+    write(dist.path / "ui" / "a.app.json", "{\"name\":\"a\"}");
+    write(dist.path / "ui" / "notes.txt", "x");
+    const auto declared = page("/ui/declarations.json?x=1");
+    require(declared.starts_with("HTTP/1.1 200 ") && declared.contains("cache-control: no-cache\r\n") && declared.ends_with(R"([{"name":"a"},{"name":"b"}])"), "the declarations differ");
+    write(dist.path / "ui" / "b.part.json", "{");
+    require(page("/ui/declarations.json").starts_with("HTTP/1.1 500 ") && page("/ui/declarations.json").contains(R"("file":"b.part.json")"), "a broken declaration is not named");
+    require(page("/ui/declarations.json", "other.test").starts_with("HTTP/1.1 403 "), "another host read the declarations");
     running.backend->close();
     for (const char* path : {"/", "/tasks", "/tasks/a%2F1/detail", "/no-such.js", "/../secret"})
         require(page(path).starts_with("HTTP/1.1 502 "), "a page was not relayed");
