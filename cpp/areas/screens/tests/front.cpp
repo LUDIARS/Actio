@@ -100,8 +100,9 @@ void actsOnce(const Client& screens) {
     api = {};
     const auto session = connect(screens);
     api.answers["POST /api/tasks"] = {201, Json::object({{"task", task("new")}})};
-    const auto wanted = acting(session, "r-1", "tasks.create", Json::object({{"title", "題"}, {"deadline", "2026-12-31T09:00:00.000Z"}, {"category", nullptr}}));
-    require(told(screens, "act", wanted).at("task").at("id") == Json("new") && api.sent == wanted.at("input"), "a task was not created as asked");
+    const auto wanted = acting(session, "r-1", "tasks.create", Json::object({{"title", "題"}, {"deadline", ""}, {"estimatedMinutes", nullptr}, {"category", "開発"}}));
+    require(told(screens, "act", wanted).at("task").at("id") == Json("new") && api.sent == Json::object({{"title", "題"}, {"deadline", nullptr},
+        {"estimatedMinutes", nullptr}, {"category", "開発"}}), "a task was not created as asked");
     require(told(screens, "act", wanted).at("repeated").as_bool() && api.asked.size() == 1, "one request created two tasks");
     require(told(screens, "act", acting(session, "r-1", "tasks.create", Json::object({{"title", "別"}}))).at("error") == Json("request_id_reused"), "a request number was used twice");
 
@@ -148,7 +149,7 @@ void matchesTheDeclarations() {
 
 void opensThePage(const Client& screens) {
     const auto page = open(screens, "/ui/tasks");
-    require(page.status == 200 && has(page, "id=\"declared\" data-app=\"tasks\"") && has(page, "<script src=\"/declared.js\" defer></script>"), "the page did not open");
+    require(page.status == 200 && has(page, "id=\"declared\" data-app=\"tasks\" data-declared") && has(page, "<script src=\"/declared.js\" defer></script>"), "the page did not open");
     require(header(open(client("general", actio::Access::Anonymous), "/ui/tasks"), "location") == "/login", "a stranger saw the page");
 }
 }

@@ -26,7 +26,7 @@ struct Field {
     // The longest text in UTF-16 units, or the largest integer.
     std::size_t max = 200;
     bool required = false;
-    // null is allowed and empties the value.
+    // null, and "" for a text, empties the value.
     bool clears = false;
     std::vector<std::string_view> choices;
 };

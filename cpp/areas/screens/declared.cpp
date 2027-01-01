@@ -7,8 +7,8 @@ namespace actio::screens {
 void addDeclaredScreens(Screens& screens) {
     screens.get("/ui/tasks", [](Screen& screen) {
         return screen.show({.title = "タスク", .menu = "/ui/tasks", .address = "/ui/tasks", .stylesheet = "declared.css",
-            .body = html(R"(<div id="declared" data-app="tasks"><p class="note">読んでいます。</p><noscript><p>この画面には JavaScript が要ります。</p></noscript></div>)"),
-            .scripts = {"declarative-ui.js", "declared.js"}});
+            .body = html(R"(<div id="declared" data-app="tasks" data-declared data-live="tasks.changed"><p class="note">読んでいます。</p><noscript><p>この画面には JavaScript が要ります。</p></noscript></div>)"),
+            .scripts = {"declaration.js", "declarative-ui.js", "declared.js"}});
     });
     const auto door = std::make_shared<front::Door>(portus::now_ms);
     screens.json("/ui/v1/connect", [door](Screen& screen, const portus::Json& ask) { return door->connect(screen, ask); });

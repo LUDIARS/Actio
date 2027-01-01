@@ -32,18 +32,18 @@
       "level": "write", "about": "タスクを作る",
       "input": {"type": "object", "additionalProperties": false, "required": ["title"], "properties": {
         "title": {"type": "string", "minLength": 1, "maxLength": 500},
-        "description": {"type": ["string", "null"], "maxLength": 100000},
-        "requirements": {"type": ["string", "null"], "maxLength": 100000},
+        "description": {"type": "string", "maxLength": 100000},
+        "requirements": {"type": "string", "maxLength": 100000},
         "status": {"type": "string", "enum": ["open", "in_progress", "blocked", "done", "cancelled"]},
         "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
         "kind": {"type": "string", "enum": ["task", "goal", "issue"]},
-        "category": {"type": ["string", "null"], "maxLength": 200},
-        "deadline": {"type": ["string", "null"], "maxLength": 40},
-        "estimatedMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+        "category": {"type": "string", "maxLength": 200},
+        "deadline": {"type": "string", "maxLength": 40},
+        "estimatedMinutes": {"type": "integer", "minimum": 0, "maximum": 1000000},
         "executorType": {"type": "string", "enum": ["human", "ai"]},
-        "aiExecutor": {"type": ["string", "null"], "maxLength": 128},
+        "aiExecutor": {"type": "string", "maxLength": 128},
         "publicHidden": {"type": "boolean"},
-        "publicSummary": {"type": ["string", "null"], "maxLength": 1000}
+        "publicSummary": {"type": "string", "maxLength": 1000}
       } }
     },
     "tasks.edit": {
@@ -51,18 +51,18 @@
       "input": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {
         "id": {"type": "string", "minLength": 1, "maxLength": 200},
         "title": {"type": "string", "maxLength": 500},
-        "description": {"type": ["string", "null"], "maxLength": 100000},
-        "requirements": {"type": ["string", "null"], "maxLength": 100000},
+        "description": {"type": "string", "maxLength": 100000},
+        "requirements": {"type": "string", "maxLength": 100000},
         "status": {"type": "string", "enum": ["open", "in_progress", "blocked", "done", "cancelled"]},
         "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
         "kind": {"type": "string", "enum": ["task", "goal", "issue"]},
-        "category": {"type": ["string", "null"], "maxLength": 200},
-        "deadline": {"type": ["string", "null"], "maxLength": 40},
-        "estimatedMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+        "category": {"type": "string", "maxLength": 200},
+        "deadline": {"type": "string", "maxLength": 40},
+        "estimatedMinutes": {"type": "integer", "minimum": 0, "maximum": 1000000},
         "executorType": {"type": "string", "enum": ["human", "ai"]},
-        "aiExecutor": {"type": ["string", "null"], "maxLength": 128},
+        "aiExecutor": {"type": "string", "maxLength": 128},
         "publicHidden": {"type": "boolean"},
-        "publicSummary": {"type": ["string", "null"], "maxLength": 1000}
+        "publicSummary": {"type": "string", "maxLength": 1000}
       } }
     },
     "tasks.delete": {

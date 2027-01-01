@@ -14,6 +14,8 @@
 - CSS と JavaScript は `cpp/web/public/`。画面ごとの JavaScript は作らない。`ui.js` に動きを足したら、`cpp/web/tests/ui_test.js` にも 1 つ足す。
 - `planning`: `/tasks/planning`。1 つの画面を、id を持つ部分に分けてある。共有するものは `planning.hpp`、部分の順番は `planning.cpp`、部分ごとの中身は `planning_*.cpp`。`planning_guidance.cpp` は「計画の編集」が入る場所。
 
+宣言で書く画面 (`/ui/*`) の作りと直し方は [宣言的UI](../../../spec/feature/declarative-ui.md)。`front*` がその口と操作の表、`declared` が外枠。
+
 画面を足すとき:
 
 1. `<画面>.cpp` に経路を書き、`screen.hpp` に関数を 1 つ、`register.cpp` に呼び出しを 1 行足す。

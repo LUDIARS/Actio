@@ -8,7 +8,7 @@
   "words": {
     "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
     "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "最優先" },
-    "dueNote": { "late": " (過ぎています)", "today": " (今日)", "week": "", "later": "", "closed": "" },
+    "dueNote": { "late": " (過ぎています)", "today": " (今日)", "week": "", "later": "", "closed": "", "none": "" },
     "kind": { "task": "タスク", "goal": "目標", "issue": "イシュー" }
   },
   "body": [
@@ -30,7 +30,12 @@
             { "label": "変えた日時", "value": "{$reads.one.task.updatedAt|datetime}" }
           ]
         },
-        { "type": "text", "value": "{$reads.one.task.description|or:説明はありません。}", "when": { "path": "$reads.one.task.id", "empty": false } },
+        {
+          "type": "section",
+          "title": "説明",
+          "when": { "path": "$reads.one.task.id", "empty": false },
+          "body": [{ "type": "text", "value": "{$reads.one.task.description|or:説明はありません。}" }]
+        },
         {
           "type": "section",
           "title": "要件",

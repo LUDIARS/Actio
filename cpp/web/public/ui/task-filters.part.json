@@ -4,23 +4,8 @@
   "name": "task-filters",
   "title": "タスクの絞り込み",
   "about": "条件を変えると、いまの条件の全部を知らせる。",
-  "props": {
-    "kind": { "type": "text", "default": "task" },
-    "scope": { "type": "text", "default": "owned" },
-    "status": { "type": "text", "default": "all" },
-    "q": { "type": "text", "default": "" },
-    "category": { "type": "text", "default": "" },
-    "assignee": { "type": "text", "default": "" }
-  },
   "emits": { "change": ["kind", "scope", "status", "q", "category", "assignee"] },
-  "state": {
-    "kind": "{$props.kind}",
-    "scope": "{$props.scope}",
-    "status": "{$props.status}",
-    "q": "{$props.q}",
-    "category": "{$props.category}",
-    "assignee": "{$props.assignee}"
-  },
+  "state": { "kind": "task", "scope": "owned", "status": "all", "q": "", "category": "", "assignee": "" },
   "reads": { "known": { "op": "tasks.categories" } },
   "body": [
     {
@@ -113,7 +98,7 @@
           "label": "カテゴリ",
           "as": "select",
           "all": "全カテゴリ",
-          "optionsFrom": { "from": "$reads.known.items", "value": "{$item}" },
+          "optionsFrom": { "from": "$reads.known.items", "value": "{value}" },
           "emit": {
             "event": "change",
             "with": {

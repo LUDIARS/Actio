@@ -83,7 +83,9 @@
   async function start() {
     const answer = await fetch("/ui/declarations.json"), declarations = await answer.json();
     if (!answer.ok) return stop("画面の宣言を読めません", [declarations.file ? `${declarations.file}: ${declarations.message}` : "宣言のファイルがありません。"]);
-    const view = openDeclared(root, declarations, link);
+    const mine = (kind) => declarations.find((one) => one.kind === kind && (kind !== "app" || one.name === root.dataset.app));
+    const view = openUi({ root, own: true, link, operations: mine("operations"),
+      declarations: [mine("app"), ...declarations.filter(({ kind }) => kind === "scene" || kind === "part")] });
     addEventListener("pagehide", (event) => { if (!event.persisted) view.stop(); });
   }
   start().catch((error) => stop("画面を開けませんでした", [error.message]));

@@ -100,7 +100,11 @@ Answer showTask(const Screen& screen, const Json& input) { return one(screen, sc
 
 Json changesOf(const Json& input) {
     auto changes = Json::object();
-    for (const auto& [name, value] : input.members()) if (name != "id") changes.set(name, value);
+    for (const auto& [name, value] : input.members()) {
+        if (name == "id") continue;
+        // The API empties a value with null only.
+        changes.set(name, value.is_string() && value.as_string().empty() ? Json() : value);
+    }
     return changes;
 }
 
@@ -155,8 +159,8 @@ std::vector<Operation> table() {
 Json schemaOf(const Field& field) {
     Json schema = Json::object();
     const bool textual = field.kind == Kind::text || field.kind == Kind::when || field.kind == Kind::choice;
-    const char* type = textual ? "string" : field.kind == Kind::integer ? "integer" : "boolean";
-    schema.set("type", field.clears ? Json::array({type, "null"}) : Json(type));
+    // The format has no word for null, so only the "" that empties a text shows here.
+    schema.set("type", textual ? "string" : field.kind == Kind::integer ? "integer" : "boolean");
     if (field.kind == Kind::choice) {
         auto choices = Json::array();
         for (const auto choice : field.choices) choices.push_back(choice);
@@ -206,8 +210,8 @@ std::string problemOf(const Operation& operation, const Json& input) {
     for (const auto& [name, value] : input.members()) {
         const auto field = std::ranges::find(operation.fields, name, &Field::name);
         if (field == operation.fields.end()) return "知らない項目: " + name;
-        if (value.is_null() && field->clears) continue;
         const auto& text = value.as_string();
+        if (field->clears && (value.is_null() || (value.is_string() && text.empty() && field->kind != Kind::integer))) continue;
         const auto size = portus::utf16_length(text);
         bool fits = false;
         switch (field->kind) {
