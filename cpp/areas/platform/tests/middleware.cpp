@@ -30,7 +30,7 @@ void sample(actio::Area& area) {
 }
 
 Client client(std::shared_ptr<actio::Services> services) {
-    return Client(actio::assembleApp("test", std::move(services), {},
+    return Client(actio::assembleApp("test", std::move(services),
         {{"platform", actio::register_platform}, {"sample", sample}}));
 }
 

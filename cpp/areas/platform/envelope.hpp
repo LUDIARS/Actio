@@ -1,6 +1,6 @@
 #pragma once
 // What every answer carries whatever route produced it: request id, access log, CORS, security headers, and
-// Node's bodies for an unknown address, broken JSON and an uncaught failure (src/app.ts).
+// Node's bodies for an unknown address, broken JSON and an uncaught failure.
 #include <exception>
 #include <optional>
 #include <string>

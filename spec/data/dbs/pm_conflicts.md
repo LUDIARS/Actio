@@ -3,7 +3,7 @@
 > 双方向同期コンフリクト。Actio 側と外部 (GitHub/Notion) 側で
 > 競合が発生した場合のレコード。
 
-- **ソース**: `src/db/pm-schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M2 / PM
 
 ## カラム

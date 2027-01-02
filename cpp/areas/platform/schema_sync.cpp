@@ -1,4 +1,4 @@
-// Tells Cernere which values the modules keep per user, so that it has a column for each (src/plugins/schema-sync.ts).
+// Tells Cernere which values the modules keep per user, so that it has a column for each.
 // Cernere only adds columns; what a definition leaves out is marked there and never dropped.
 #include "schema_sync.hpp"
 #include "actio/access/cernere.hpp"

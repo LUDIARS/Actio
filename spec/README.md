@@ -19,6 +19,17 @@ spec/
 
 > `setup/` `test/` は未整備（ドキュメント充実度の gap）。
 
+### TypeScript のパスの読み替え
+
+2026-12-23 に Node 版を[消した](feature/node-removal.md)。`feature/` の古い文書に出てくる TypeScript のパスは、当時の場所を指す。いまの場所は次のとおり。
+
+| 文書のパス | いまの場所 |
+|---|---|
+| `src/`、`modules/` | `cpp/src/` と `cpp/areas/<area>/`。area の一覧は [`cpp/areas/README.md`](../cpp/areas/README.md) |
+| `frontend/` | `cpp/areas/screens/` (HTML) と `cpp/web/public/` (CSS と `ui.js`) |
+| `src/db/*schema.ts` | `cpp/sql/schema.sql` |
+| `tests/` | `cpp/tests/`、`cpp/areas/<area>/tests/`、`cpp/golden/` |
+
 ### 各モジュールのドキュメント構成
 
 機能ドキュメントは `feature/<module>/`、データは `data/<module>/` に分かれる。

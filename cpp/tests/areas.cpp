@@ -92,7 +92,7 @@ void sample(actio::Area& area) {
 void checkRoutes() {
     auto pool = std::make_shared<FixturePool>();
     auto services = actio::makeServices(true, pool);
-    auto app = actio::assembleApp("test", services, {}, {{"sample", sample}});
+    auto app = actio::assembleApp("test", services, {{"sample", sample}});
     require(app.commands.size() == 1 && app.jobs.size() == 1, "command or job lost");
     const portus::Router router(app.options.routes);
     require(send(router, "GET", "/api/sample/fixed").body == "fixed", "parameter shadowed a literal route");
@@ -130,7 +130,7 @@ void checkServices() {
         require(url == "url", "pool opened with another address");
         return pool;
     };
-    actio::assembleApp("test", services, {}, {{"sample", sample}});
+    actio::assembleApp("test", services, {{"sample", sample}});
     require(services->pool == pool, "replaced setting did not open the pool");
 
     std::promise<bool> ran;
@@ -182,7 +182,7 @@ void checkOutboundLimit() {
         }
         return portus::FetchResponse{200, {}, {}};
     };
-    auto app = actio::assembleApp("test", services, {}, {});
+    auto app = actio::assembleApp("test", services, {});
     const auto sweep = actio::limitOutbound(app, 3, 2);
     using Caller = std::shared_ptr<std::atomic<bool>>;
     const auto send = [&](const char* method, const char* url, Caller caller = std::make_shared<std::atomic<bool>>(false)) {
@@ -233,7 +233,7 @@ void checkCollisions() {
     };
     bool refused = false;
     try {
-        actio::assembleApp("test", actio::makeServices(true, {}), {}, {{"collide", collide}});
+        actio::assembleApp("test", actio::makeServices(true, {}), {{"collide", collide}});
     } catch (const std::invalid_argument&) {
         refused = true;
     }

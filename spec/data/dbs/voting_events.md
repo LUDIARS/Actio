@@ -2,7 +2,7 @@
 
 > 日程調整 (Voting) のイベント。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M6 / Voting
 
 ## カラム

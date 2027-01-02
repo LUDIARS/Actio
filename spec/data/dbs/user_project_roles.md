@@ -3,7 +3,7 @@
 > ユーザーがグループ (プロジェクト) ごとに担当する業務上のロール。
 > `group_members.role` (owner/admin/member) とは別に、業務上の役割を自由入力する。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: 認証 (Auth) / グループ
 
 ## カラム

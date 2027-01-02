@@ -5,22 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)src/plugins/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/areas/team/"
     },
     {
-      "pathPattern": "(^|/)src/task-plugins\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)modules/task/(?:team|validation)/.*$"
-    },
-    {
-      "pathPattern": "(^|/)modules/task/team-[^/]+\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)src/db/team-task-schema\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)modules/task/planning/project-sprint-summary\\.ts$"
+      "pathPattern": "^cpp/src/db/(?:task|team|issue)_"
     }
   ]
 }

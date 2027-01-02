@@ -5,10 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)src/auth/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/areas/access/"
     },
     {
-      "pathPattern": "(^|/)src/corpus\\.ts$"
+      "pathPattern": "^cpp/src/http/(?:api_client_auth|bcrypt_verify|local_access|local_owner|local_request)\\."
     }
   ],
   "specRefs": [

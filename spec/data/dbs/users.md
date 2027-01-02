@@ -2,7 +2,7 @@
 
 > ユーザーの基本情報と認証データ。パスワード認証 / Google OAuth 両対応。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: 認証 (Auth)
 
 ## カラム

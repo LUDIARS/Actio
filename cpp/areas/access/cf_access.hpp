@@ -5,7 +5,7 @@
 #include "tokens.hpp"
 
 namespace actio::access {
-// Verifies Cf-Access-Jwt-Assertion against the team's published keys (src/auth/cf-access-verify.ts).
+// Verifies Cf-Access-Jwt-Assertion against the team's published keys.
 // Callable from any thread; only a caller that needs an unknown key waits for the download.
 class AccessVerifier {
 public:

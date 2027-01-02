@@ -1,5 +1,5 @@
 #pragma once
-// Commits and tests that belong to a task (modules/pm/application/status-change-validation.ts).
+// Commits and tests that belong to a task.
 #include "database.hpp"
 #include "external.hpp"
 

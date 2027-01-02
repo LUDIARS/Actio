@@ -1,6 +1,6 @@
 # PM DBスキーマ
 
-スキーマファイル: `src/db/pm-schema.ts`
+スキーマファイル: `cpp/sql/schema.sql`
 
 ## pmProjects テーブル
 

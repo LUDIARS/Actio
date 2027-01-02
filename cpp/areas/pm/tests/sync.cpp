@@ -1,4 +1,4 @@
-// The rules of one synchronization without PostgreSQL or outside services (tests/unit/pm-sync-project.test.ts).
+// The rules of one synchronization without PostgreSQL or outside services.
 #include "sync.hpp"
 #include "pm_tracked_task.hpp"
 #include "support.hpp"

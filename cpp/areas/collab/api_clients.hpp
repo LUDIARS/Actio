@@ -1,5 +1,5 @@
 #pragma once
-// The keys a signed-in user issues for the external API (modules/external-api/key-management.ts). A key's secret
+// The keys a signed-in user issues for the external API. A key's secret
 // leaves this file only in the result of createApiClient and regenerateApiClient.
 #include <string_view>
 #include "portus/json.hpp"

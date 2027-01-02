@@ -5,31 +5,19 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)src/lib/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/src/(?:app/|main\\.cpp$|liveness\\.cpp$)"
     },
     {
-      "pathPattern": "(^|/)src/middleware/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/include/actio/(?:app|area|liveness)\\.hpp$"
     },
     {
-      "pathPattern": "(^|/)src/shared/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/areas/platform/(?:envelope|rate_limit)\\."
     },
     {
-      "pathPattern": "(^|/)src/(?:index|app|bootstrap|activity-logger|service-adapter|contract-runtime)\\.ts$"
+      "pathPattern": "^cpp/(?:tests|replay|golden|tools)/"
     },
     {
-      "pathPattern": "(^|/)tests?/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)web/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)public/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)scripts/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)[^/]+\\.config\\.(?:ts|js|mjs|cjs)$"
+      "pathPattern": "^scripts/"
     }
   ],
   "specRefs": [

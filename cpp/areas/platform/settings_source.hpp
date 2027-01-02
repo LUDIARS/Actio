@@ -1,5 +1,5 @@
 #pragma once
-// Where a setting comes from (src/config/secrets.ts): injected environment, then the encrypted local config,
+// Where a setting comes from: injected environment, then the encrypted local config,
 // then secrets the Excubitor secret-agent resolved from Vault. Values stay in memory and out of every message.
 #include <map>
 #include <mutex>
@@ -14,7 +14,7 @@ namespace actio::platform {
 bool isLocalSetting(std::string_view key);
 // The keys named by ACTIO_SECRET_KEYS. Throws std::invalid_argument naming the problem, never a value.
 std::vector<std::string> parseSecretKeys(std::string_view list);
-// Decrypts the document `actio_admin seal` (and Node's `npm run config:seal`) writes. Any damage is one std::runtime_error without detail.
+// Decrypts the document `actio_admin seal` writes. Any damage is one std::runtime_error without detail.
 std::map<std::string, std::string> openLocalConfig(std::string_view document, std::string_view key);
 // The reverse: a JSON object of allowed settings becomes that document. Throws when a name, a value or the key is refused.
 std::string sealLocalConfig(std::string_view settings, std::string_view key);

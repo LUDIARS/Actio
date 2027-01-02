@@ -1,6 +1,5 @@
 -- C++ 版が使う表が、つないだ DB にそろっているかを調べる。読むだけで、何も変えない。0 行なら足りている。
 --   psql "$DATABASE_URL" -f cpp/sql/check_schema.sql
--- 作り直し: node scripts/cpp-parity/run.mjs --write-schema
 WITH expected_column(table_name, column_name, type) AS (VALUES
   ('api_clients', 'id', 'text'),
   ('api_clients', 'user_id', 'text'),

@@ -33,7 +33,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 | `src/db/dialects/{sqlite,mysql}.ts` | PostgreSQL 以外の DB | 消す。C++ 版は PostgreSQL だけ |
 | `ACTIO_PM_NODE_PORT` と、C++ 版の中の Node への中継 | 移行の途中で、PM の同期・同期の状態・案件の削除を Node 版に任せる設定 | 消す。本番の設定からも切り替えの前に外す。残っていると、Node 版が止まった時点で手動と定期の同期が止まる。中継のコード (`cpp/src/http/pm_operations.cpp`、`cpp/areas/pm/operations.cpp`) は消す PR で除く |
 | Redis (`src/db/redis*.ts`) | 任意のキャッシュ | 消す。C++ 版はプロセス内に持つ (移行設計 N10) |
-| `lib/vestigium` (submodule) | Node のログ | 消す。C++ 版は使っていない |
+| `lib/vestigium` (submodule) | Node のログ | 消す。C++ 版は、同じ場所に同じ形のファイルを自分で書く (`cpp/include/actio/log.hpp`) |
 | `lib/terpsichore` (非公開の submodule) | 判定の部品 | C++ の部品は残す。そのリポジトリの TypeScript も消す対象だが、変更は非公開のリポジトリの PR で行い、ここには書かない |
 
 ### 2.2 画面
@@ -186,7 +186,7 @@ K.M. の 2026-12-23 の指示「Nodejsは撤廃するので全部消えてほし
 
 Node 版と C++ 版に同じ要求を送る照合 (43 組 1,493 要求) は、Node 版を消すと動かせない。消す前に、Node 版の応答を固定の期待値として記録する。
 
-- `node scripts/cpp-parity/run.mjs --record` が、組ごとに、初期データ、要求、Node 版の応答、書いた行、外部への要求と代役の応答、WebSocket の通知を `cpp/golden/<組>.json` に書く。
+- Node 版があったときの照合の道具が、組ごとに、初期データ、要求、Node 版の応答、書いた行、外部への要求と代役の応答、WebSocket の通知を `cpp/golden/<組>.json` に書く。
 - C++ の道具 `actio_golden` (`cpp/replay`) が、代役を立て、同じ要求を C++ 版に送って記録と比べる。UUID と実行中の時刻の扱い、決めた違いの扱いは、いまの照合と同じ。流すのは `scripts/cpp-cloud.sh golden` (Linux)。使い捨ての PostgreSQL を立て、使うプログラム全部の時計を記録した日に合わせる。応答には、期限切れや日ごとの要約のように、日が変わると変わるものがあるため。CTest の中では skip になる。
 - 以後、応答をわざと変えたときは `actio_golden --update` で記録を直し、差分を PR で見る。
 - Discord の署名は送った時刻から 5 分しか通らないので、流すときに作り直す。
@@ -195,7 +195,7 @@ Node 版と C++ 版に同じ要求を送る照合 (43 組 1,493 要求) は、No
 
 ### 3.6 確認の手順
 
-`cmake -P scripts/check.cmake` に一本化する。Lorica と `cpp/` の構成・ビルド・CTest を流す。画面も CTest で確かめる。Windows と Linux で同じ。本社PC では `scripts/test-cpp.mjs` と同じ場所 (`LUDIARS_WORKSPACE`) から Portus と Lorica を読む。
+`cmake -P scripts/check.cmake` に一本化する。Lorica と `cpp/` の構成・ビルド・CTest を流す。画面も CTest で確かめる。Windows と Linux で同じ。本社PC では、場所 `LUDIARS_WORKSPACE` から Portus と Lorica を読む。
 
 ### 3.7 Excubitor の catalog
 
@@ -261,8 +261,9 @@ LUDIARS の共通の決まり (AIFormat の `RULE_TECH_STACK.md`) は、画面�
 | 順 | 中身 | 状態 |
 |---|---|---|
 | 1 | この設計書、`actio_web`、画面の土台、`/tasks` | `main` に入った (#182) |
-| 2 | 残りの画面。3.4.6 の 6 組で、組ごとに 1 つ以上 | 1 のあと、同時に進める |
-| 3 | `actio_admin` (`seal`、`db-apply`、`db-check`) と `schema.sql` | 画面と同時に進められる |
-| 4 | 記録と `actio_golden` | 画面と同時に進められる |
-| 5 | `ui.js` をブラウザの中で動かすテスト | 画面と同時に進められる |
-| 6 | 消す PR。2〜5 の上に重ね、Node の無い環境で全部を確かめる | 本番の切り替えのあと |
+| 2 | 残りの画面。3.4.6 の 6 組 | `main` に入った (#184〜#187、#189〜#192、#195、#196) |
+| 3 | `actio_admin` (`seal`、`db-apply`、`db-check`) と `schema.sql` | `main` に入った (#183) |
+| 4 | 記録と `actio_golden` | `main` に入った (#193)。時計と順番の直しは #200、#201 |
+| 5 | `ui.js` をブラウザの中で動かすテスト | `main` に入った (#194) |
+| 6 | `check.cmake`、`deploy.cmake` | `main` に入った (#197) |
+| 7 | 消す PR。2〜6 の上に重ね、Node の無い環境で全部を確かめる | 本番の切り替えのあと |

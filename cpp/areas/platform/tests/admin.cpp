@@ -89,7 +89,7 @@ struct Fixture {
         services->users = users;
         services->activity = activity;
         if (fetch) services->fetch = std::move(fetch);
-        client = std::make_unique<Client>(actio::assembleApp("9.9.9", services, {}, {{"platform", actio::register_platform}}));
+        client = std::make_unique<Client>(actio::assembleApp("9.9.9", services, {{"platform", actio::register_platform}}));
     }
     void as(const char* id, const char* role) { identity->principal = {id, "Name", "", role, actio::Access::Token}; }
     portus::Reply send(const char* method, std::string target, std::string body = {}) const {

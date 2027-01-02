@@ -23,7 +23,7 @@ Client client(actio::Principal reader) {
     const auto identity = std::make_shared<FixedIdentity>();
     identity->principal = std::move(reader);
     made->identity = identity;
-    return Client(actio::assembleApp("test", made, {}, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
+    return Client(actio::assembleApp("test", made, {{"screens", actio::register_screens}, {"zz_api", addApi}}));
 }
 
 portus::Reply logOut(const Client& screens, std::vector<std::pair<std::string, std::string>> headers) {

@@ -1,5 +1,5 @@
 #pragma once
-// The manifest Corpus reads to draw the task panel. Same document as src/corpus.ts.
+// The manifest Corpus reads to draw the task panel.
 namespace actio::platform {
 inline constexpr const char* corpus_manifest = R"json(
 {

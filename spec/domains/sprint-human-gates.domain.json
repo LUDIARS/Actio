@@ -5,25 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)modules/task/sprint-gates/.*$"
+      "pathPattern": "^cpp/areas/sprint/(?!(?:terpsichore/|tests/terpsichore/)?autonomous)"
     },
     {
-      "pathPattern": "(^|/)modules/task/planning/(?!project-sprint-summary\\.ts$).*\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)tests/unit/(?:sprint-gate-(?:store|worker|routes|db-time|cc-admin)|sprint-dialogue-summary|planning-store)\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)modules/task/scrum-master/.*\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)src/db/scrum-master-migration\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)tests/unit/scrum-master-.*\\.test\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)frontend/src/(components/planning/ScrumMasterPanel\\.tsx|lib/scrum-master-api\\.ts)$"
+      "pathPattern": "^cpp/src/db/(?:backlog|planning|sprint)_"
     }
   ],
   "specRefs": [

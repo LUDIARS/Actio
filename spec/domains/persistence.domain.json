@@ -5,7 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)src/db/(?:.*/)?[^/]+$"
+      "pathPattern": "^cpp/src/db/"
+    },
+    {
+      "pathPattern": "^cpp/sql/"
     }
   ],
   "specRefs": [

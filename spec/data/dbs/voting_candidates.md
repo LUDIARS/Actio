@@ -2,7 +2,7 @@
 
 > 候補日時。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M6 / Voting
 
 ## カラム

@@ -2,7 +2,7 @@
 
 > Webhook 配信ログ。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M5 / 通知
 
 ## カラム

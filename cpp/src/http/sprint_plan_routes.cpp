@@ -1,4 +1,4 @@
-// The planning screen: backlog groups and order, sprints and the critical path (modules/task/planning/routes.ts).
+// The planning screen: backlog groups and order, sprints and the critical path.
 #include "actio/caller.hpp"
 #include "backlog_group_create.hpp"
 #include "backlog_plan.hpp"

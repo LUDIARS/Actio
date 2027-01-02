@@ -1,4 +1,4 @@
-// What counts as the same answer: the marks must match the ones scripts/cpp-parity wrote into the records.
+// What counts as the same answer: the marks must match the ones in the records.
 #include "normalize.hpp"
 #include <cstdio>
 #include <stdexcept>

@@ -1,5 +1,5 @@
 #pragma once
-// Conflicts whose fields overlap are merged by the configured model (modules/pm/llm, domain/merge-prompt.ts).
+// Conflicts whose fields overlap are merged by the configured model.
 #include "database.hpp"
 
 namespace actio::pm {

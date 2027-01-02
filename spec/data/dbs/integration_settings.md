@@ -3,7 +3,7 @@
 > 外部サービス連携設定。ユーザーごとの Notion / Google Calendar 等の
 > 連携トークン・設定を保存する。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: カレンダー / 連携
 
 ## カラム

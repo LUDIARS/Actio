@@ -2,7 +2,7 @@
 
 > アプリ全体設定の key-value ストア。GUI 経由で管理する。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: 運用 / 設定
 
 ## カラム

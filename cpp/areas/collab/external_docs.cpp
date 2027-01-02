@@ -1,5 +1,4 @@
-// GET /api/external/docs (modules/external-api/docs.ts). The text is Node's document value for value;
-// cpp/parity/collab_external.mjs fails when the two drift apart.
+// GET /api/external/docs in OpenAPI. cpp/golden/collab_external.json holds the whole text.
 #include "external_docs.hpp"
 
 namespace actio::collab {

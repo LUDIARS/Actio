@@ -96,7 +96,7 @@ struct Harness {
             sent.emplace_back(url, request);
             return answer(url, request);
         };
-        router = std::make_unique<portus::Router>(actio::assembleApp("test", services, {}, {{"plansupport", add}}).options.routes);
+        router = std::make_unique<portus::Router>(actio::assembleApp("test", services, {{"plansupport", add}}).options.routes);
     }
 
     portus::Reply send(const std::string& method, const std::string& path, const std::string& body = "",

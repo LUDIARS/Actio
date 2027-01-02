@@ -1,5 +1,5 @@
 #pragma once
-// Outgoing webhook endpoints (modules/notification/channels/webhook/routes.ts). The secret leaves this file only in
+// Outgoing webhook endpoints. The secret leaves this file only in
 // the results of createWebhook and rotateWebhookSecret.
 #include <string_view>
 #include "portus/json.hpp"

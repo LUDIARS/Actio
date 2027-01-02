@@ -1,4 +1,4 @@
-// /api/profile (modules/profile/routes.ts). Profiles live in Cernere; the roles a person holds in a group live here.
+// /api/profile. Profiles live in Cernere; the roles a person holds in a group live here.
 #include <set>
 #include "actio/access/cernere.hpp"
 #include "all_rows.hpp"

@@ -4,7 +4,7 @@
 >
 > ⚠️ MACHINA バックエンドは Discutere リポジトリに分離済み。テーブルは互換目的で残存。
 
-- **ソース**: `src/db/schema.ts`
+- **ソース**: `cpp/sql/schema.sql`
 - **モジュール**: M3 / MACHINA (旧)
 
 ## カラム

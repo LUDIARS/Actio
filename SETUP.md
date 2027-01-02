@@ -1,192 +1,64 @@
-# Actio セットアップガイド
+# Actio のセットアップ
 
-Actio は教育機関向けの授業スケジューリングシステムです。バックエンド (Hono + Node.js) とフロントエンド (React + Vite) で構成されています。
+## 要るもの
 
-## 前提条件
+- CMake 4.2 以上
+- C++23 のコンパイラ (Windows は Visual Studio 2026、Linux は GCC 13 以上と Ninja)
+- PostgreSQL (libpq を含む)、OpenSSL 3。Linux は ICU も要る
+- [Portus](https://github.com/LUDIARS/Portus) と [Lorica](https://github.com/LUDIARS/Lorica) の clone
+- `ui.js` のテストを流すなら、Chromium、Chrome、Edge のどれか
 
-- **Node.js** v18 以上
-- **npm** v9 以上
-- **Git**
+Portus と Lorica は、`LUDIARS_WORKSPACE` の下から探す。既定は、Windows が `E:/Document/Ars`、ほかはこのリポジトリの隣。
+別の場所なら `PORTUS_SOURCE_DIR` (`Portus/cpp`) と `LORICA_SOURCE_DIR` で渡す。
 
-## 1. リポジトリのクローン
-
-```bash
-git clone <repository-url>
-cd Schedula
-```
-
-## 2. 依存パッケージのインストール
+## 1. 取得
 
 ```bash
-# バックエンド
-npm install
-
-# フロントエンド
-cd frontend
-npm install
-cd ..
+git clone https://github.com/LUDIARS/Actio.git
+cd Actio
+git submodule update --init   # 非公開の部品。権限が無ければ飛ばしてよい
 ```
 
-## 3. 環境変数の設定
-
-設定ファイルは作らず、以下を環境変数としてシェルに設定します (常用の値は `npm run config:seal` で暗号化ローカル config に保存)。
+## 2. ビルドとテスト
 
 ```bash
-# サーバー設定
-export PORT=3000
-
-# データベース設定 (sqlite / postgres / mysql)
-export DB_DIALECT=sqlite
-export DATABASE_PATH=data/actio.db
-
-# JWT 認証
-export JWT_SECRET=your-secret-key-change-in-production
-
-# Google OAuth (任意)
-export GOOGLE_CLIENT_ID=
-export GOOGLE_CLIENT_SECRET=
-export GOOGLE_REDIRECT_URI=http://localhost:8080/api/auth/google/callback
-export FRONTEND_URL=http://localhost:8080
+cmake -P scripts/check.cmake
 ```
 
-> **注意**: `JWT_SECRET` は本番環境では必ず安全なランダム文字列に変更してください。
+## 3. 設定
 
-## 4. データベースの初期化
-
-### SQLite（デフォルト・推奨）
+`DATABASE_URL` などを環境変数で渡すか、暗号化した config に保存する。
 
 ```bash
-npm run db:init
+# ACTIO_CONFIG_KEY (32 バイト以上) を環境に入れてから、JSON を標準入力で渡す
+bin/actio_admin seal < local-settings.json
 ```
 
-これにより `data/actio.db` にデータベースファイルが作成されます。
-
-### PostgreSQL / MySQL を使用する場合
-
-```bash
-# 環境変数を設定
-export DB_DIALECT=postgres
-export DATABASE_URL=postgresql://user:password@localhost:5432/actio
-
-# マイグレーション実行
-npm run db:generate
-npm run db:migrate
-```
-
-## 5. 開発サーバーの起動
-
-ターミナルを 2 つ開いて、それぞれ実行します。
-
-### バックエンド
-
-```bash
-npm run dev
-```
-
-`http://localhost:3000` でAPIサーバーが起動します。
-
-### フロントエンド
-
-```bash
-cd frontend
-npm run dev
-```
-
-`http://localhost:5173` でフロントエンドの開発サーバーが起動します。
-
-## 6. 動作確認
-
-```bash
-# ヘルスチェック
-curl http://localhost:3000/api/health
-```
-
-ブラウザで `http://localhost:5173` にアクセスし、ログイン画面が表示されれば成功です。
-
-## 7. 本番ビルド
-
-```bash
-# バックエンド
-npm run build
-npm start
-
-# フロントエンド
-cd frontend
-npm run build
-npm run preview  # ビルド結果のプレビュー
-```
-
-## 8. 主な npm スクリプト
-
-### バックエンド
-
-| コマンド | 説明 |
+| 名前 | 中身 |
 |---|---|
-| `npm run dev` | 開発サーバー起動 (ホットリロード) |
-| `npm run build` | TypeScript コンパイル |
-| `npm start` | 本番サーバー起動 |
-| `npm run db:init` | データベース初期化 |
-| `npm run db:generate` | マイグレーションファイル生成 |
-| `npm run db:migrate` | マイグレーション実行 |
-| `npm run db:push` | スキーマを直接反映 |
+| `DATABASE_URL` | PostgreSQL の接続先 |
+| `ACTIO_PORT` | `actio_backend` のポート |
+| `ACTIO_WEB_PORT` | `actio_web` のポート |
+| `ACTIO_URL` | `actio_web` から見た `actio_backend` の場所 |
+| `FRONTEND_URL` | 画面を開くアドレス。通知のリンクなどに使う。無いと起動しない |
+| `ACTIO_LOCAL_MODE` | `1` で、この PC からの接続を持ち主として扱う |
+| `ACTIO_BACKGROUND_JOBS` | `1` で定期処理を動かす。1 つの DB に対して 1 つのプロセスだけで `1` にする |
+| `JWT_SECRET` | ログインの確認の鍵。ローカルモードでは無くてよい |
+| `VESTIGIUM_LOGS_DIR` | ログのファイルを置く場所。無ければ `./logs` |
 
-### フロントエンド
-
-| コマンド | 説明 |
-|---|---|
-| `npm run dev` | 開発サーバー起動 |
-| `npm run build` | 本番ビルド |
-| `npm run preview` | ビルド結果プレビュー |
-| `npm run lint` | ESLint 実行 |
-
-## プロジェクト構成
-
-```
-Actio/
-├── src/                    # バックエンド
-│   ├── index.ts            # エントリーポイント
-│   ├── auth/               # 認証ルート
-│   ├── db/                 # データベース層 (Drizzle ORM)
-│   ├── middleware/          # ミドルウェア
-│   ├── modules/
-│   │   ├── m1/             # 授業予定組立ツール
-│   │   ├── m2/             # データ統合
-│   │   ├── m3/             # オートスケジューラ
-│   │   ├── m4/             # 予約システム
-│   │   └── m5/             # 通知・Webhook
-│   └── shared/             # 共有定数・型定義
-├── frontend/               # フロントエンド (React + Vite)
-│   └── src/
-│       ├── pages/          # ページコンポーネント
-│       ├── components/     # 共通コンポーネント
-│       ├── contexts/       # React Context
-│       └── lib/            # API クライアント・定数
-├── drizzle.config.ts       # Drizzle ORM 設定
-├── package.json
-└── tsconfig.json
-```
-
-## トラブルシューティング
-
-### ポートが使用中の場合
+## 4. 配置と起動
 
 ```bash
-# PORT 環境変数で変更
-PORT=3001 npm run dev
+cmake -P scripts/deploy.cmake   # ビルドし、DB の表を最新にし、bin/ に置く
+bin/actio_backend
+bin/actio_web
 ```
 
-### データベースエラーが発生する場合
+ブラウザで `http://127.0.0.1:<ACTIO_WEB_PORT>/` を開く。
+常用の PC では、Excubitor が `excubitor.catalog.yaml` のとおりに配置と起動を行う。
 
-```bash
-# データベースを再作成
-rm -f data/actio.db
-npm run db:init
-```
+## 困ったとき
 
-### フロントエンドから API に接続できない場合
-
-フロントエンドの `VITE_API_BASE` がバックエンドのアドレスと一致しているか確認してください。
-
-```bash
-VITE_API_BASE=http://localhost:3000 npm run dev
-```
+- **`Actio startup failed`:** 続く文に、足りない設定の名前が出る。
+- **DB の表が足りない:** `bin/actio_admin db-check cpp/sql` が、足りないものを 1 行ずつ出す。
+- **`Terpsichore C++ not found`:** 非公開の部品が無い。スプリントの段階の判断など、それを使う経路だけが外れる。

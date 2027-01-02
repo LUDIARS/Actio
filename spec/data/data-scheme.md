@@ -103,13 +103,13 @@ Cernere は次の 2 経路で `INSERT INTO project_data_actio (user_id) VALUES (
 }
 ```
 
-Actio は `src/auth/user-info.ts` の `getUserInfo(userId)` / `getUserInfos(ids)` でこれを取得し、Redis キャッシュ (`session-cache.ts`) する。Cernere 未接続時はプレースホルダ (`user-${id.slice(0,8)}` / `${id}@unknown.local`) を返す (UI 劣化を許容)。
+Actio は `cpp/areas/access/user_directory.hpp` でこれを取得し、プロセスの中に 1 時間だけ覚える (`session_cache.hpp`)。Cernere 未接続時はプレースホルダ (`user-${id.slice(0,8)}` / `${id}@unknown.local`) を返す (UI 劣化を許容)。
 
 ---
 
 ## 4. Actio DB スキーマ (domain data)
 
-ソース: `src/db/schema.ts` (メイン), `src/db/curriculum-schema.ts` (M1), `src/db/pm-schema.ts` (M2)
+ソース: `cpp/sql/schema.sql` (メイン), `cpp/sql/schema.sql` (M1), `cpp/sql/schema.sql` (M2)
 詳細表は `spec/dblist.md` および `spec/dbs/<table>.md` を参照。47 テーブル。
 
 ### users (legacy 残置 + Actio 固有)
@@ -151,11 +151,11 @@ users {
 | スマートスケジューラ | `scheduling_tasks`, `scheduling_results` |
 | 教室・スケジュール | `rooms`, `schedule_entries`, `reservations` |
 
-### M1 カリキュラム (`src/db/curriculum-schema.ts`, 7 テーブル)
+### M1 カリキュラム (`cpp/sql/schema.sql`, 7 テーブル)
 
 `departments`, `instructors`, `curricula`, `curriculum_departments`, `terms`, `curriculum_placements`, `instructor_available_slots`
 
-### M2 PM (`src/db/pm-schema.ts`, 7 テーブル)
+### M2 PM (`cpp/sql/schema.sql`, 7 テーブル)
 
 `pm_projects`, `pm_tasks`, `pm_task_snapshots`, `pm_milestones`, `pm_task_validations`, `pm_conflicts`, `pm_analytics_cache`
 

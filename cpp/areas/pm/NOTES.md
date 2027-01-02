@@ -1,17 +1,16 @@
 # pm — 決めた違いと残っている点
 
-Node 版 (`modules/pm/`、`src/ws/commands/pm.ts`) の応答をそのまま写している。parity は `cpp/parity/pm.mjs`・`pm_ws.mjs`・`pm_cycle.mjs`・`pm_access.mjs` (匿名とトークンの利用者)。
+応答は、なくなった Node 版をそのまま写した。その応答の記録は `cpp/golden/pm*.json` (匿名とトークンの利用者を含む)。
 
 ## 土台との繋ぎ方
 
-- 同期実行・状態照会・削除の 3 経路は、`cpp/src/http/pm_operations.cpp` が先に登録し、Node のポートが無いと 503 を返す。`assembleApp` は変えられないので、`routes.cpp` の `takeOverOperations` が登録後にハンドラを包み、`ACTIO_PM_NODE_PORT` があれば従来の中継、無ければ C++ の実装に回す。
 - `POST /api/pm/projects` は `routes.cpp` が直接登録する。所有者と活動ログの利用者は要求した本人。ログインした人なら、だれでも作れて、どのプロジェクトも読み書きできる (Node と同じ。`spec/feature/task-visibility.md` の 5 章)。
-- `/api/pm/{rest:*}` は、Node がプレフィックス全体に掛けている 401 を存在しない経路にも効かせるためにある。`routes.mjs` には「C++ だけにある」と出る。
+- `/api/pm/{rest:*}` は、Node がプレフィックス全体に掛けている 401 を存在しない経路にも効かせるためにある。
 - 通知は 05 の `actio/team/notifications.hpp` で積む。1 件ずつ別の期限で積むのは、最初の同期が数千件を知らせることがあるため。
 
 ## 同期の持ち主
 
-- `ACTIO_PM_NODE_PORT` があるあいだは、REST も WebSocket の `pm.sync`・`pm.delete_project` も Node に任せる。定期処理は同期だけを止め、リマインダーと LLM マージは動かす。通知は dedupe キーで 1 回に絞られるが、Node の定期処理も動いていると、同じコンフリクトを両方が LLM に送ることがある (先に解決したほうだけが残る)。
+- 同期のロックはプロセスの中にある。同期を走らせるのは 1 プロセスだけにする。
 - `pm.sync` は長いコマンド用の 2 本のスレッドで動き、短いコマンドは待たない (`cpp/src/ws/service.cpp`)。長いコマンドが 3 つ以上重なると、あとのものは待つ。
 
 ## Node と違う所

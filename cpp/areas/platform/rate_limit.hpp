@@ -1,5 +1,5 @@
 #pragma once
-// Fixed-window limit per caller address, kept in memory (src/middleware/rate-limit.ts).
+// Fixed-window limit per caller address, kept in memory.
 #include <chrono>
 #include <cstdint>
 #include <map>

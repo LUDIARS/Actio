@@ -1,4 +1,4 @@
-// The Concordia project summary (the cases of tests/unit/project-sprint-summary.test.ts that the database cannot show).
+// The Concordia project summary: what the database cannot show.
 #include "project_sprints.hpp"
 #include "support.hpp"
 

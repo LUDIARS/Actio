@@ -29,6 +29,6 @@ struct Surroundings {
 
 Outcome play(const portus::Json& record, const Surroundings& around);
 
-// The record with `found` in its place, written one request a line as scripts/cpp-parity/record.mjs does.
+// The record with `found` in its place, written one request a line.
 std::string rewrite(portus::Json record, const Outcome& outcome);
 }

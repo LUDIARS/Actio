@@ -3,7 +3,7 @@
 #include <string_view>
 
 namespace actio::access {
-// AI members sit in team_members as `ai:<call name>` (src/auth/ai-member-id.ts).
+// AI members sit in team_members as `ai:<call name>`.
 inline bool isAiMember(std::string_view user) { return user.starts_with("ai:"); }
 
 // The stored team role as far as it allows human decisions; empty for an AI member whatever its row says.

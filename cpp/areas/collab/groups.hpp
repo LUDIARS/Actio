@@ -1,5 +1,5 @@
 #pragma once
-// Group membership as modules/group/routes.ts and src/ws/commands/group.ts read and write it. Every function runs on
+// Group membership for the REST routes and the WebSocket commands. Every function runs on
 // the caller's connection, inside its transaction when it writes, and rejects with WriteError so that REST and
 // WebSocket share the wording.
 #include <optional>

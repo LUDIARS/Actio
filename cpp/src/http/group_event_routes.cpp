@@ -1,4 +1,4 @@
-// Group events and timetable schedules (modules/group/routes.ts). The rest of the groups is in cpp/areas/collab.
+// Group events and timetable schedules. The rest of the groups is in cpp/areas/collab.
 #include "actio/access/group_activity.hpp"
 #include "core_areas.hpp"
 #include "group_events.hpp"

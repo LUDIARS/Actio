@@ -11,9 +11,10 @@ services:
     project_code: actio
     component: backend
     repo: LUDIARS/Actio
-    runtime: node
+    runtime: native
     cwd: ${ARS_ROOT}/Actio
-    command: node dist/src/bootstrap.js
+    build_command: cmake -P scripts/deploy.cmake
+    exec: bin/actio_backend.exe
     port: 17880
     ports:
       - role: service
@@ -26,6 +27,7 @@ services:
     env:
       NODE_ENV: production
       SECRETS_PROVIDER: env
+      ACTIO_BACKGROUND_JOBS: "1"
       ACTIO_LOCAL_MODE: "1"
       ACTIO_CLOUDFLARE_ENABLED: "0"
       ACTIO_PUBLIC_URL: http://127.0.0.1:17880
@@ -40,10 +42,9 @@ services:
     project_code: actio
     component: frontend
     repo: LUDIARS/Actio
-    runtime: node
+    runtime: native
     cwd: ${ARS_ROOT}/Actio
-    build_command: npm run build && npm --prefix frontend run build
-    command: node dist/src/web-server/main.js
+    exec: bin/actio_web.exe
     port: 17881
     provides:
       ACTIO_FRONTEND_URL: http://127.0.0.1:${port}
