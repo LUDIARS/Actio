@@ -1,4 +1,5 @@
-// actio_ui_test <ui.js> <ui_test.js>: runs the cases of ui_test.js in a browser of this machine without a window.
+// actio_ui_test <public> <cases.js>: runs the cases in a browser of this machine without a window, next to the files
+// of cpp/web/public.
 // ACTIO_BROWSER names the browser (Chromium, Chrome or Edge). Without one the test reports itself as skipped (77).
 #include <chrono>
 #include <cstdio>
@@ -13,7 +14,9 @@
 #include "portus/http.hpp"
 #include "portus/id.hpp"
 #include "portus/json.hpp"
+#include "declarations.hpp"
 #include "process.hpp"
+#include "routing.hpp"
 #ifndef _WIN32
 #include <unistd.h>
 #endif
@@ -49,17 +52,23 @@ struct Folder {
 // The server's side: two scripts, an empty page for anything else, and the place where the result arrives.
 class Site {
 public:
-    Site(std::string ui, std::string cases) {
-        const auto script = [](std::string text) {
-            return [text = std::move(text)](portus::RequestContext&) { return portus::Reply(200, text, {{"Content-Type", "text/javascript; charset=utf-8"}}); };
-        };
+    Site(const fs::path& files, std::string cases) {
         portus::HttpServerOptions options;
-        options.routes.emplace_back("GET", "/ui.js", script(std::move(ui)));
-        options.routes.emplace_back("GET", "/ui_test.js", script(std::move(cases)));
+        options.routes.emplace_back("GET", "/ui_test.js", [cases = std::move(cases)](portus::RequestContext&) {
+            return portus::Reply(200, cases, {{"Content-Type", "text/javascript; charset=utf-8"}});
+        });
         options.routes.emplace_back("GET", "/", [](portus::RequestContext&) {
             return portus::html("<!DOCTYPE html><html lang=\"ja\"><title>ui.js</title><body><script src=\"/ui_test.js\"></script></body></html>");
         });
-        options.routes.emplace_back("GET", "/{rest:*}", [](portus::RequestContext&) { return portus::html("<!DOCTYPE html><html lang=\"ja\"><title>page</title><body></body></html>"); });
+        options.routes.emplace_back("GET", std::string(actio::web::declarations_path), [files](portus::RequestContext&) {
+            const auto all = actio::web::readDeclarations(files / "ui");
+            return portus::Reply(all.status, all.body, {{"Content-Type", "application/json; charset=utf-8"}});
+        });
+        options.routes.emplace_back("GET", "/{rest:*}", [files](portus::RequestContext& request) {
+            if (const auto found = actio::web::resolveStaticPath(files, request.path))
+                return portus::Reply(200, read(found->file), {{"Content-Type", std::string(actio::web::contentTypeOf(found->file))}});
+            return portus::html("<!DOCTYPE html><html lang=\"ja\"><title>page</title><body></body></html>");
+        });
         options.routes.emplace_back("POST", "/result", [this](portus::RequestContext& request) {
             std::call_once(told_, [&] { result_.set_value(request.body); });
             return portus::html("");
@@ -78,13 +87,13 @@ private:
     std::unique_ptr<portus::HttpServer> server_;
 };
 
-int run(const fs::path& ui, const fs::path& cases) {
+int run(const fs::path& files, const fs::path& cases) {
     const auto program = browser();
     if (program.empty()) {
         std::puts("skipped: no browser. Name one in ACTIO_BROWSER.");
         return 77;
     }
-    Site site(read(ui), read(cases));
+    Site site(files, read(cases));
     auto told = site.result();
     const Folder folder;
     const auto home = folder.path.string();
@@ -108,7 +117,7 @@ int run(const fs::path& ui, const fs::path& cases) {
 
 int main(int count, char** given) {
     try {
-        if (count != 3) throw std::runtime_error("usage: actio_ui_test <ui.js> <ui_test.js>");
+        if (count != 3) throw std::runtime_error("usage: actio_ui_test <public> <cases.js>");
         return run(given[1], given[2]);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "ui: %s\n", error.what());

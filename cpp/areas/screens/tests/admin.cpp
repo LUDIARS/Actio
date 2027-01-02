@@ -133,8 +133,8 @@ void switchesModules(const Client& screens) {
     require(cookie("category=task&item=%2Fpm", "") == "actio_hidden=%2Fpm", "an entry was not hidden");
     require(cookie("category=task&item=%2Fpm", "%2Fpm%20%2Ftasks") == "actio_hidden=%2Ftasks", "an entry was not shown");
     require(cookie("category=task&item=%2Fnowhere", "%2Fpm") == "actio_hidden=%2Fpm", "an unknown entry was hidden");
-    require(cookie("category=task&group=tasks", "%2Ftasks") == "actio_hidden=%2Ftasks%20%2Ftasks%2Fplanning", "a group was not hidden");
-    require(cookie("category=task&group=tasks", "%2Ftasks%20%2Fpm%20%2Ftasks%2Fplanning") == "actio_hidden=%2Fpm", "a group was not shown");
+    require(cookie("category=task&group=tasks", "%2Ftasks") == "actio_hidden=%2Ftasks%20%2Fui%2Ftasks%20%2Ftasks%2Fplanning", "a group was not hidden");
+    require(cookie("category=task&group=tasks", "%2Ftasks%20%2Fpm%20%2Fui%2Ftasks%20%2Ftasks%2Fplanning") == "actio_hidden=%2Fpm", "a group was not shown");
     const auto reader = client("general");
     require(reader.send(form("/admin/modules", "item=%2Fpm")).status == 403, "a reader switched a module");
     const auto shown = reader.get("/admin/modules");

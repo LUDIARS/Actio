@@ -1,0 +1,130 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-list",
+  "title": "タスクの一覧",
+  "about": "条件に合うタスクを並べ、その場で状態を進める。",
+  "props": {
+    "kind": { "type": "text", "default": "task" },
+    "scope": { "type": "text", "default": "owned" },
+    "status": { "type": "text", "default": "all" },
+    "q": { "type": "text", "default": "" },
+    "category": { "type": "text", "default": "" },
+    "assignee": { "type": "text", "default": "" }
+  },
+  "emits": { "open": ["id"] },
+  "state": { "size": "50" },
+  "reads": {
+    "page": {
+      "op": "tasks.list",
+      "input": {
+        "kind": "{$props.kind}",
+        "scope": "{$props.scope}",
+        "status": "{$props.status}",
+        "q": "{$props.q}",
+        "category": "{$props.category}",
+        "assignee": "{$props.assignee}",
+        "size": "{$state.size}"
+      }
+    }
+  },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "最優先" },
+    "priorityTone": { "low": "soft", "medium": "plain", "high": "warn", "critical": "bad" },
+    "dueTone": { "late": "bad", "today": "warn", "week": "plain", "later": "soft", "closed": "soft" },
+    "dueNote": { "late": " (過ぎています)", "today": " (今日)", "week": "", "later": "", "closed": "" },
+    "prState": { "open": "オープン", "draft": "下書き", "merged": "マージ済み", "closed": "クローズ" },
+    "prReview": {
+      "test_ok": "テスト成功",
+      "approved": "承認済み",
+      "queued": "審査待ち",
+      "running": "審査中",
+      "failed": "テスト失敗",
+      "action_required": "修正待ち",
+      "stale": "再レビューが必要",
+      "unknown": "審査の様子は不明"
+    }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.page.tasks",
+      "key": "id",
+      "limit": 200,
+      "empty": "この条件のタスクはありません。",
+      "title": "{title}",
+      "badges": [
+        { "value": "{status|words:status}", "tone": "{status|words:statusTone}" },
+        { "value": "{priority|words:priority}", "tone": "{priority|words:priorityTone}" },
+        { "value": "目標", "when": { "path": "kind", "is": "goal" } },
+        {
+          "value": [{ "when": { "path": "publicHidden", "is": true }, "value": "イシュー (非公開)" }, "イシュー"],
+          "tone": "warn",
+          "when": { "path": "kind", "is": "issue" }
+        },
+        { "value": "AI が作成", "when": { "path": "creatorType", "is": "ai" } },
+        { "value": "責任者: AI ({aiOwner})", "tone": "accent", "when": { "path": "aiOwner", "empty": false } },
+        { "value": "作業: AI {aiExecutor}", "tone": "accent", "when": { "path": "executorType", "is": "ai" } },
+        { "value": "クリティカルパス", "tone": "bad", "when": { "path": "critical", "is": true } },
+        { "value": "依存が循環", "tone": "bad", "when": { "path": "cycle", "is": true } }
+      ],
+      "lines": [
+        { "value": "期限: {deadline|datetime}{due|words:dueNote}", "tone": "{due|words:dueTone}", "when": { "path": "deadline", "empty": false } },
+        { "value": "先行タスク: {waitsFor|join}", "when": { "path": "waitsFor", "empty": false } },
+        { "value": "カテゴリ: {categories|join}", "when": { "path": "categories", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "list",
+          "when": { "path": "pullRequests", "empty": false },
+          "from": "pullRequests",
+          "key": "id",
+          "title": "",
+          "lines": ["{label} — {state|words:prState} · {review|words:prReview}"],
+          "body": [{ "type": "link", "label": "{label} を開く", "to": "{url}", "when": { "path": "url", "empty": false } }]
+        },
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "詳細と編集", "emit": { "event": "open", "with": { "id": "{id}" } } },
+            {
+              "type": "action",
+              "label": "始める",
+              "op": "tasks.edit",
+              "input": { "id": "{id}", "status": "in_progress" },
+              "done": "進行中にしました。",
+              "when": [{ "path": "canEdit", "is": true }, { "path": "status", "in": ["open", "blocked"] }]
+            },
+            {
+              "type": "action",
+              "label": "完了にする",
+              "op": "tasks.edit",
+              "input": { "id": "{id}", "status": "done" },
+              "look": "main",
+              "done": "完了にしました。",
+              "when": [{ "path": "canEdit", "is": true }, { "path": "status", "in": ["open", "in_progress", "blocked"] }]
+            },
+            {
+              "type": "action",
+              "label": "未着手に戻す",
+              "op": "tasks.edit",
+              "input": { "id": "{id}", "status": "open" },
+              "done": "未着手に戻しました。",
+              "when": [{ "path": "canEdit", "is": true }, { "path": "status", "in": ["in_progress", "done", "cancelled"] }]
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "条件に合うタスクは、まだほかにもあります。条件で絞るか、出す件数を増やしてください。", "tone": "soft", "when": { "path": "$reads.page.more", "is": true } },
+    {
+      "type": "filter",
+      "state": "size",
+      "label": "出す件数",
+      "when": { "any": [{ "path": "$reads.page.more", "is": true }, { "path": "$state.size", "not": "50" }] },
+      "options": [{ "value": "50", "label": "50 件" }, { "value": "100", "label": "100 件" }, { "value": "200", "label": "200 件" }]
+    }
+  ]
+}

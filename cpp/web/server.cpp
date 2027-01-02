@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include "declarations.hpp"
 #include "routing.hpp"
 #include "portus/http_message.hpp"
 #include "portus/json.hpp"
@@ -183,7 +184,8 @@ struct Server::Impl : std::enable_shared_from_this<Impl> {
         // Screens the server builds itself have no index.html, so an address without a file is the backend's to answer.
         const bool screens = !resolveStaticPath(config.dist, "/");
         const auto resolved = screens && path == "/" ? std::nullopt : resolveStaticPath(config.dist, path);
-        if (allowed && (isProxiedPath(path) || (screens && !upgrade && !resolved))) {
+        const bool declared = path == declarations_path && !upgrade;
+        if (allowed && !declared && (isProxiedPath(path) || (screens && !upgrade && !resolved))) {
             self->in.replace(0, consumed, relayedHead(head, upgrade, config.backendHostHeader));
             self->state = State::Connecting;
             self->upgraded = upgrade;
@@ -211,7 +213,10 @@ struct Server::Impl : std::enable_shared_from_this<Impl> {
             && !portus::header_has_token(head.headers.get("connection"), "close");
         self->in.erase(0, consumed);
         const auto content = resolved ? readFile(resolved->file) : std::nullopt;
-        std::string reply = content
+        const auto declarations = declared ? std::optional(readDeclarations(config.dist / "ui")) : std::nullopt;
+        std::string reply = declarations
+            ? answer(declarations->status, {{"content-type", "application/json; charset=utf-8"}, {"cache-control", "no-cache"}}, declarations->body, keep, headOnly)
+            : content
             ? answer(200, {{"content-type", std::string(contentTypeOf(resolved->file))},
                 {"cache-control", std::string(cacheControlOf(config.dist, resolved->file))}}, *content, keep, headOnly)
             : answer(404, plain_text, "Not Found", keep, headOnly);

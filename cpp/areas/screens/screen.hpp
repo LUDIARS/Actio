@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 #include "actio/area.hpp"
 #include "dispatch.hpp"
 #include "html.hpp"
@@ -17,6 +18,8 @@ struct Page {
     std::string stylesheet;
     Html body;
     int status = 200;
+    // Scripts in cpp/web/public that this page needs besides ui.js.
+    std::vector<std::string> scripts;
 };
 
 // The API's answer. `error` is empty when it succeeded.
@@ -60,6 +63,8 @@ public:
     explicit Screens(Area& area);
     void get(std::string path, ScreenHandler handler) { add("GET", std::move(path), std::move(handler)); }
     void post(std::string path, ScreenHandler handler) { add("POST", std::move(path), std::move(handler)); }
+    // A script of this site sends and receives JSON. Refusals are JSON too: 401 for a stranger, 403 for another site.
+    void json(std::string path, std::function<portus::Reply(Screen&, const portus::Json& ask)> handler);
 
 private:
     void add(const char* method, std::string path, ScreenHandler handler);
@@ -79,6 +84,8 @@ void addMenuScreen(Screens& screens);
 void addNotificationScreens(Screens& screens);
 void addTaskScreens(Screens& screens);
 void addAdminScreens(Screens& screens);
+// Screens that are declared in cpp/web/public/ui instead of built here.
+void addDeclaredScreens(Screens& screens);
 void addDashboardScreen(Area& area, Screens& screens);
 void addHelpScreen(Screens& screens);
 void addProfileScreen(Screens& screens);

@@ -19,7 +19,7 @@ const std::vector<Category>& categories() {
     static const std::vector<Category> all{
         {"event", "予定", {{"group", "グループ", {{"/groups", "グループ管理", true}}}}},
         {"task", "タスク", {
-            {"tasks", "タスク", {{"/tasks", "タスク", true}, {"/tasks/planning", "バックログ・スプリント", true}}},
+            {"tasks", "タスク", {{"/tasks", "タスク", true}, {"/ui/tasks", "タスク (宣言的UI)", true}, {"/tasks/planning", "バックログ・スプリント", true}}},
             {"m2-pm", "M2 PM", {{"/pm", "ダッシュボード", true}}},
             {"m5-notification", "M5 通知", {{"/notifications", "通知管理", true}}}}},
         {"other", "その他機能", {{"admin", "管理", {

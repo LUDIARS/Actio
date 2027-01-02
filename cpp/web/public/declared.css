@@ -1,0 +1,8 @@
+@import "/declarative-ui.css";
+/* A declared screen inside Actio's frame. The colors come from ui.css; the renderer knows them by the same names. */
+#declared { --on-accent: #151a17; }
+.ui { background: none; min-height: 0; padding: 0; font-size: 15px; }
+.ui .ui-button[data-look="main"] { background: var(--accent-fill); border-color: var(--accent-fill); }
+.ui .ui-field { font-size: .875rem; color: var(--text); }
+.ui .ui-row .ui-field { flex: 1 1 180px; }
+.ui .ui-row .ui-item { flex: 1 1 100%; }

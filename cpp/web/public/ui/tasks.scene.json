@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "tasks",
+  "title": "タスク",
+  "needs": [{ "part": "task-filters", "why": "見たいタスクに絞る" }, { "part": "task-list", "why": "条件に合うタスクを見て、状態を進める" }],
+  "state": { "kind": "task", "scope": "owned", "status": "all", "q": "", "category": "", "assignee": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "task-filters",
+      "on": {
+        "change": {
+          "set": {
+            "kind": "{$event.kind}",
+            "scope": "{$event.scope}",
+            "status": "{$event.status}",
+            "q": "{$event.q}",
+            "category": "{$event.category}",
+            "assignee": "{$event.assignee}"
+          }
+        }
+      }
+    },
+    {
+      "type": "part",
+      "part": "task-list",
+      "with": {
+        "kind": "{$state.kind}",
+        "scope": "{$state.scope}",
+        "status": "{$state.status}",
+        "q": "{$state.q}",
+        "category": "{$state.category}",
+        "assignee": "{$state.assignee}"
+      },
+      "on": { "open": { "go": "task", "with": { "id": "{$event.id}" } } }
+    }
+  ]
+}

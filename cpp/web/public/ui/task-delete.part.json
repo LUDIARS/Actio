@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-delete",
+  "title": "タスクの削除",
+  "about": "人だけができる操作。個人の画面では、Actio の画面へのリンクになる。",
+  "props": { "id": { "type": "text" } },
+  "emits": { "gone": [] },
+  "reads": { "one": { "op": "tasks.show", "input": { "id": "{$props.id}" } } },
+  "body": [
+    {
+      "type": "action",
+      "label": "このタスクを削除",
+      "op": "tasks.delete",
+      "input": { "id": "{$props.id}" },
+      "look": "danger",
+      "when": { "path": "$reads.one.task.canDelete", "is": true },
+      "confirm": "「{$reads.one.task.title}」を削除します。元に戻せません。",
+      "done": "削除しました。",
+      "screen": "/ui/tasks#task?id={$props.id}",
+      "emit": { "event": "gone" }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "task-detail",
+  "title": "タスク 1 件の中身",
+  "props": { "id": { "type": "text" } },
+  "reads": { "one": { "op": "tasks.show", "input": { "id": "{$props.id}" } } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "最優先" },
+    "dueNote": { "late": " (過ぎています)", "today": " (今日)", "week": "", "later": "", "closed": "", "none": "" },
+    "kind": { "task": "タスク", "goal": "目標", "issue": "イシュー" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "{$reads.one.task.title}",
+      "body": [
+        {
+          "type": "detail",
+          "when": { "path": "$reads.one.task.id", "empty": false },
+          "rows": [
+            { "label": "状態", "value": "{$reads.one.task.status|words:status}" },
+            { "label": "優先度", "value": "{$reads.one.task.priority|words:priority}" },
+            { "label": "種別", "value": "{$reads.one.task.kind|words:kind}" },
+            { "label": "期限", "value": "{$reads.one.task.deadline|datetime}{$reads.one.task.due|words:dueNote}" },
+            { "label": "カテゴリ", "value": "{$reads.one.task.categories|join}" },
+            { "label": "見積 (分)", "value": "{$reads.one.task.estimatedMinutes|number}" },
+            { "label": "作った日時", "value": "{$reads.one.task.createdAt|datetime}" },
+            { "label": "変えた日時", "value": "{$reads.one.task.updatedAt|datetime}" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "説明",
+          "when": { "path": "$reads.one.task.id", "empty": false },
+          "body": [{ "type": "text", "value": "{$reads.one.task.description|or:説明はありません。}" }]
+        },
+        {
+          "type": "section",
+          "title": "要件",
+          "when": { "path": "$reads.one.task.requirements", "empty": false },
+          "body": [{ "type": "text", "value": "{$reads.one.task.requirements}" }]
+        }
+      ]
+    }
+  ]
+}

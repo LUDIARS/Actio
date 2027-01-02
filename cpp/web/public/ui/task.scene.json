@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "task",
+  "title": "タスクの詳細",
+  "needs": [{ "part": "task-detail", "why": "説明と要件を読む" }, { "part": "task-edit", "why": "中身を直す" }, { "part": "task-delete", "why": "要らなくなったタスクを消す" }],
+  "state": { "id": "" },
+  "body": [
+    { "type": "link", "label": "一覧へ戻る", "go": "tasks" },
+    { "type": "part", "part": "task-detail", "with": { "id": "{$state.id}" } },
+    { "type": "part", "part": "task-edit", "with": { "id": "{$state.id}" } },
+    { "type": "part", "part": "task-delete", "with": { "id": "{$state.id}" }, "on": { "gone": { "go": "tasks" } } }
+  ]
+}
