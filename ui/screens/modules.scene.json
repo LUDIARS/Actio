@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "modules",
+  "title": "メニューに出す画面",
+  "needs": [{ "part": "menu-items", "why": "使わない画面を隠して、メニューを短くします。" }],
+  "body": [{ "type": "row", "body": [{ "type": "link", "label": "管理の入口へ戻る", "go": "hub-admin" }] }, { "type": "part", "part": "menu-items" }]
+}

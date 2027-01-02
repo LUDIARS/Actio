@@ -1,0 +1,45 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "webhooks",
+ "title": "通知を送る先",
+ "address": "#webhooks",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"webhook-list","why":"外へ届いているか、止まっていないかを見ます。"}],
+ "parts": ["webhook-list"],
+ "reads": [
+  {
+   "op": "webhooks.list",
+   "level": "read",
+   "about": "通知を送る先",
+   "route": "GET /api/m5/webhooks",
+   "input": {},
+   "output": {
+    "webhooks[].events": {"type":"array","text":"文字の並び","required":true},
+    "webhooks[].failCount": {"type":"integer","text":"整数","required":true},
+    "webhooks[].id": {"type":"string","text":"文字","required":true},
+    "webhooks[].isActive": {"type":"boolean","text":"真偽","required":true},
+    "webhooks[].lastDeliveredAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "webhooks[].url": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["送る先はまだありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["webhook-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "webhooks.remove",
+   "level": "human",
+   "about": "通知を送る先を消す",
+   "route": "DELETE /api/m5/webhooks/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Webhook not found":"その送り先は見つかりません。もう消されています。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["webhook-list"]
+  }
+ ],
+ "links": ["#notice-templates","#notices","#webhooks","/notifications?tab=webhooks","/notifications?tab=webhooks&open=new"]
+}

@@ -1,0 +1,101 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-schedules",
+  "title": "グループの毎週の予定",
+  "props": { "group": { "type": "text" } },
+  "reads": { "group": { "op": "groups.show", "input": { "id": "{$props.group}" } } },
+  "words": {
+    "kind": { "recurring": "毎週", "oneshot": "1 回だけ" },
+    "day": { "0": "月", "1": "火", "2": "水", "3": "木", "4": "金", "5": "土", "6": "日" },
+    "period": {
+      "0": "1 限 (9:30–10:30)",
+      "1": "2 限 (10:30–11:30)",
+      "2": "3 限 (11:30–12:30)",
+      "3": "4 限 (12:30–13:30)",
+      "4": "5 限 (13:30–14:30)",
+      "5": "6 限 (14:30–15:30)",
+      "6": "7 限 (15:30–16:30)",
+      "7": "8 限 (16:30–17:30)",
+      "8": "9 限 (17:30–18:30)",
+      "9": "10 限 (18:30–19:30)",
+      "10": "11 限 (19:30–20:30)"
+    }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "毎週の予定",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.group.group.schedules",
+          "key": "id",
+          "sort": [{ "by": "day" }, { "by": "period" }],
+          "empty": "まだありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{scheduleType|words:kind}" }],
+          "lines": ["{day|words:day}曜 {period|words:period}", { "value": "{date} だけ", "when": { "path": "date", "empty": false } }]
+        },
+        {
+          "type": "fold",
+          "title": "予定を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "title", "label": "題名", "input": "text", "required": true, "max": 200 },
+                {
+                  "name": "scheduleType",
+                  "label": "種類",
+                  "input": "select",
+                  "required": true,
+                  "value": "recurring",
+                  "options": [{ "value": "recurring", "label": "毎週" }, { "value": "oneshot", "label": "1 回だけ" }]
+                },
+                {
+                  "name": "day",
+                  "label": "曜日",
+                  "input": "select",
+                  "required": true,
+                  "value": "0",
+                  "options": [
+                    { "value": "0", "label": "月" },
+                    { "value": "1", "label": "火" },
+                    { "value": "2", "label": "水" },
+                    { "value": "3", "label": "木" },
+                    { "value": "4", "label": "金" },
+                    { "value": "5", "label": "土" },
+                    { "value": "6", "label": "日" }
+                  ]
+                },
+                {
+                  "name": "period",
+                  "label": "時限",
+                  "input": "select",
+                  "required": true,
+                  "value": "0",
+                  "options": [
+                    { "value": "0", "label": "1 限 (9:30–10:30)" },
+                    { "value": "1", "label": "2 限 (10:30–11:30)" },
+                    { "value": "2", "label": "3 限 (11:30–12:30)" },
+                    { "value": "3", "label": "4 限 (12:30–13:30)" },
+                    { "value": "4", "label": "5 限 (13:30–14:30)" },
+                    { "value": "5", "label": "6 限 (14:30–15:30)" },
+                    { "value": "6", "label": "7 限 (15:30–16:30)" },
+                    { "value": "7", "label": "8 限 (16:30–17:30)" },
+                    { "value": "8", "label": "9 限 (17:30–18:30)" },
+                    { "value": "9", "label": "10 限 (18:30–19:30)" },
+                    { "value": "10", "label": "11 限 (19:30–20:30)" }
+                  ]
+                },
+                { "name": "date", "label": "日付", "input": "date", "required": true, "when": { "path": "$input.scheduleType", "is": "oneshot" } }
+              ],
+              "submit": { "label": "足す", "op": "groups.add-schedule", "input": { "id": "{$props.group}" }, "done": "足しました。" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

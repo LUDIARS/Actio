@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "pm-critical-path",
+  "title": "遅れると全体が遅れるタスク",
+  "needs": [{ "part": "pm-critical-path", "why": "先に手を付けるタスクを見つけます。" }],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "プロジェクトへ戻る", "go": "pm-project", "with": { "project": "{$state.project}" } },
+        { "type": "link", "label": "進み具合", "go": "pm-progress", "with": { "project": "{$state.project}" } },
+        { "type": "link", "label": "遅れの元", "go": "pm-critical-path", "with": { "project": "{$state.project}" } },
+        { "type": "link", "label": "分けた方がよい物", "go": "pm-split", "with": { "project": "{$state.project}" } },
+        { "type": "link", "label": "不具合の見込み", "go": "pm-bugs", "with": { "project": "{$state.project}" } }
+      ]
+    },
+    { "type": "text", "value": "一覧から、プロジェクトを 1 つ選んでください。", "when": { "path": "$state.project", "empty": true } },
+    {
+      "type": "part",
+      "part": "pm-critical-path",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "pm-task", "with": { "project": "{$state.project}", "task": "{$event.task}" } } },
+      "when": { "path": "$state.project", "empty": false }
+    }
+  ]
+}

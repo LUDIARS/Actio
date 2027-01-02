@@ -1,0 +1,37 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "database-table",
+ "title": "表 1 つの中身",
+ "about": "見るだけです。変えられません。",
+ "address": "#database-table",
+ "menu": false,
+ "own": false,
+ "state": {"table":""},
+ "needs": [{"part":"database-rows","why":"入っている値を、そのまま確かめます。"}],
+ "parts": ["database-rows"],
+ "reads": [
+  {
+   "op": "database.rows",
+   "level": "read",
+   "about": "表の中身を 1 ページずつ",
+   "route": "GET /api/admin/db/tables/:table",
+   "planned": {"route":"GET /api/admin/db/tables/:table","why":"今の口は、表ごとに違う名前の欄で返す。欄の名前が決まらないので、画面に並べられない。"},
+   "input": {"table":{"type":"string","required":true,"from":["{$props.table}"]},"offset":{"type":"integer","required":false,"from":["{$state.from|num}"]}},
+   "output": {
+    "pages": {"type":"array","text":"並び","required":true},
+    "pages[].label": {"type":"string","text":"文字","required":true},
+    "pages[].value": {"type":"string","text":"文字","required":true},
+    "rows[].cells[].column": {"type":"string","text":"文字","required":true},
+    "rows[].cells[].value": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "rows[].n": {"type":"integer","text":"整数","required":true},
+    "totalRows": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["データがありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","無効なテーブル名です":"その名前の表は開けません。","テーブルが見つかりません":"その表は見つかりません。","テーブルデータの取得に失敗しました":"表の中身を読めませんでした。"},
+   "note": "画面の口が、1 行を { n, cells } に直して渡せば足りる。1 ページは 50 行。pages は「1 から 50 行」のように選べるページで、value は初めの行の数。",
+   "parts": ["database-rows"]
+  }
+ ],
+ "acts": [],
+ "links": ["#database"]
+}

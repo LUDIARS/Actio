@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "intake-list",
+  "title": "チャットの受付の一覧",
+  "props": { "team": { "type": "text" } },
+  "emits": { "open": ["intake"] },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "state": { "state": "" },
+  "words": {
+    "state": { "checking": "中身を調べている", "needs_review": "確かめを待っている", "needs_information": "足りない事がある", "registered": "登録した" },
+    "stateTone": { "checking": "soft", "needs_review": "bad", "needs_information": "warn", "registered": "good" }
+  },
+  "body": [
+    {
+      "type": "filter",
+      "state": "state",
+      "label": "状態",
+      "all": "すべて",
+      "options": [
+        { "value": "checking", "label": "中身を調べている" },
+        { "value": "needs_review", "label": "確かめを待っている" },
+        { "value": "needs_information", "label": "足りない事がある" },
+        { "value": "registered", "label": "登録した" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.chat.intakes",
+      "key": "id",
+      "where": { "path": "state", "is": "{$state.state}" },
+      "empty": "この状態の受付はありません。",
+      "title": "{review.title??content}",
+      "badges": [
+        { "value": "{state|words:state}", "tone": "{state|words:stateTone}" },
+        { "value": "元の投稿は消された", "tone": "bad", "when": { "path": "sourceDeleted", "is": true } }
+      ],
+      "body": [{ "type": "link", "label": "確かめる", "emit": { "event": "open", "with": { "intake": "{id}" } } }]
+    },
+    {
+      "type": "text",
+      "value": "受付のチャンネルで「++バックログ追加 中身」と書くか、ボットに「バックログ追加 中身」と話すと、ここに入ります。元の投稿への返信の「++バックログ」と、投稿のメニューの「バックログに追加」も使えます。ふつうの会話は入りません。",
+      "tone": "soft"
+    }
+  ]
+}

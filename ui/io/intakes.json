@@ -1,0 +1,56 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "intakes",
+ "title": "チャットの受付",
+ "about": "チャットで頼まれた事を、人が確かめてからバックログに入れます。",
+ "address": "#intakes",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"intake-list","why":"確かめを待っている頼みを見つけます。"}],
+ "parts": ["intake-list","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "chat.show",
+   "level": "read",
+   "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+   "route": "GET /api/teams/:teamId/chat/state",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "intakes[].content": {"type":"string","text":"文字","required":true},
+    "intakes[].id": {"type":"string","text":"文字","required":true},
+    "intakes[].review.title": {"type":"string","text":"文字","required":false},
+    "intakes[].sourceDeleted": {"type":"boolean","text":"真偽","required":true},
+    "intakes[].state": {"type":"string","enum":["checking","needs_review","needs_information","registered"],"text":"`checking` `needs_review` `needs_information` `registered`","required":true}
+   },
+   "empty": ["この状態の受付はありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。"
+   },
+   "parts": ["intake-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#chat-logs","#chat-settings","#hub-plan","#intake","#intakes"]
+}

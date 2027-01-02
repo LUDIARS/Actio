@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-surface-list",
+  "title": "スプリントごとの会話の場所",
+  "props": { "team": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "words": { "state": { "pending": "作るのを待っている", "active": "使っている", "archive_pending": "しまうのを待っている", "archived": "しまった" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "スプリントごとの会話の場所",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.chat.surfaces",
+          "key": "sprintId",
+          "empty": "まだありません。",
+          "title": "スプリント {sprintId}",
+          "badges": [
+            { "value": "{state|words:state}" },
+            { "value": "会話は取り込み済み", "tone": "good", "when": { "path": "logCaughtUp", "is": true } },
+            { "value": "取り込み待ち", "tone": "soft", "when": { "path": "logCaughtUp", "is": false } }
+          ],
+          "lines": [{ "value": "{lastError}", "tone": "bad", "when": { "path": "lastError", "empty": false } }]
+        },
+        { "type": "text", "value": "Discord では、しまうと書き込みを止めて、場所を移します。管理者の操作は止まりません。", "tone": "soft" }
+      ]
+    }
+  ]
+}

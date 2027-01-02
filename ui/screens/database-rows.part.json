@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "database-rows",
+  "title": "表の中身",
+  "props": { "table": { "type": "text" } },
+  "reads": { "page": { "op": "database.rows", "input": { "table": "{$props.table}", "offset": "{$state.from|num}" } } },
+  "state": { "from": "0" },
+  "body": [
+    {
+      "type": "filter",
+      "state": "from",
+      "label": "ページ",
+      "as": "select",
+      "optionsFrom": { "from": "$reads.page.pages", "value": "{value}", "label": "{label}" }
+    },
+    { "type": "text", "value": "全部で {$reads.page.totalRows} 行", "tone": "soft", "when": { "path": "$reads.page", "empty": false } },
+    {
+      "type": "list",
+      "from": "$reads.page.rows",
+      "key": "n",
+      "empty": "データがありません。",
+      "title": "{n} 行目",
+      "body": [{ "type": "list", "from": "cells", "key": "column", "title": "{column}", "lines": ["{value|or:(空)|truncate:200}"] }]
+    }
+  ]
+}

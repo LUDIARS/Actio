@@ -1,0 +1,63 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-members",
+  "title": "グループのメンバー",
+  "props": { "group": { "type": "text" } },
+  "reads": { "group": { "op": "groups.show", "input": { "id": "{$props.group}" } }, "me": { "op": "account.me" } },
+  "words": { "role": { "owner": "オーナー", "leader": "リーダー", "member": "一般" }, "roleTone": { "owner": "accent", "leader": "warn", "member": "plain" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.group", "empty": true }, { "path": "$reads.me", "empty": true }] }
+    },
+    {
+      "type": "section",
+      "title": "メンバー ({$reads.group.group.members|count} 人)",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.group.group.members",
+          "key": "userId",
+          "title": "{name|or:名前が分からない人}",
+          "badges": [
+            { "value": "{role|words:role}", "tone": "{role|words:roleTone}" },
+            { "value": "あなた", "tone": "good", "when": { "path": "userId", "is": "{$reads.me.id}" } }
+          ],
+          "lines": [{ "value": "{email}", "when": { "path": "email", "empty": false } }, "{userId}"],
+          "body": [
+            {
+              "type": "row",
+              "body": [
+                {
+                  "type": "action",
+                  "label": "リーダーにする",
+                  "op": "groups.set-role",
+                  "input": { "id": "{$props.group}", "memberId": "{userId}", "role": "leader" },
+                  "confirm": "{name} の役割をリーダーに変えます。",
+                  "done": "変えました。",
+                  "screen": "/groups?group={$props.group}",
+                  "when": { "path": "role", "is": "member" }
+                },
+                {
+                  "type": "action",
+                  "label": "一般にする",
+                  "op": "groups.set-role",
+                  "input": { "id": "{$props.group}", "memberId": "{userId}", "role": "member" },
+                  "confirm": "{name} の役割を一般に変えます。",
+                  "done": "変えました。",
+                  "screen": "/groups?group={$props.group}",
+                  "when": { "path": "role", "is": "leader" }
+                }
+              ]
+            }
+          ]
+        },
+        { "type": "text", "value": "役割を変えられるのは、管理者と、グループのオーナーかリーダーです。", "tone": "soft" }
+      ],
+      "when": { "path": "$reads.group", "empty": false }
+    }
+  ]
+}

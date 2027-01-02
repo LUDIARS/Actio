@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-progress",
+  "title": "プロジェクトの進み具合",
+  "props": { "project": { "type": "text" } },
+  "reads": { "report": { "op": "pm-report.progress", "input": { "id": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "grid",
+      "columns": 3,
+      "body": [
+        { "type": "stat", "label": "タスクの全部", "value": "{$reads.report.totalTasks} 件", "when": { "path": "$reads.report", "empty": false } },
+        { "type": "stat", "label": "完了", "value": "{$reads.report.completedTasks} 件", "when": { "path": "$reads.report", "empty": false } },
+        {
+          "type": "stat",
+          "label": "終わる見込みの日",
+          "value": "{$reads.report.projectedCompletionDate|or:まだ分からない}",
+          "when": { "path": "$reads.report", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "完了の割合 (0 から 1)", "value": "{$reads.report.completionRate}" },
+        { "label": "未着手", "value": "{$reads.report.tasksByStatus.open|or:0} 件" },
+        { "label": "進行中", "value": "{$reads.report.tasksByStatus.in_progress|or:0} 件" },
+        { "label": "レビュー中", "value": "{$reads.report.tasksByStatus.review|or:0} 件" },
+        { "label": "完了", "value": "{$reads.report.tasksByStatus.closed|or:0} 件" }
+      ],
+      "when": { "path": "$reads.report", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "担当ごとの見込み",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.report.forecast.assignees",
+          "key": "assignee",
+          "empty": "担当の付いたタスクはありません。",
+          "title": "{assignee}",
+          "lines": ["残り {remainingTasks} 件、1 日に {velocityPerDay} 件の速さ", { "value": "あと {daysToFinish} 日", "when": { "path": "daysToFinish", "empty": false } }]
+        },
+        {
+          "type": "text",
+          "value": "直近 {$reads.report.forecast.windowDays} 日に終わった数から出した見込みです。",
+          "tone": "soft",
+          "when": { "path": "$reads.report", "empty": false }
+        }
+      ]
+    }
+  ]
+}

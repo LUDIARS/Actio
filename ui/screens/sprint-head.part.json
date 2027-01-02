@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-head",
+  "title": "スプリントのあらまし",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "words": {
+    "sprint": { "planning": "計画中", "active": "進行中", "closed": "終了" },
+    "sprintTone": { "planning": "soft", "active": "accent", "closed": "plain" },
+    "outlook": {
+      "unknown": "見積りか容量が無いので、見込みを出せません。",
+      "within": "見積りは締め切りに収まります。",
+      "buffer": "バッファを使う見込みです。締め切りを延ばしてください。",
+      "reschedule": "バッファも超える見込みです。日程を組み直してください。"
+    },
+    "outlookTone": { "unknown": "soft", "within": "good", "buffer": "warn", "reschedule": "bad" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.plan.sprints",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.sprint}" },
+      "empty": "このチームに、このスプリントは見つかりません。",
+      "title": "{name}",
+      "badges": [{ "value": "{status|words:sprint}", "tone": "{status|words:sprintTone}" }],
+      "lines": [
+        { "value": "{impact.state|words:outlook}", "tone": "{impact.state|words:outlookTone}" },
+        "未完了の見積り {impact.estimatedMinutes} 分、容量 (分) {capacityMinutes|or:未設定}",
+        { "value": "見積りの無いタスク {impact.unknownEstimates} 件", "when": { "path": "impact.unknownEstimates", "not": "0" } },
+        { "value": "容量から見た終わりの目安 {impact.projectedEndsOn}", "when": { "path": "impact.projectedEndsOn", "empty": false } },
+        { "value": "タスクごとの締め切りを見直す物 {impact.overdueTaskIds|count} 件", "tone": "warn", "when": { "path": "impact.overdueTaskIds", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "目標", "value": "{goal|or:未設定}" },
+            { "label": "期間", "value": "{startsOn} ～ {endsOn}" },
+            { "label": "初めの締め切り", "value": "{originalEndsOn}" },
+            { "label": "バッファの終わり", "value": "{bufferEndsOn}" },
+            { "label": "1 周の日数", "value": "{cadenceDays} 日" },
+            { "label": "容量 (分)", "value": "{capacityMinutes|or:未設定}" }
+          ]
+        }
+      ]
+    }
+  ]
+}

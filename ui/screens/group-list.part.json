@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-list",
+  "title": "まとまりの一覧",
+  "props": { "team": { "type": "text" } },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "いまのまとまり",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.plan.groups",
+          "key": "id",
+          "empty": "まとまりはまだありません。",
+          "title": "{name}",
+          "lines": ["{reason}"],
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.plan.tasks",
+              "key": "id",
+              "where": { "path": "groupId", "is": "{$up.id}" },
+              "title": "{title}",
+              "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }]
+            },
+            {
+              "type": "action",
+              "label": "まとまりを解く",
+              "op": "backlog-groups.dissolve",
+              "input": { "team": "{$props.team}", "id": "{id}" },
+              "confirm": "「{name}」を解きます。中のタスクは残ります。",
+              "done": "解きました。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

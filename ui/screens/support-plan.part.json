@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-plan",
+  "title": "保存してある支援計画",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "reads": { "view": { "op": "support-plan.show", "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" } } },
+  "words": { "phase": { "provisional": "今回の暫定完成", "ux": "目指す体験" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "目指す事",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "だれのためか", "value": "{$reads.view.input.goal.audience|or:未設定}" },
+            { "label": "届ける体験や変化", "value": "{$reads.view.input.goal.outcome|or:未設定}" },
+            { "label": "何を見れば達成か", "value": "{$reads.view.input.goal.successSignal|or:未設定}" }
+          ],
+          "when": { "path": "$reads.view", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "道筋",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.view.input.checkpoints",
+          "key": "id",
+          "empty": "到達点はまだありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{phase|words:phase}" }],
+          "lines": ["結び付けたタスク {taskIds|count} 件"],
+          "body": [
+            {
+              "type": "list",
+              "from": "criteria",
+              "key": "text",
+              "empty": "確かめる条件はまだありません。",
+              "title": "{text}",
+              "badges": [
+                { "value": "確かめた", "tone": "good", "when": { "path": "verified", "is": true } },
+                { "value": "まだ", "tone": "soft", "when": { "path": "verified", "is": false } }
+              ],
+              "lines": [{ "value": "証拠: {evidence}", "when": { "path": "evidence", "empty": false } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "タスクの目的と条件の案",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.view.input.definitions",
+          "key": "taskId",
+          "empty": "案はまだありません。",
+          "title": "{outcome|or:目的は書いてありません。}",
+          "lines": [
+            "タスク {taskId}",
+            "受け入れの条件: {acceptance|join:／}",
+            { "value": "今回しない事: {outOfScope|join:／}", "when": { "path": "outOfScope", "empty": false } }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "タスクが終わっても、体験を確かめた証拠がそろうまでは達成になりません。", "tone": "soft" }
+  ]
+}

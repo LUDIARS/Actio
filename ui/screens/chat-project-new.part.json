@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-project-new",
+  "title": "チームのプロジェクトを作る所",
+  "props": { "team": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.chat", "empty": true } },
+    {
+      "type": "fold",
+      "title": "このチームにプロジェクトを作る",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "code", "label": "コード", "input": "text", "required": true, "max": 64 },
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 }
+          ],
+          "submit": {
+            "label": "作る",
+            "op": "chat.create-project",
+            "input": { "team": "{$props.team}" },
+            "confirm": "プロジェクト「{$input.name}」({$input.code}) を、このチームに作ります。",
+            "done": "作りました。",
+            "screen": "/tasks/chat?teamId={$props.team}"
+          }
+        }
+      ],
+      "when": { "path": "$reads.chat.canManage", "is": true }
+    }
+  ]
+}

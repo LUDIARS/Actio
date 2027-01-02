@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "webhooks",
+  "title": "通知を送る先",
+  "needs": [{ "part": "webhook-list", "why": "外へ届いているか、止まっていないかを見ます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "届いた通知", "go": "notices" },
+        { "type": "link", "label": "通知を送る先", "go": "webhooks" },
+        { "type": "link", "label": "通知の文のひな型", "go": "notice-templates" }
+      ]
+    },
+    { "type": "part", "part": "webhook-list" }
+  ]
+}

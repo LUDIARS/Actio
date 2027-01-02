@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-commands",
+  "title": "Discord のコマンドの登録",
+  "props": { "team": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.chat", "empty": true } },
+    {
+      "type": "fold",
+      "title": "Discord のコマンドを登録する",
+      "body": [
+        {
+          "type": "text",
+          "value": "先に、Discord の公開鍵を配備の設定に入れ、Discord の開発者の画面で、応答の送り先をこのサーバーの /api/chat/commands/discord/{$props.team}/interactions にします。外から開けない置き方では使えません。",
+          "tone": "soft"
+        },
+        {
+          "type": "action",
+          "label": "コマンドを登録する",
+          "op": "chat.register-commands",
+          "input": { "team": "{$props.team}" },
+          "confirm": "このチームがつないだ Discord のサーバーに、バックログに追加するコマンドを登録します。",
+          "done": "登録しました。",
+          "screen": "/tasks/chat?teamId={$props.team}"
+        }
+      ],
+      "when": [{ "path": "$reads.chat.canManage", "is": true }, { "path": "$reads.chat.mode", "is": "discord" }]
+    }
+  ]
+}

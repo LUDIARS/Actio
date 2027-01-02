@@ -1,0 +1,33 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-split",
+ "title": "分けた方がよいタスク",
+ "address": "#pm-split",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-split","why":"大きすぎるタスクを、始める前に分けます。"}],
+ "parts": ["pm-split"],
+ "reads": [
+  {
+   "op": "pm-report.split",
+   "level": "read",
+   "about": "分けた方がよいタスク",
+   "route": "GET /api/pm/projects/:id/analytics/decomposition",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "recommendations[].dependencyCount": {"type":"integer","text":"整数","required":true},
+    "recommendations[].estimatedHours": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "recommendations[].onCriticalPath": {"type":"boolean","text":"真偽","required":true},
+    "recommendations[].reason": {"type":"string","text":"文字","required":true},
+    "recommendations[].taskId": {"type":"string","text":"文字","required":true},
+    "recommendations[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["分けた方がよいタスクはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-split"]
+  }
+ ],
+ "acts": [],
+ "links": ["#pm-bugs","#pm-critical-path","#pm-progress","#pm-project","#pm-split","#pm-task"]
+}

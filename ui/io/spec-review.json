@@ -1,0 +1,104 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "spec-review",
+ "title": "仕様を読み合わせる",
+ "address": "#spec-review",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":"","spec":""},
+ "needs": [{"part":"spec-detail","why":"仕様の中身と、受け入れの条件を読みます。"},{"part":"spec-register","why":"実装との違いを書いて、タスクにします。"}],
+ "parts": ["spec-detail","spec-register"],
+ "reads": [
+  {
+   "op": "specs.show",
+   "level": "read",
+   "about": "仕様 1 つと、もう登録してあるタスク",
+   "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/specs/:sid",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "spec": {"type":"string","required":true,"from":["{$props.spec}"]}
+   },
+   "output": {
+    "acceptance[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "acceptance[].text": {"type":"string","text":"文字","required":true},
+    "existingTask": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "existingTask.estimatedMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "existingTask.fingerprint": {"type":"string","text":"文字","required":false},
+    "existingTask.id": {"type":"string","text":"文字","required":false},
+    "existingTask.requirements": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "fingerprint": {"type":"string","text":"文字","required":true},
+    "spec.code": {"type":"string","text":"文字","required":true},
+    "spec.description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "spec.postconditions": {"type":"array","text":"文字の並び","required":false},
+    "spec.preconditions": {"type":"array","text":"文字の並び","required":false},
+    "spec.priority": {"type":"string","text":"文字","required":true},
+    "spec.status": {"type":"string","text":"文字","required":true},
+    "spec.title": {"type":"string","text":"文字","required":true},
+    "spec.version": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["受け入れの条件は書いてありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください": "仕様を持つ Pf につながりません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "Pf の仕様を取得できません": "仕様を Pf から読めません。"
+   },
+   "note": "答えには、対象を並べた targets もある。中の形は決まっていないので、画面では使わない。",
+   "parts": ["spec-detail","spec-register"]
+  },
+  {
+   "op": "team-members.list",
+   "level": "read",
+   "about": "チームのメンバー (人と AI)",
+   "route": "GET /api/teams/:teamId/members",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "members": {"type":"array","text":"並び","required":true},
+    "members[].callName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "members[].kind": {"type":"string","enum":["ai","human"],"text":"`ai` `human`","required":true},
+    "members[].userId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "人の名前は返らない。",
+   "parts": ["spec-register"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "specs.register",
+   "level": "write",
+   "about": "仕様を読み合わせた結果で、バックログに登録するか、登録してある物を直す",
+   "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/specs/:sid/backlog",
+   "input": {
+    "assigneeId": {"type":"string","required":true,"from":["入力欄「担当」"]},
+    "deadline": {"type":"string","description":"ISO 8601 の時刻","required":true,"from":["入力欄「締め切り」"]},
+    "estimatedMinutes": {"type":"integer","required":true,"from":["入力欄「見積り (分)」"]},
+    "reviewNote": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「読み合わせた結果と、残っている作業」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "spec": {"type":"string","required":true,"from":["{$props.spec}"]},
+    "fingerprint": {"type":"string","required":true,"from":["{$reads.spec.fingerprint}"]},
+    "existingFingerprint": {"type":["string","null"],"required":false,"from":["{$reads.spec.existingTask.fingerprint}"]}
+   },
+   "confirm": true,
+   "output": {"created":{"type":"boolean","text":"真偽","required":true}},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "確認後に Pf 仕様が変更されています。再精査してください": "読んだ後に仕様が変わりました。読み直してください。",
+    "廃止された仕様は登録できません": "廃止された仕様は登録できません。",
+    "精査後に登録済みタスクが変更されています。再読み込みしてください": "読んだ後に、登録してあるタスクが変わりました。読み直してください。",
+    "チームの担当者を指定してください": "担当は、このチームのメンバーから選んでください。",
+    "完了済みタスクの仕様は上書きできません。追加分を別のバックログとして登録してください": "終わったタスクは書き直せません。足りない分は、「作った物を確かめる」で足してください。",
+    "登録前の Pf 仕様再確認に失敗しました": "登録の前に仕様を読み直せませんでした。もう一度試してください。"
+   },
+   "parts": ["spec-register"]
+  }
+ ],
+ "links": ["#specs","/tasks/{$reads.spec.existingTask.id}/detail"]
+}

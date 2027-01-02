@@ -1,0 +1,396 @@
+{
+  "pm-projects.list": {
+    "level": "read",
+    "about": "外とつないだプロジェクト",
+    "route": "GET /api/pm/projects",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "output": {
+      "projects": [
+        {
+          "id": "text",
+          "name": "text",
+          "source": "=github|notion",
+          "syncIntervalMinutes": "integer",
+          "lastSyncedAt?": "iso?",
+          "ownerId": "text",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Database unavailable"],
+    "note": "答えには sourceConfig、lastSyncResult、reminderSettings もある。画面では使わない。"
+  },
+  "pm-projects.show": {
+    "level": "read",
+    "about": "プロジェクト 1 つ",
+    "route": "GET /api/pm/projects/:id",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "id": "text",
+      "name": "text",
+      "source": "=github|notion",
+      "syncIntervalMinutes": "integer",
+      "lastSyncedAt?": "iso?",
+      "ownerId": "text",
+      "createdAt": "iso",
+      "updatedAt": "iso"
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-projects.remove": {
+    "level": "human",
+    "about": "プロジェクトを消す",
+    "route": "DELETE /api/pm/projects/:id",
+    "at": "cpp/areas/pm/routes.cpp",
+    "find": "route(\"DELETE\", \"/api/pm/projects/{id}\"",
+    "input": { "id": "text" },
+    "output": { "deleted": "flag" },
+    "errors": ["Authentication required", "Project not found", "Database unavailable", "同期中のため削除できません", "PM operation service unavailable"]
+  },
+  "pm-projects.sync": {
+    "level": "write",
+    "about": "外のタスクと、いま合わせる",
+    "route": "POST /api/pm/projects/:id/sync",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "result": {
+        "created": "integer",
+        "updated": "integer",
+        "closed": "integer",
+        "unchanged": "integer",
+        "conflicts": "integer",
+        "errors": ["text"],
+        "attemptedAt?": "iso?",
+        "finishedAt?": "iso?"
+      },
+      "lastSyncedAt?": "iso?"
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable", "PM operation service unavailable", "Invalid PM operation response"],
+    "note": "もう合わせている途中なら「プロジェクト … は同期中です」の文を返す (文の中に ID が入るので、断りの語の一覧には書けない)。"
+  },
+  "pm-projects.sync-state": {
+    "level": "read",
+    "about": "外のタスクと合わせる動きの様子",
+    "route": "GET /api/pm/projects/:id/sync/status",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "projectId": "text",
+      "lastSyncedAt?": "iso?",
+      "status": "=idle|syncing|error",
+      "lastResult": {
+        "?": true,
+        "created": "integer",
+        "updated": "integer",
+        "closed": "integer",
+        "unchanged": "integer",
+        "conflicts": "integer",
+        "errors": ["text"],
+        "attemptedAt?": "iso?",
+        "finishedAt?": "iso?"
+      }
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable", "PM operation service unavailable"]
+  },
+  "pm-tasks.list": {
+    "level": "read",
+    "about": "プロジェクトのタスク",
+    "route": "GET /api/pm/projects/:id/tasks",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "tasks": [
+        {
+          "id": "text",
+          "projectId": "text",
+          "externalId": "text",
+          "externalUrl?": "text?",
+          "title": "text",
+          "description?": "text?",
+          "status": "=open|in_progress|review|closed",
+          "priority": "=low|medium|high|critical",
+          "assignees": ["text"],
+          "labels": ["text"],
+          "dueDate?": "text?",
+          "milestoneExternalId?": "text?",
+          "milestoneName?": "text?",
+          "estimatedHours?": "number?",
+          "blockedBy": ["text"],
+          "dirtyFlag": "integer",
+          "localUpdatedAt?": "iso?",
+          "externalUpdatedAt?": "iso?",
+          "lastSyncedAt?": "iso?",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-tasks.show": {
+    "level": "read",
+    "about": "タスク 1 つ",
+    "route": "GET /api/pm/tasks/:id",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "id": "text",
+      "projectId": "text",
+      "externalId": "text",
+      "externalUrl?": "text?",
+      "title": "text",
+      "description?": "text?",
+      "status": "=open|in_progress|review|closed",
+      "priority": "=low|medium|high|critical",
+      "assignees": ["text"],
+      "labels": ["text"],
+      "dueDate?": "text?",
+      "milestoneExternalId?": "text?",
+      "milestoneName?": "text?",
+      "estimatedHours?": "number?",
+      "blockedBy": ["text"],
+      "dirtyFlag": "integer",
+      "localUpdatedAt?": "iso?",
+      "externalUpdatedAt?": "iso?",
+      "lastSyncedAt?": "iso?",
+      "createdAt": "iso",
+      "updatedAt": "iso"
+    },
+    "errors": ["Authentication required", "Task not found", "Database unavailable"]
+  },
+  "pm-tasks.validation": {
+    "level": "read",
+    "about": "前に確かめた、タスクの書き方の結果",
+    "route": "GET /api/pm/tasks/:id/validation",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "id": "text",
+      "taskId": "text",
+      "score": "integer",
+      "issues": [{ "type": "text", "message": "text", "severity": "=error|warning|info" }],
+      "suggestions": ["text"],
+      "validatedAt": "iso"
+    },
+    "errors": ["Authentication required", "No validation found", "Database unavailable"],
+    "note": "まだ確かめていない時は、No validation found で断る。"
+  },
+  "pm-tasks.validate": {
+    "level": "write",
+    "about": "タスクの書き方を確かめ、結果を残す",
+    "route": "POST /api/pm/tasks/:id/validate",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "taskId": "text",
+      "validatedAt": "iso",
+      "score": "integer",
+      "issues": [{ "type": "text", "message": "text", "severity": "=error|warning|info" }],
+      "suggestions": ["text"]
+    },
+    "errors": ["Authentication required", "Task not found", "Database unavailable"]
+  },
+  "pm-tasks.commits": {
+    "level": "read",
+    "about": "タスクに関わる変更の記録",
+    "route": "GET /api/pm/tasks/:id/related-commits",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "taskId": "text",
+      "relatedCommits": [{ "hash": "text", "message": "text", "author": "text", "date": "iso" }],
+      "affectedFiles": ["text"],
+      "error?": "text?"
+    },
+    "errors": ["Authentication required", "Task not found", "Database unavailable"],
+    "note": "GitHub を読むので、時間がかかる。"
+  },
+  "pm-tasks.tests": {
+    "level": "read",
+    "about": "タスクに当たるテスト",
+    "route": "GET /api/pm/tasks/:id/test-coverage",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": { "taskId": "text", "testFiles": ["text"], "testCoverage": "=found|missing|unknown", "error?": "text?" },
+    "errors": ["Authentication required", "Task not found", "Database unavailable"],
+    "note": "GitHub を読むので、時間がかかる。"
+  },
+  "pm-conflicts.list": {
+    "level": "read",
+    "about": "Actio と外の両方で変わり、どちらを採るか決まっていない物",
+    "route": "GET /api/pm/projects/:id/conflicts",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "conflicts": [
+        {
+          "id": "text",
+          "taskId": "text",
+          "projectId": "text",
+          "localVersion": {
+            "title": "text",
+            "description?": "text?",
+            "status": "=open|in_progress|review|closed",
+            "priority": "=low|medium|high|critical",
+            "assignees": ["text"],
+            "labels": ["text"],
+            "dueDate?": "text?",
+            "milestoneExternalId?": "text?",
+            "milestoneName?": "text?"
+          },
+          "externalVersion": {
+            "title": "text",
+            "description?": "text?",
+            "status": "=open|in_progress|review|closed",
+            "priority": "=low|medium|high|critical",
+            "assignees": ["text"],
+            "labels": ["text"],
+            "dueDate?": "text?",
+            "milestoneExternalId?": "text?",
+            "milestoneName?": "text?"
+          },
+          "baseVersion": {
+            "title": "text",
+            "description?": "text?",
+            "status": "=open|in_progress|review|closed",
+            "priority": "=low|medium|high|critical",
+            "assignees": ["text"],
+            "labels": ["text"],
+            "dueDate?": "text?",
+            "milestoneExternalId?": "text?",
+            "milestoneName?": "text?"
+          },
+          "resolution?": "text?",
+          "status": "text",
+          "createdAt": "iso",
+          "resolvedAt?": "iso?"
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-conflicts.resolve": {
+    "level": "write",
+    "about": "どちらを採るか決める",
+    "route": "POST /api/pm/conflicts/:id/resolve",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text", "resolution": "=force_external|keep_local" },
+    "output": { "message": "text", "conflictId": "text", "resolution": "text", "dirty": "flag" },
+    "errors": ["Authentication required", "Conflict not found", "このコンフリクトは解決済みです", "Invalid request", "Database unavailable", "Invalid JSON body"]
+  },
+  "pm-conflicts.merge": {
+    "level": "write",
+    "about": "AI に 2 つを合わせさせる",
+    "route": "POST /api/pm/conflicts/:id/auto-merge",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": { "message": "text", "conflictId": "text", "resolution": "text", "dirty": "flag" },
+    "errors": ["Authentication required", "Conflict not found", "このコンフリクトは解決済みです", "Invalid request", "Database unavailable", "LLM マージの提供元が未設定です。手動で解決してください"],
+    "note": "合わせられなかった時は「LLM マージに失敗しました: …」の文を返す (文が毎回変わるので、断りの語の一覧には書けない)。"
+  },
+  "pm-reminders.show": {
+    "level": "read",
+    "about": "納期の知らせの決まり",
+    "route": "GET /api/pm/projects/:id/reminders",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": { "deadlineWarningDays": "integer", "dailyCheckEnabled": "flag", "dailyCheckTime": "text", "overdueCheckEnabled": "flag" },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-reminders.save": {
+    "level": "write",
+    "about": "納期の知らせの決まりを保存する",
+    "route": "PUT /api/pm/projects/:id/reminders",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text", "deadlineWarningDays": "integer", "dailyCheckEnabled": "flag", "dailyCheckTime": "text:5", "overdueCheckEnabled": "flag" },
+    "output": { "deadlineWarningDays": "integer", "dailyCheckEnabled": "flag", "dailyCheckTime": "text", "overdueCheckEnabled": "flag" },
+    "errors": ["Authentication required", "Project not found", "Database unavailable", "Invalid request", "Invalid JSON body"]
+  },
+  "pm-reminders.try": {
+    "level": "write",
+    "about": "いま知らせると何が入るかを見る。だれにも送らない",
+    "route": "POST /api/pm/projects/:id/reminders/test",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "message": "text",
+      "settings": { "deadlineWarningDays": "integer", "dailyCheckEnabled": "flag", "dailyCheckTime": "text", "overdueCheckEnabled": "flag" },
+      "warningCount": "integer",
+      "overdueCount": "integer",
+      "warningTasks": [{ "id": "text", "title": "text", "dueDate": "text" }],
+      "overdueTasks": [{ "id": "text", "title": "text", "dueDate": "text" }]
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-report.progress": {
+    "level": "read",
+    "about": "進み具合と、終わりの見込み",
+    "route": "GET /api/pm/projects/:id/analytics/progress",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "projectId": "text",
+      "totalTasks": "integer",
+      "completedTasks": "integer",
+      "completionRate": "number",
+      "projectedCompletionDate?": "text?",
+      "tasksByStatus": { "open?": "integer", "in_progress?": "integer", "review?": "integer", "closed?": "integer" },
+      "tasksByPriority": { "*": "integer" },
+      "forecast": {
+        "windowDays": "integer",
+        "projectedCompletionDate?": "text?",
+        "assignees": [{ "assignee": "text", "remainingTasks": "integer", "velocityPerDay": "number", "daysToFinish?": "number?" }]
+      }
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"],
+    "note": "completionRate は 0 から 1 の数。"
+  },
+  "pm-report.critical-path": {
+    "level": "read",
+    "about": "遅れると全体が遅れるタスクのつながり",
+    "route": "GET /api/pm/projects/:id/analytics/critical-path",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "path": [{ "taskId": "text", "title": "text", "estimatedDays": "number", "status": "=open|in_progress|review|closed", "assignee?": "text?" }],
+      "totalEstimatedDays": "number",
+      "projectedCompletionDate?": "text?",
+      "riskLevel": "=low|medium|high|critical"
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-report.split": {
+    "level": "read",
+    "about": "分けた方がよいタスク",
+    "route": "GET /api/pm/projects/:id/analytics/decomposition",
+    "at": "cpp/src/http/pm_routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "recommendations": [{ "taskId": "text", "title": "text", "reason": "text", "estimatedHours?": "number?", "dependencyCount": "integer", "onCriticalPath": "flag" }]
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"]
+  },
+  "pm-report.bugs": {
+    "level": "read",
+    "about": "不具合が見つかり切る見込み",
+    "route": "GET /api/pm/projects/:id/analytics/gompertz",
+    "at": "cpp/areas/pm/routes.cpp",
+    "input": { "id": "text" },
+    "output": {
+      "projectId": "text",
+      "generatedAt": "iso",
+      "totalBugsFound": "integer",
+      "totalBugsFixed": "integer",
+      "estimatedTotalBugs": "number",
+      "convergenceDate?": "text?",
+      "confidenceLevel": "number",
+      "dataPoints": [{ "date": "text", "cumulativeFound": "integer", "cumulativeFixed": "integer", "predicted": "number" }],
+      "message?": "text?"
+    },
+    "errors": ["Authentication required", "Project not found", "Database unavailable"],
+    "note": "confidenceLevel は 0 から 1 の数。数が足りない時は、message に訳が入る。"
+  }
+}

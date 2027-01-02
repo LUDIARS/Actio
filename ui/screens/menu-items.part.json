@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "menu-items",
+  "title": "メニューに出す画面",
+  "reads": { "menu": { "op": "menu.list" } },
+  "state": { "category": "" },
+  "words": { "category": { "schedule": "予定", "task": "タスク", "other": "その他" } },
+  "body": [
+    {
+      "type": "filter",
+      "state": "category",
+      "label": "分類",
+      "all": "すべて",
+      "options": [{ "value": "schedule", "label": "予定" }, { "value": "task", "label": "タスク" }, { "value": "other", "label": "その他" }]
+    },
+    { "type": "text", "value": "変えられるのは、管理者とグループリーダーです。", "tone": "soft", "when": { "path": "$reads.menu.canSwitch", "is": false } },
+    {
+      "type": "list",
+      "from": "$reads.menu.items",
+      "key": "id",
+      "where": { "path": "category", "is": "{$state.category}" },
+      "empty": "この分類の画面はありません。",
+      "title": "{title}",
+      "badges": [
+        { "value": "{category|words:category}" },
+        { "value": "出している", "tone": "good", "when": { "path": "shown", "is": true } },
+        { "value": "隠している", "tone": "soft", "when": { "path": "shown", "is": false } }
+      ],
+      "lines": ["{about}"],
+      "body": [
+        {
+          "type": "action",
+          "label": "隠す",
+          "op": "menu.switch",
+          "input": { "id": "{id}", "shown": false },
+          "done": "隠しました。",
+          "when": [{ "path": "shown", "is": true }, { "path": "$reads.menu.canSwitch", "is": true }]
+        },
+        {
+          "type": "action",
+          "label": "出す",
+          "op": "menu.switch",
+          "input": { "id": "{id}", "shown": true },
+          "done": "出しました。",
+          "when": [{ "path": "shown", "is": false }, { "path": "$reads.menu.canSwitch", "is": true }]
+        }
+      ]
+    }
+  ]
+}

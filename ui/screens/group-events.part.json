@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-events",
+  "title": "グループの日を決めた予定",
+  "props": { "group": { "type": "text" } },
+  "reads": { "group": { "op": "groups.show", "input": { "id": "{$props.group}" } } },
+  "words": {
+    "kind": { "event": "行事", "holiday": "休日", "examination_period": "審査会の期間", "custom": "その他" },
+    "kindTone": { "event": "accent", "holiday": "bad", "examination_period": "warn", "custom": "plain" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "行事や休日",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.group.group.events",
+          "key": "id",
+          "sort": [{ "by": "date" }],
+          "empty": "まだありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{eventType|words:kind}", "tone": "{eventType|words:kindTone}" }],
+          "lines": [
+            { "value": [{ "when": { "path": "endDate", "empty": false }, "value": "{date} ～ {endDate}" }, "{date}"] },
+            { "value": "{description}", "when": { "path": "description", "empty": false } }
+          ],
+          "body": [
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "groups.remove-event",
+              "input": { "id": "{$props.group}", "eventId": "{id}" },
+              "look": "danger",
+              "confirm": "「{title}」({date}) を消します。グループの全員の予定から消え、戻せません。",
+              "done": "消しました。",
+              "screen": "/groups?group={$props.group}"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "予定を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "title", "label": "題名", "input": "text", "required": true, "max": 200 },
+                {
+                  "name": "eventType",
+                  "label": "種類",
+                  "input": "select",
+                  "required": true,
+                  "value": "event",
+                  "options": [
+                    { "value": "event", "label": "行事" },
+                    { "value": "holiday", "label": "休日" },
+                    { "value": "examination_period", "label": "審査会の期間" },
+                    { "value": "custom", "label": "その他" }
+                  ]
+                },
+                { "name": "date", "label": "始まる日", "input": "date", "required": true },
+                { "name": "endDate", "label": "終わる日", "input": "date", "hint": "何日か続く時だけ入れます。" },
+                { "name": "description", "label": "説明", "input": "text", "max": 2000 }
+              ],
+              "submit": { "label": "足す", "op": "groups.add-event", "input": { "id": "{$props.group}" }, "done": "足しました。" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "help-admin",
+  "title": "管理者の仕事",
+  "body": [
+    {
+      "type": "section",
+      "title": "管理者の仕事",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "登録している人", "value": "名前、役割、入っているグループを見ます。役割は Cernere で変えます。" },
+            { "label": "設定", "value": "アプリの名前と、ログインの長さを変えます。データの持ち出しもできます。" },
+            { "label": "操作の記録", "value": "だれがデータを変えたかを見ます。" },
+            { "label": "鍵の名前", "value": "外から受け取った鍵の名前だけを見ます。" }
+          ]
+        }
+      ]
+    }
+  ]
+}

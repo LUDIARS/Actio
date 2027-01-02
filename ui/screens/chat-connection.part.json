@@ -1,0 +1,122 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-connection",
+  "title": "チャットのつなぎ先",
+  "props": { "team": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "words": { "mode": { "discord": "Discord のボットから直接", "concordia": "Cc を通す" }, "platform": { "discord": "Discord", "slack": "Slack" } },
+  "body": [
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "つなぎ方", "value": "{$reads.chat.mode|words:mode}" },
+        { "label": "議論の判断", "value": [{ "when": { "path": "$reads.chat.diConfigured", "is": true }, "value": "使える" }, "設定されていない"] }
+      ],
+      "when": { "path": "$reads.chat", "empty": false }
+    },
+    {
+      "type": "list",
+      "from": ["$reads.chat.health", "$reads.chat.discussionHealth"],
+      "key": "at",
+      "where": { "path": "error", "empty": false },
+      "title": "{error}",
+      "lines": ["{at|datetime}"]
+    },
+    {
+      "type": "list",
+      "from": "$reads.chat.connections",
+      "key": "workspaceId",
+      "empty": "つなぎ先はまだありません。",
+      "title": "{platform|words:platform} {workspaceId}",
+      "badges": [
+        { "value": "動いている", "tone": "good", "when": { "path": "enabled", "is": true } },
+        { "value": "止めてある", "tone": "soft", "when": { "path": "enabled", "is": false } }
+      ],
+      "lines": ["受付のチャンネル {backlogChannelId}、朝のまとめ {dailyAt} ({timezone})"],
+      "body": [
+        {
+          "type": "fold",
+          "title": "直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "platform",
+                  "label": "相手",
+                  "input": "select",
+                  "required": true,
+                  "value": "{platform}",
+                  "options": [{ "value": "discord", "label": "Discord" }, { "value": "slack", "label": "Slack" }]
+                },
+                { "name": "workspaceId", "label": "サーバーかワークスペースの ID", "input": "text", "required": true, "max": 200, "value": "{workspaceId}" },
+                { "name": "backlogChannelId", "label": "受付のチャンネルの ID", "input": "text", "required": true, "max": 200, "value": "{backlogChannelId}" },
+                { "name": "categoryId", "label": "チャンネルを作る所の ID", "input": "text", "max": 200, "value": "{categoryId}", "blank": "" },
+                { "name": "archiveCategoryId", "label": "しまう所の ID", "input": "text", "max": 200, "value": "{archiveCategoryId}", "blank": "" },
+                {
+                  "name": "tokenRef",
+                  "label": "ボットの鍵を置いた所の名前",
+                  "input": "text",
+                  "max": 200,
+                  "value": "{tokenRef}",
+                  "hint": "鍵そのものは書きません。",
+                  "blank": ""
+                },
+                { "name": "dailyAt", "label": "朝のまとめの時刻", "input": "text", "required": true, "max": 5, "value": "{dailyAt}" },
+                { "name": "timezone", "label": "時刻の地域", "input": "text", "required": true, "max": 64, "value": "{timezone}" },
+                { "name": "enabled", "label": "受付と投稿を動かす", "input": "checkbox", "value": "{enabled}" }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "chat.save-connection",
+                "input": { "team": "{$props.team}", "revision": "{revision}", "enabled": "{$input.enabled}" },
+                "confirm": "{$input.platform|words:platform} のチャンネル {$input.backlogChannelId} とのつなぎ方を変えます。",
+                "done": "保存しました。",
+                "screen": "/tasks/chat?teamId={$props.team}"
+              }
+            }
+          ],
+          "when": { "path": "$reads.chat.canManage", "is": true }
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "初めてつなぐ",
+      "body": [
+        { "type": "text", "value": "ふつうのチャンネルを選びます。初めてつなぐのは、管理者です。", "tone": "soft" },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "platform",
+              "label": "相手",
+              "input": "select",
+              "required": true,
+              "value": "discord",
+              "options": [{ "value": "discord", "label": "Discord" }, { "value": "slack", "label": "Slack" }]
+            },
+            { "name": "workspaceId", "label": "サーバーかワークスペースの ID", "input": "text", "required": true, "max": 200 },
+            { "name": "backlogChannelId", "label": "受付のチャンネルの ID", "input": "text", "required": true, "max": 200 },
+            { "name": "categoryId", "label": "チャンネルを作る所の ID", "input": "text", "max": 200 },
+            { "name": "archiveCategoryId", "label": "しまう所の ID", "input": "text", "max": 200 },
+            { "name": "tokenRef", "label": "ボットの鍵を置いた所の名前", "input": "text", "max": 200, "hint": "鍵そのものは書きません。" },
+            { "name": "dailyAt", "label": "朝のまとめの時刻", "input": "text", "required": true, "max": 5, "value": "09:00" },
+            { "name": "timezone", "label": "時刻の地域", "input": "text", "required": true, "max": 64, "value": "Asia/Tokyo" },
+            { "name": "enabled", "label": "受付と投稿を動かす", "input": "checkbox" }
+          ],
+          "submit": {
+            "label": "つなぐ",
+            "op": "chat.save-connection",
+            "input": { "team": "{$props.team}", "revision": 0, "enabled": "{$input.enabled}" },
+            "confirm": "{$input.platform|words:platform} のチャンネル {$input.backlogChannelId} につなぎます。",
+            "done": "つなぎました。",
+            "screen": "/tasks/chat?teamId={$props.team}"
+          }
+        }
+      ],
+      "when": [{ "path": "$reads.chat.canManage", "is": true }, { "path": "$reads.chat.connections", "empty": true }]
+    }
+  ]
+}

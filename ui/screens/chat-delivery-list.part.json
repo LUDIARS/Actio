@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-delivery-list",
+  "title": "チャットへ送る物の様子",
+  "props": { "team": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "words": {
+    "state": { "queued": "送るのを待っている", "sending": "送っている", "unknown": "届いたか分からない", "failed": "失敗した" },
+    "stateTone": { "queued": "soft", "sending": "accent", "unknown": "warn", "failed": "bad" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "送る物",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.chat.outbox",
+          "key": "id",
+          "empty": "待っている物はありません。",
+          "title": "{kind}",
+          "badges": [{ "value": "{state|words:state}", "tone": "{state|words:stateTone}" }],
+          "lines": [{ "value": "{error}", "tone": "bad", "when": { "path": "error", "empty": false } }],
+          "body": [
+            {
+              "type": "fold",
+              "title": "もう一度送ってよいと決める",
+              "body": [
+                { "type": "text", "value": "2 重に投稿されるおそれがあります。先に、チャットの側の投稿とチャンネルを見てください。", "tone": "soft" },
+                {
+                  "type": "form",
+                  "fields": [
+                    { "name": "checkedExternalState", "label": "チャットの側を見て、もう一度送る必要があると判断した", "input": "checkbox", "required": true },
+                    { "name": "reason", "label": "見た事と、送る訳", "input": "text", "required": true, "max": 2000 }
+                  ],
+                  "submit": {
+                    "label": "もう一度送ってよい",
+                    "op": "chat.retry-delivery",
+                    "input": { "team": "{$props.team}", "delivery": "{id}", "expectedState": "{state}" },
+                    "confirm": "「{kind}」をもう一度送ります。届いていた時は、同じ投稿が 2 つになります。",
+                    "done": "送る順番に戻しました。",
+                    "screen": "/tasks/chat?teamId={$props.team}"
+                  }
+                }
+              ],
+              "when": [{ "path": "state", "in": ["unknown", "failed"] }, { "path": "$reads.chat.canManage", "is": true }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

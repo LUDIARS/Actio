@@ -1,0 +1,38 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "profile-notices",
+  "title": "受け取る通知",
+  "reads": { "pref": { "op": "preferences.show", "input": { "key": "notify.task.self_completion" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.pref", "empty": true } },
+    {
+      "type": "section",
+      "title": "受け取る通知",
+      "body": [
+        {
+          "type": "text",
+          "value": "自分で終わらせたタスクの、完了の通知を受け取ります。",
+          "when": [{ "path": "$reads.pref.value", "not": "false" }, { "path": "$reads.pref", "empty": false }]
+        },
+        { "type": "text", "value": "自分で終わらせたタスクの通知は受け取りません。ほかの人が終わらせた時だけ届きます。", "when": { "path": "$reads.pref.value", "is": "false" } },
+        {
+          "type": "action",
+          "label": "受け取らない",
+          "op": "preferences.save",
+          "input": { "key": "notify.task.self_completion", "value": "false" },
+          "done": "変えました。",
+          "when": [{ "path": "$reads.pref.value", "not": "false" }, { "path": "$reads.pref", "empty": false }]
+        },
+        {
+          "type": "action",
+          "label": "受け取る",
+          "op": "preferences.save",
+          "input": { "key": "notify.task.self_completion", "value": "true" },
+          "done": "変えました。",
+          "when": { "path": "$reads.pref.value", "is": "false" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-conflict-count",
+  "title": "決まっていないぶつかりの数",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": [] },
+  "reads": { "conflicts": { "op": "pm-conflicts.list", "input": { "id": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "path": "$reads.conflicts", "empty": true }
+    },
+    {
+      "type": "text",
+      "value": "どちらを採るか決まっていない物が {$reads.conflicts.conflicts|count} 件あります。",
+      "tone": "warn",
+      "when": { "path": "$reads.conflicts.conflicts", "empty": false }
+    },
+    { "type": "link", "label": "決める", "emit": { "event": "open" }, "when": { "path": "$reads.conflicts.conflicts", "empty": false } }
+  ]
+}

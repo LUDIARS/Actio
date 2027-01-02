@@ -1,0 +1,80 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "phase-state",
+  "title": "いまの段",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "now": { "op": "phase.show", "input": { "team": "{$props.team}", "sprint": "{$props.sprint}" } } },
+  "words": {
+    "phase": { "planning": "計画", "implementation": "実装", "acceptance": "受入確認", "retrospective": "振り返り", "next_planning": "次スプリントの計画" },
+    "guide": {
+      "planning": "目標、対象、期間、容量を確かめ、人の承認で始めます。",
+      "implementation": "入っているタスクの全部ができあがるのを待っています。途中の相談と保留もできます。",
+      "acceptance": "実装ができました。人が受け入れを確かめます。足りなければ、同じスプリントへ差し戻してください。",
+      "retrospective": "成果、足りなかった事、学び、直す事を書き、人が確定します。",
+      "next_planning": "次の目標、対象、期間、容量を選び、人が次のスプリントを始める承認をします。"
+    },
+    "delivery": { "pending": "知らせを送るのを待っています。", "delivered": "知らせを送りました。", "failed": "知らせを送れませんでした。", "unknown": "知らせが届いたか確かめています。" },
+    "deliveryTone": { "pending": "soft", "delivered": "good", "failed": "bad", "unknown": "warn" }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.now", "empty": true } },
+    {
+      "type": "row",
+      "body": [
+        { "type": "stat", "label": "いまの段", "value": "{$reads.now.state.phase|words:phase}", "when": { "path": "$reads.now", "empty": false } },
+        {
+          "type": "stat",
+          "label": "できあがったタスク",
+          "value": "{$reads.now.tasks|count} 件の対象",
+          "tone": "plain",
+          "when": { "path": "$reads.now", "empty": false }
+        }
+      ]
+    },
+    { "type": "text", "value": "保留中です。", "tone": "warn", "when": { "path": "$reads.now.state.held", "is": true } },
+    { "type": "text", "value": "{$reads.now.state.phase|words:guide}", "when": { "path": "$reads.now", "empty": false } },
+    { "type": "text", "value": "対象の全部を確かめられていません。読み直してください。", "tone": "bad", "when": { "path": "$reads.now.complete", "is": false } },
+    { "type": "text", "value": "自動で回しているスプリントです。手での判断はできません。", "tone": "accent", "when": { "path": "$reads.now.autonomous", "is": true } },
+    {
+      "type": "section",
+      "title": "直してから出し直すタスク",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.now.tasks",
+          "key": "id",
+          "where": { "path": "$reads.now.state.reworkTaskIds", "has": "{id}" },
+          "empty": "対象のタスクは、いまのスプリントにありません。",
+          "title": "{title}"
+        }
+      ],
+      "when": { "path": "$reads.now.state.reworkTaskIds", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "相談の知らせ",
+      "body": [
+        {
+          "type": "text",
+          "value": "{$reads.now.delivery.status|words:delivery}",
+          "tone": "{$reads.now.delivery.status|words:deliveryTone}",
+          "when": { "path": "$reads.now", "empty": false }
+        },
+        {
+          "type": "text",
+          "value": "{$reads.now.delivery.lastError}",
+          "tone": "bad",
+          "when": { "path": "$reads.now.delivery.lastError", "empty": false }
+        },
+        {
+          "type": "link",
+          "label": "会話で相談する",
+          "to": "{$reads.now.delivery.threadUrl}",
+          "when": { "path": "$reads.now.delivery.threadUrl", "empty": false }
+        },
+        { "type": "text", "value": "会話だけでは承認になりません。", "tone": "soft" }
+      ]
+    }
+  ]
+}

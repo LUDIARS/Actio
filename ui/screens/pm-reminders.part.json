@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-reminders",
+  "title": "納期の知らせの決まり",
+  "props": { "project": { "type": "text" } },
+  "reads": { "rule": { "op": "pm-reminders.show", "input": { "id": "{$props.project}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.rule", "empty": true } },
+    {
+      "type": "fold",
+      "title": "納期の知らせ",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "deadlineWarningDays",
+              "label": "納期の何日前から知らせるか",
+              "input": "number",
+              "required": true,
+              "value": "{$reads.rule.deadlineWarningDays}",
+              "hint": "0 日から 30 日"
+            },
+            {
+              "name": "dailyCheckTime",
+              "label": "毎日知らせる時刻",
+              "input": "text",
+              "required": true,
+              "max": 5,
+              "value": "{$reads.rule.dailyCheckTime}",
+              "hint": "例: 09:00"
+            },
+            { "name": "overdueCheckEnabled", "label": "納期を過ぎた物も知らせる", "input": "checkbox", "value": "{$reads.rule.overdueCheckEnabled}" },
+            { "name": "dailyCheckEnabled", "label": "毎日知らせる", "input": "checkbox", "value": "{$reads.rule.dailyCheckEnabled}" }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "pm-reminders.save",
+            "input": { "id": "{$props.project}", "overdueCheckEnabled": "{$input.overdueCheckEnabled}", "dailyCheckEnabled": "{$input.dailyCheckEnabled}" },
+            "done": "保存しました。"
+          },
+          "when": { "path": "$reads.rule", "empty": false }
+        },
+        {
+          "type": "action",
+          "label": "いまの対象を見る",
+          "op": "pm-reminders.try",
+          "input": { "id": "{$props.project}" },
+          "done": "納期の近い物 {$result.warningCount} 件、過ぎた物 {$result.overdueCount} 件です。まだ知らせは送っていません。",
+          "show": [
+            {
+              "type": "list",
+              "from": "$result.warningTasks",
+              "key": "id",
+              "title": "{title}",
+              "lines": ["納期 {dueDate}"],
+              "when": { "path": "$result.warningTasks", "empty": false }
+            },
+            {
+              "type": "list",
+              "from": "$result.overdueTasks",
+              "key": "id",
+              "title": "{title}",
+              "badges": [{ "value": "過ぎています", "tone": "bad" }],
+              "lines": ["納期 {dueDate}"],
+              "when": { "path": "$result.overdueTasks", "empty": false }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

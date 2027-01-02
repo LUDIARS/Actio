@@ -1,0 +1,80 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "home",
+ "title": "ホーム",
+ "about": "今日の予定と、急ぐ仕事を見る所です。",
+ "address": "#home",
+ "menu": true,
+ "own": false,
+ "state": {"month":""},
+ "needs": [{"part":"today-schedule","why":"今日どこにいるかを、先に知ります。"},{"part":"urgent-tasks","why":"次に手を付ける仕事を、急ぐ順に見ます。"}],
+ "parts": ["month-schedule","pm-count","today-schedule","urgent-tasks"],
+ "reads": [
+  {
+   "op": "home.schedule",
+   "level": "read",
+   "about": "自分の全部のグループの予定を、今日の分と、1 か月の日ごとの分にまとめた物",
+   "route": "GET /api/home/schedule?month=",
+   "planned": {"route":"GET /api/home/schedule?month=","why":"今は画面が、グループの数だけ詳細を読んで、ばらばらの予定を日に並べ直している (`cpp/areas/screens/dashboard.cpp`)。1 回で読める口は無い。"},
+   "input": {"month":{"type":"string","maxLength":7,"required":false,"from":["{$props.month}"]}},
+   "output": {
+    "days[].date": {"type":"string","text":"文字","required":true},
+    "days[].isToday": {"type":"boolean","text":"真偽","required":true},
+    "days[].items[].groupName": {"type":"string","text":"文字","required":true},
+    "days[].items[].id": {"type":"string","text":"文字","required":true},
+    "days[].items[].time": {"type":"string","text":"文字","required":true},
+    "days[].items[].title": {"type":"string","text":"文字","required":true},
+    "days[].weekday": {"type":"string","text":"文字","required":true},
+    "month": {"type":"string","text":"文字","required":true},
+    "months": {"type":"array","text":"並び","required":true},
+    "months[].label": {"type":"string","text":"文字","required":true},
+    "months[].value": {"type":"string","text":"文字","required":true},
+    "today.items[].groupName": {"type":"string","text":"文字","required":true},
+    "today.items[].id": {"type":"string","text":"文字","required":true},
+    "today.items[].time": {"type":"string","text":"文字","required":true},
+    "today.items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["今日の予定はありません。","この月の予定はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "days は、予定のある日だけを日の順に返す。毎週の予定は曜日で、特定の日の予定はその日にだけ入れる。日を決めた予定も入れる。time は「9:30–10:30」か「終日」。months は「前の月」「今月」「次の月」の 3 つ。month が無ければ今月。",
+   "parts": ["month-schedule","today-schedule"]
+  },
+  {
+   "op": "tasks.urgent",
+   "level": "read",
+   "about": "終わっていないタスクを、優先度の高い方から 10 件",
+   "route": "GET /api/tasks?scope=all&kind=task&status=open,in_progress,blocked&sort=priority&limit=10",
+   "input": {},
+   "output": {
+    "tasks[].deadline": {"type":["integer","null"],"text":"時刻 (秒) (空あり)","required":false},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["終わっていないタスクはありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Task list temporarily unavailable": "いまはタスクを読めません。少し待って、もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "note": "絞り方は、画面の口が決まった値で渡す。今のダッシュボードと同じ。答えには、ここに書いていない欄もある。",
+   "parts": ["urgent-tasks"]
+  },
+  {
+   "op": "pm-projects.list",
+   "level": "read",
+   "about": "外とつないだプロジェクト",
+   "route": "GET /api/pm/projects",
+   "input": {},
+   "output": {"projects":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "答えには sourceConfig、lastSyncResult、reminderSettings もある。画面では使わない。",
+   "parts": ["pm-count"]
+  }
+ ],
+ "acts": [],
+ "links": ["#backlog","#groups","#modules","#notices","#pm-projects","/tasks","/tasks/{id}/detail"]
+}

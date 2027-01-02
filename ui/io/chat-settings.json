@@ -1,0 +1,170 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "chat-settings",
+ "title": "チャットのつなぎ先",
+ "address": "#chat-settings",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"chat-connection","why":"どのチャンネルで頼みを受けるかを決めます。"}],
+ "parts": ["chat-commands","chat-connection","chat-project-new","chat-team-new","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "chat.show",
+   "level": "read",
+   "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+   "route": "GET /api/teams/:teamId/chat/state",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "canManage": {"type":"boolean","text":"真偽","required":true},
+    "connections": {"type":"array","text":"並び","required":true},
+    "connections[].archiveCategoryId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "connections[].backlogChannelId": {"type":"string","text":"文字","required":true},
+    "connections[].categoryId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "connections[].dailyAt": {"type":"string","text":"文字","required":true},
+    "connections[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "connections[].platform": {"type":"string","enum":["discord","slack"],"text":"`discord` `slack`","required":true},
+    "connections[].revision": {"type":"integer","text":"整数","required":true},
+    "connections[].timezone": {"type":"string","text":"文字","required":true},
+    "connections[].tokenRef": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "connections[].workspaceId": {"type":"string","text":"文字","required":true},
+    "diConfigured": {"type":"boolean","text":"真偽","required":true},
+    "discussionHealth[].at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "discussionHealth[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "health[].at": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "health[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "mode": {"type":"string","enum":["discord","concordia"],"text":"`discord` `concordia`","required":true}
+   },
+   "empty": ["つなぎ先はまだありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。"
+   },
+   "parts": ["chat-commands","chat-connection","chat-project-new"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "chat.save-connection",
+   "level": "human",
+   "about": "チームのチャットのつなぎ先を保存する",
+   "route": "PUT /api/teams/:teamId/chat/connection",
+   "input": {
+    "platform": {"type":"string","enum":["discord","slack"],"required":true,"from":["入力欄「相手」"]},
+    "workspaceId": {"type":"string","maxLength":200,"required":true,"from":["入力欄「サーバーかワークスペースの ID」"]},
+    "backlogChannelId": {"type":"string","maxLength":200,"required":true,"from":["入力欄「受付のチャンネルの ID」"]},
+    "categoryId": {"type":"string","maxLength":200,"required":false,"from":["入力欄「チャンネルを作る所の ID」"]},
+    "archiveCategoryId": {"type":"string","maxLength":200,"required":false,"from":["入力欄「しまう所の ID」"]},
+    "tokenRef": {"type":"string","maxLength":200,"required":false,"from":["入力欄「ボットの鍵を置いた所の名前」"]},
+    "dailyAt": {"type":"string","maxLength":5,"required":true,"from":["入力欄「朝のまとめの時刻」"]},
+    "timezone": {"type":"string","maxLength":64,"required":true,"from":["入力欄「時刻の地域」"]},
+    "enabled": {"type":"boolean","required":true,"from":["入力欄「受付と投稿を動かす」","{$input.enabled}"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}","0"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "内容が更新されています。再読み込みして確認してください": "内容が更新されています。読み直してください。",
+    "初回接続とBot・接続先の設定は管理者が行ってください": "初めてつなぐ事と、つなぎ先を変える事は、管理者だけが行えます。",
+    "チームの接続先はDiscordまたはSlackの一方です。履歴を維持する移行が必要です": "1 つのチームがつなげるのは、Discord か Slack の 1 つだけです。",
+    "このチャンネルは別チームへ接続済みです": "このチャンネルは別チームへ接続済みです。",
+    "履歴を保護するため通常の設定保存では接続先を変更できません。停止して投稿先変更を使用してください": "会話の記録を守るため、ここではつなぎ先を変えられません。"
+   },
+   "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。 今の口は { revision, connection: { … } } を受ける。tokenRef は鍵の値ではなく、鍵を置いた所の名前。joinDiscussion は、いつも false で渡す (今の画面と同じ)。",
+   "parts": ["chat-connection"]
+  },
+  {
+   "op": "chat.register-commands",
+   "level": "human",
+   "about": "Discord にコマンドを登録する",
+   "route": "POST /api/teams/:teamId/chat/commands",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "独立Discord Botの管理者が登録してください": "コマンドを登録できるのは、ボットを動かしている管理者だけです。",
+    "BotのPUBLIC_KEYとInteractions Endpointを設定してください": "Discord の公開鍵と、応答の送り先を、先に設定してください。",
+    "Developer PortalのInteractions Endpointをこのチーム用に設定してください": "Discord の開発者の画面で、応答の送り先をこのチームの物にしてください。"
+   },
+   "parts": ["chat-commands"]
+  },
+  {
+   "op": "chat.create-project",
+   "level": "human",
+   "about": "このチームのプロジェクトを作る",
+   "route": "POST /api/teams/chat/local-project",
+   "input": {
+    "code": {"type":"string","maxLength":64,"required":true,"from":["入力欄「コード」"]},
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "人間のログインが必要です": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "同じコードのプロジェクトが存在します": "同じコードのプロジェクトが存在します。",
+    "所属先すべてのチームのリーダー権限が必要です": "作れるのは、チームのリーダーだけです。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "note": "今の口は teamIds (並び) を受ける。画面の口が、いまのチーム 1 つを並びにして渡す。",
+   "parts": ["chat-project-new"]
+  },
+  {
+   "op": "chat.create-team",
+   "level": "human",
+   "about": "Actio だけで持つチームを作る",
+   "route": "POST /api/teams/chat/local-team",
+   "input": {"name":{"type":"string","maxLength":200,"required":true,"from":["入力欄「チームの名前」"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "人間のログインが必要です": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "parts": ["chat-team-new"]
+  }
+ ],
+ "links": ["#chat-settings","#hub-plan","#intakes"]
+}

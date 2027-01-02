@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-join",
+  "title": "ID でグループに入る所",
+  "body": [
+    {
+      "type": "form",
+      "fields": [{ "name": "id", "label": "グループの ID", "input": "text", "required": true }],
+      "submit": { "label": "入る", "op": "groups.join", "done": "入りました。" }
+    }
+  ]
+}

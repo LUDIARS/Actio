@@ -1,0 +1,65 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "group-invite",
+ "title": "グループに人を入れる",
+ "address": "#group-invite",
+ "menu": false,
+ "own": false,
+ "state": {"group":""},
+ "needs": [{"part":"group-invite","why":"一緒に予定を見る人を足します。"}],
+ "parts": ["group-invite"],
+ "reads": [
+  {
+   "op": "users.list",
+   "level": "read",
+   "about": "登録している人。管理者には全員、ほかの人には同じグループの人",
+   "route": "GET /api/auth/users/list",
+   "input": {},
+   "output": {
+    "users[].email": {"type":"string","text":"文字","required":true},
+    "users[].groups[].id": {"type":"string","text":"文字","required":true},
+    "users[].id": {"type":"string","text":"文字","required":true},
+    "users[].name": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["入れられる人が見つかりません。","まだ入っていません。"],
+   "errors": {"No token provided":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-invite"]
+  },
+  {
+   "op": "groups.show",
+   "level": "read",
+   "about": "グループ 1 つの説明、メンバー、毎週の予定、日を決めた予定",
+   "route": "GET /api/groups/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.group}"]}},
+   "output": {"group.name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Group not found":"そのグループは見つかりません。ID を確かめてください。","Not a member of this group":"このグループに入っていません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "day は 0 が月曜で 6 が日曜。period は 0 が 1 限 (9:30) で、1 つ 1 時間。メンバーの名前は、C++ 版ではどの人も Unknown が返る。",
+   "parts": ["group-invite"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "groups.invite",
+   "level": "human",
+   "about": "人をグループに入れる",
+   "route": "POST /api/groups/:id/invite",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.group}"]},"userId":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "グループリーダーまたは管理者のみ招待できます": "人を入れられるのは、グループのオーナーかリーダーと、管理者だけです。",
+    "userId is required": "人を選んでください。",
+    "User not found": "その人は見つかりません。",
+    "既にグループのメンバーです": "もうこのグループに入っています。",
+    "Group not found": "そのグループは見つかりません。ID を確かめてください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "note": "招待ではなく、相手の返事を待たずにメンバーになる。",
+   "parts": ["group-invite"]
+  }
+ ],
+ "links": ["#group"]
+}

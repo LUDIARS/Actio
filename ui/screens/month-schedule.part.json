@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "month-schedule",
+  "title": "1 か月の予定",
+  "props": { "month": { "type": "text", "default": "" } },
+  "emits": { "turn": ["month"] },
+  "reads": { "schedule": { "op": "home.schedule", "input": { "month": "{$props.month}" } } },
+  "state": { "month": "{$props.month}" },
+  "body": [
+    {
+      "type": "section",
+      "title": "予定カレンダー",
+      "body": [
+        {
+          "type": "filter",
+          "state": "month",
+          "label": "月",
+          "optionsFrom": { "from": "$reads.schedule.months", "value": "{value}", "label": "{label}" },
+          "emit": { "event": "turn", "with": { "month": "{$state.month}" } }
+        },
+        { "type": "text", "value": "{$reads.schedule.month} の、予定のある日です。", "tone": "soft", "when": { "path": "$reads.schedule", "empty": false } },
+        {
+          "type": "list",
+          "from": "$reads.schedule.days",
+          "key": "date",
+          "empty": "この月の予定はありません。",
+          "title": "{date} ({weekday})",
+          "badges": [{ "value": "今日", "tone": "accent", "when": { "path": "isToday", "is": true } }],
+          "body": [{ "type": "list", "from": "items", "key": "id", "title": "{time} {title}", "lines": ["{groupName}"] }]
+        }
+      ]
+    }
+  ]
+}

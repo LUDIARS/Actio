@@ -1,0 +1,41 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-task-view",
+  "title": "外から取り込んだタスク 1 つ",
+  "props": { "task": { "type": "text" } },
+  "reads": { "task": { "op": "pm-tasks.show", "input": { "id": "{$props.task}" } } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "review": "レビュー中", "closed": "完了" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "緊急" }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.task", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$reads.task.title}",
+      "body": [
+        { "type": "text", "value": "{$reads.task.description}", "when": { "path": "$reads.task.description", "empty": false } },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "状態", "value": "{$reads.task.status|words:status}" },
+            { "label": "優先度", "value": "{$reads.task.priority|words:priority}" },
+            { "label": "担当", "value": "{$reads.task.assignees|join|or:なし}" },
+            { "label": "納期", "value": "{$reads.task.dueDate|or:なし}" },
+            { "label": "見積り (時間)", "value": "{$reads.task.estimatedHours|or:なし}" },
+            { "label": "マイルストーン", "value": "{$reads.task.milestoneName|or:なし}" },
+            { "label": "ラベル", "value": "{$reads.task.labels|join}", "when": { "path": "$reads.task.labels", "empty": false } }
+          ]
+        },
+        {
+          "type": "link",
+          "label": "元の所で開く ({$reads.task.externalId})",
+          "to": "{$reads.task.externalUrl}",
+          "when": { "path": "$reads.task.externalUrl", "empty": false }
+        }
+      ],
+      "when": { "path": "$reads.task", "empty": false }
+    }
+  ]
+}

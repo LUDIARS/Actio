@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "hand-over-start",
+  "title": "AI に任せるタスクを確かめて、始める所",
+  "about": "チームのリーダーだけが読める。支援計画を、プロジェクトの全部の範囲で先に保存しておく。",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" } },
+  "reads": {
+    "next": { "op": "hand-over.preview", "input": { "team": "{$props.team}", "project": "{$props.project}" } },
+    "workers": { "op": "hand-over.workers", "input": { "team": "{$props.team}" } }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.workers", "empty": true } },
+    {
+      "type": "section",
+      "title": "任せられるタスク",
+      "body": [
+        { "type": "text", "value": "まだ着手していない AI のタスクのうち、目的、条件、担当、見積り、先に要るタスクがそろった物です。1 つの委託で、順に進めます。", "tone": "soft" },
+        { "type": "list", "from": "$reads.next.tasks", "key": "id", "empty": "任せられるタスクはありません。", "title": "{title}" },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "callName",
+              "label": "任せる AI",
+              "input": "select",
+              "required": true,
+              "optionsFrom": { "from": "$reads.workers.templates", "value": "{callName}", "label": "{title} ({callName})" }
+            }
+          ],
+          "submit": {
+            "label": "{$reads.next.tasks|count} 件の実装を任せる",
+            "op": "hand-over.start",
+            "input": {
+              "team": "{$props.team}",
+              "project": "{$props.project}",
+              "planRevision": "{$reads.next.planRevision}",
+              "sourceFingerprint": "{$reads.next.sourceFingerprint}"
+            },
+            "look": "main",
+            "confirm": "次の {$reads.next.tasks|count} 件を、{$input.callName} に任せます。AI がすぐに作業を始めます。",
+            "done": "任せました。",
+            "screen": "/tasks/planning?teamId={$props.team}"
+          },
+          "when": { "path": "$reads.next.tasks", "empty": false }
+        }
+      ]
+    }
+  ]
+}

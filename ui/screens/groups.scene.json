@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "groups",
+  "title": "グループ",
+  "about": "自分が入っているグループの一覧です。",
+  "needs": [{ "part": "group-list-mine", "why": "開くグループを選びます。" }, { "part": "group-join", "why": "教わった ID で、グループに入ります。" }],
+  "body": [
+    { "type": "part", "part": "group-list-mine", "on": { "open": { "go": "group", "with": { "group": "{$event.id}" } } } },
+    { "type": "part", "part": "group-join" },
+    { "type": "part", "part": "group-new" }
+  ]
+}

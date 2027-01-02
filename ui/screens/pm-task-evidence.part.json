@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-task-evidence",
+  "title": "タスクに関わる変更とテスト",
+  "about": "GitHub を読むので、出るまで時間がかかる。",
+  "props": { "task": { "type": "text" } },
+  "reads": {
+    "commits": { "op": "pm-tasks.commits", "input": { "id": "{$props.task}" } },
+    "tests": { "op": "pm-tasks.tests", "input": { "id": "{$props.task}" } }
+  },
+  "words": {
+    "tests": { "found": "当たるテストがあります。", "missing": "当たるテストが見つかりません。", "unknown": "決められません。" },
+    "testsTone": { "found": "good", "missing": "warn", "unknown": "soft" }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.tests", "empty": true } },
+    {
+      "type": "section",
+      "title": "関わる変更",
+      "body": [
+        { "type": "text", "value": "{$reads.commits.error}", "tone": "bad", "when": { "path": "$reads.commits.error", "empty": false } },
+        {
+          "type": "list",
+          "from": "$reads.commits.relatedCommits",
+          "key": "hash",
+          "empty": "関わる変更は見つかりません。",
+          "title": "{message}",
+          "lines": ["{author}、{date|datetime}、{hash}"]
+        },
+        {
+          "type": "text",
+          "value": "変わったファイル: {$reads.commits.affectedFiles|join}",
+          "when": { "path": "$reads.commits.affectedFiles", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "テスト",
+      "body": [
+        {
+          "type": "text",
+          "value": "{$reads.tests.testCoverage|words:tests}",
+          "tone": "{$reads.tests.testCoverage|words:testsTone}",
+          "when": { "path": "$reads.tests", "empty": false }
+        },
+        { "type": "text", "value": "{$reads.tests.testFiles|join}", "when": { "path": "$reads.tests.testFiles", "empty": false } },
+        { "type": "text", "value": "{$reads.tests.error}", "tone": "bad", "when": { "path": "$reads.tests.error", "empty": false } }
+      ]
+    }
+  ]
+}

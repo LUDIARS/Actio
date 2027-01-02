@@ -1,0 +1,41 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-progress",
+ "title": "進み具合",
+ "address": "#pm-progress",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-progress","why":"このままで、いつ終わるかを知ります。"}],
+ "parts": ["pm-progress"],
+ "reads": [
+  {
+   "op": "pm-report.progress",
+   "level": "read",
+   "about": "進み具合と、終わりの見込み",
+   "route": "GET /api/pm/projects/:id/analytics/progress",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "completedTasks": {"type":"integer","text":"整数","required":true},
+    "completionRate": {"type":"number","text":"数","required":true},
+    "forecast.assignees[].assignee": {"type":"string","text":"文字","required":true},
+    "forecast.assignees[].daysToFinish": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "forecast.assignees[].remainingTasks": {"type":"integer","text":"整数","required":true},
+    "forecast.assignees[].velocityPerDay": {"type":"number","text":"数","required":true},
+    "forecast.windowDays": {"type":"integer","text":"整数","required":true},
+    "projectedCompletionDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasksByStatus.closed": {"type":"integer","text":"整数","required":false},
+    "tasksByStatus.in_progress": {"type":"integer","text":"整数","required":false},
+    "tasksByStatus.open": {"type":"integer","text":"整数","required":false},
+    "tasksByStatus.review": {"type":"integer","text":"整数","required":false},
+    "totalTasks": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["担当の付いたタスクはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "completionRate は 0 から 1 の数。",
+   "parts": ["pm-progress"]
+  }
+ ],
+ "acts": [],
+ "links": ["#pm-bugs","#pm-critical-path","#pm-progress","#pm-project","#pm-split"]
+}

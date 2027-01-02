@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "urgent-tasks",
+  "title": "急ぐタスク",
+  "reads": { "tasks": { "op": "tasks.urgent" } },
+  "words": {
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "最優先" },
+    "priorityTone": { "low": "soft", "medium": "plain", "high": "warn", "critical": "bad" },
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" }
+  },
+  "body": [
+    {
+      "type": "section",
+      "title": "終わっていないタスク",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.tasks.tasks",
+          "key": "id",
+          "empty": "終わっていないタスクはありません。",
+          "title": "{title}",
+          "badges": [
+            { "value": "{priority|words:priority}", "tone": "{priority|words:priorityTone}" },
+            { "value": "{status|words:status}", "tone": "{status|words:statusTone}" }
+          ],
+          "lines": [{ "value": "期限 {deadline|seconds|datetime}", "when": { "path": "deadline", "empty": false } }],
+          "body": [{ "type": "link", "label": "開く", "screen": "/tasks/{id}/detail" }]
+        },
+        { "type": "text", "value": "優先度の高い方から 10 件です。", "tone": "soft" },
+        { "type": "link", "label": "タスクを全部見る", "screen": "/tasks" }
+      ]
+    }
+  ]
+}

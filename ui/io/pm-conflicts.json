@@ -1,0 +1,84 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-conflicts",
+ "title": "ぶつかりを決める",
+ "about": "Actio と外の両方で、同じ所が変わった物です。",
+ "address": "#pm-conflicts",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-conflict-list","why":"2 つの中身を比べて、どちらを採るかを決めます。"}],
+ "parts": ["pm-conflict-list"],
+ "reads": [
+  {
+   "op": "pm-conflicts.list",
+   "level": "read",
+   "about": "Actio と外の両方で変わり、どちらを採るか決まっていない物",
+   "route": "GET /api/pm/projects/:id/conflicts",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "conflicts[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "conflicts[].externalVersion.assignees": {"type":"array","text":"文字の並び","required":true},
+    "conflicts[].externalVersion.description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].externalVersion.dueDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].externalVersion.labels": {"type":"array","text":"文字の並び","required":true},
+    "conflicts[].externalVersion.milestoneName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].externalVersion.priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "conflicts[].externalVersion.status": {"type":"string","enum":["open","in_progress","review","closed"],"text":"`open` `in_progress` `review` `closed`","required":true},
+    "conflicts[].externalVersion.title": {"type":"string","text":"文字","required":true},
+    "conflicts[].id": {"type":"string","text":"文字","required":true},
+    "conflicts[].localVersion.assignees": {"type":"array","text":"文字の並び","required":true},
+    "conflicts[].localVersion.description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].localVersion.dueDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].localVersion.labels": {"type":"array","text":"文字の並び","required":true},
+    "conflicts[].localVersion.milestoneName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "conflicts[].localVersion.priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "conflicts[].localVersion.status": {"type":"string","enum":["open","in_progress","review","closed"],"text":"`open` `in_progress` `review` `closed`","required":true},
+    "conflicts[].localVersion.title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["ぶつかっている物はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-conflict-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "pm-conflicts.resolve",
+   "level": "write",
+   "about": "どちらを採るか決める",
+   "route": "POST /api/pm/conflicts/:id/resolve",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]},"resolution":{"type":"string","enum":["force_external","keep_local"],"required":true,"from":["force_external","keep_local"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Conflict not found": "そのぶつかりは見つかりません。もう決まっています。",
+    "このコンフリクトは解決済みです": "このぶつかりは、もう決まっています。",
+    "Invalid request": "送った中身が正しくありません。入れた値を確かめてください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。"
+   },
+   "parts": ["pm-conflict-list"]
+  },
+  {
+   "op": "pm-conflicts.merge",
+   "level": "write",
+   "about": "AI に 2 つを合わせさせる",
+   "route": "POST /api/pm/conflicts/:id/auto-merge",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Conflict not found": "そのぶつかりは見つかりません。もう決まっています。",
+    "このコンフリクトは解決済みです": "このぶつかりは、もう決まっています。",
+    "Invalid request": "送った中身が正しくありません。入れた値を確かめてください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "LLM マージの提供元が未設定です。手動で解決してください": "合わせる AI が設定されていません。どちらを採るかを選んでください。"
+   },
+   "note": "合わせられなかった時は「LLM マージに失敗しました: …」の文を返す (文が毎回変わるので、断りの語の一覧には書けない)。",
+   "parts": ["pm-conflict-list"]
+  }
+ ],
+ "links": ["#pm-project"]
+}

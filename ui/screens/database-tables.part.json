@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "database-tables",
+  "title": "データベースの表の一覧",
+  "emits": { "open": ["table"] },
+  "reads": { "tables": { "op": "database.tables" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.tables.tables",
+      "key": "name",
+      "empty": "表はありません。",
+      "title": "{name}",
+      "body": [{ "type": "link", "label": "中身を見る", "emit": { "event": "open", "with": { "table": "{name}" } } }]
+    }
+  ]
+}

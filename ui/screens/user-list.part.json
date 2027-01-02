@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "user-list",
+  "title": "登録している人の一覧",
+  "emits": { "open": ["user"] },
+  "reads": { "users": { "op": "users.list" }, "me": { "op": "account.me" } },
+  "state": { "role": "", "find": "" },
+  "words": { "role": { "admin": "管理者", "group_leader": "グループリーダー", "general": "一般" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.me", "empty": true } },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "role",
+          "label": "役割",
+          "all": "すべて",
+          "options": [{ "value": "admin", "label": "管理者" }, { "value": "group_leader", "label": "グループリーダー" }, { "value": "general", "label": "一般" }]
+        },
+        { "type": "filter", "state": "find", "label": "名前かメールで探す", "as": "text" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.users.users",
+      "key": "id",
+      "where": [
+        { "path": "role", "is": "{$state.role}" },
+        { "any": [{ "path": "name", "has": "{$state.find}" }, { "path": "email", "has": "{$state.find}" }] }
+      ],
+      "empty": "この条件の人はいません。",
+      "title": "{name}",
+      "badges": [{ "value": "{role|words:role}" }, { "value": "あなた", "tone": "good", "when": { "path": "id", "is": "{$reads.me.id}" } }],
+      "lines": ["{email}"],
+      "body": [
+        { "type": "list", "from": "groups", "key": "id", "empty": "グループに入っていません。", "title": "{name}" },
+        { "type": "link", "label": "入っているチームを見る", "emit": { "event": "open", "with": { "user": "{id}" } } }
+      ]
+    },
+    { "type": "text", "value": "管理者には全員、ほかの人には同じグループの人が見えます。役割は Cernere で変えます。", "tone": "soft" }
+  ]
+}

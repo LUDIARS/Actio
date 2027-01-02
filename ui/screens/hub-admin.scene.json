@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-admin",
+  "title": "管理",
+  "about": "人、外とのつなぎ、全体の設定を扱う画面の入口です。多くは管理者だけが開けます。",
+  "body": [
+    {
+      "type": "grid",
+      "columns": 3,
+      "body": [
+        {
+          "type": "section",
+          "title": "人",
+          "body": [{ "type": "link", "label": "登録している人", "go": "users" }, { "type": "text", "value": "役割と、入っているグループとチームを見ます。", "tone": "soft" }]
+        },
+        {
+          "type": "section",
+          "title": "外とのつなぎ",
+          "body": [
+            { "type": "link", "label": "外のアプリに出した鍵", "go": "api-keys" },
+            { "type": "text", "value": "鍵を止める、消す。", "tone": "soft" },
+            { "type": "link", "label": "外のアプリから使える口", "go": "api-guide" },
+            { "type": "text", "value": "つなぐ人に見せる説明です。", "tone": "soft" },
+            { "type": "link", "label": "だれでも見られるイシュー", "go": "public-issues" },
+            { "type": "text", "value": "ログインの無い人にも見えている物です。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "中の様子",
+          "body": [
+            { "type": "link", "label": "設定", "go": "settings" },
+            { "type": "text", "value": "グループを作り、データを持ち出します。", "tone": "soft" },
+            { "type": "link", "label": "操作の記録", "go": "activity" },
+            { "type": "text", "value": "だれがデータを変えたかを見ます。", "tone": "soft" },
+            { "type": "link", "label": "鍵の名前", "go": "secrets" },
+            { "type": "text", "value": "外から受け取った鍵の名前を見ます。", "tone": "soft" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "まだ動かない画面",
+      "body": [
+        { "type": "link", "label": "メニューに出す画面", "go": "modules" },
+        { "type": "text", "value": "今はブラウザの中だけで持っています。", "tone": "soft" },
+        { "type": "link", "label": "データベースの中身", "go": "database" },
+        { "type": "text", "value": "表ごとに欄の名前が違うので、並べられる形の口が要ります。", "tone": "soft" }
+      ]
+    }
+  ]
+}

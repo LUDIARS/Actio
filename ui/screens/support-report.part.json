@@ -1,0 +1,172 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-report",
+  "title": "いまの評価と次にする事",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "reads": { "view": { "op": "support-plan.show", "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" } } },
+  "words": {
+    "state": {
+      "undefined": "未定義",
+      "pending": "未達成",
+      "achieved": "達成",
+      "needs_definition": "定義が足りない",
+      "blocked": "待ちあり",
+      "in_progress": "進行中",
+      "verify": "体験を確かめる",
+      "ready": "着手できる",
+      "refine": "定義を補う",
+      "done": "タスク完了",
+      "cancelled": "取り消し",
+      "unknown": "決める材料が足りない",
+      "on_track": "容量に収まる",
+      "at_risk": "調整が要る",
+      "complete": "タスク完了",
+      "closed": "終了"
+    },
+    "stateTone": {
+      "undefined": "soft",
+      "pending": "plain",
+      "achieved": "good",
+      "needs_definition": "warn",
+      "blocked": "bad",
+      "in_progress": "accent",
+      "verify": "warn",
+      "ready": "good",
+      "refine": "warn",
+      "done": "good",
+      "cancelled": "soft",
+      "unknown": "soft",
+      "on_track": "good",
+      "at_risk": "bad",
+      "complete": "good",
+      "closed": "soft"
+    }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.view", "empty": true } },
+    { "type": "text", "value": "{$reads.view.warning}", "tone": "warn", "when": { "path": "$reads.view.warning", "empty": false } },
+    {
+      "type": "text",
+      "value": "この範囲の支援計画は、まだありません。「支援計画を直す」から作ってください。",
+      "when": [{ "path": "$reads.view.report", "empty": true }, { "path": "$reads.view", "empty": false }]
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        {
+          "type": "stat",
+          "label": "今回の暫定完成",
+          "value": "{$reads.view.report.provisionalState|words:state}",
+          "tone": "{$reads.view.report.provisionalState|words:stateTone}"
+        },
+        {
+          "type": "stat",
+          "label": "目指す体験",
+          "value": "{$reads.view.report.uxState|words:state}",
+          "tone": "{$reads.view.report.uxState|words:stateTone}"
+        }
+      ],
+      "when": { "path": "$reads.view.report", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "目標に足りない事: {$reads.view.report.goalGaps|join}",
+      "tone": "warn",
+      "when": { "path": "$reads.view.report.goalGaps", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "次にする事: {$reads.view.report.nextActions|join:／}",
+      "tone": "accent",
+      "when": { "path": "$reads.view.report.nextActions", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "到達点",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.view.report.checkpoints",
+          "key": "id",
+          "empty": "到達点はありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{state|words:state}", "tone": "{state|words:stateTone}" }],
+          "lines": ["{nextAction}", { "value": "足りない物: {missing|join}", "when": { "path": "missing", "empty": false } }]
+        }
+      ],
+      "when": { "path": "$reads.view.report", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "スプリントの進み",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.view.report.sprints",
+          "key": "id",
+          "empty": "対象のスプリントはありません。",
+          "title": "{name}",
+          "badges": [{ "value": "{state|words:state}", "tone": "{state|words:stateTone}" }],
+          "lines": [
+            "完了 {completed}、残り {pending}、取り消し {cancelled}",
+            "残りの見積り {remainingMinutes} 分、残りの容量 (分) {remainingCapacityMinutes|or:不明}",
+            { "value": "見積りの無いタスク {unknownEstimates} 件", "when": { "path": "unknownEstimates", "not": "0" } }
+          ],
+          "body": [{ "type": "list", "from": "findings", "key": "reason", "title": "{reason}", "lines": ["{nextAction}"] }]
+        }
+      ],
+      "when": { "path": "$reads.view.report", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "着手の候補とタスクの定義",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.view.report.backlog",
+          "key": "taskId",
+          "empty": "対象のタスクはありません。",
+          "title": "{title}",
+          "badges": [
+            { "value": "{state|words:state}", "tone": "{state|words:stateTone}" },
+            { "value": "着手の候補", "tone": "accent", "when": { "path": "$reads.view.report.candidateTaskIds", "has": "{taskId}" } }
+          ],
+          "lines": [
+            { "value": "足りない物: {gaps|join}", "when": { "path": "gaps", "empty": false } },
+            { "value": "条件が多いので、小さく分ける事を考えてください。", "tone": "warn", "when": { "path": "splitSuggested", "is": true } }
+          ],
+          "body": [
+            { "type": "list", "from": "blockers", "key": "reason", "title": "{reason}", "lines": ["{nextAction}"] },
+            {
+              "type": "fold",
+              "title": "要件の原案",
+              "body": [{ "type": "text", "value": "{definitionDraft}" }],
+              "when": { "path": "definitionDraft", "empty": false }
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.view.report", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "今回残す課題",
+      "body": [{ "type": "text", "value": "{$reads.view.report.deferred|join:／}" }],
+      "when": { "path": "$reads.view.report.deferred", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "次に生かす事",
+      "body": [{ "type": "text", "value": "{$reads.view.report.retroLessons|join:／}" }],
+      "when": { "path": "$reads.view.report.retroLessons", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "評価した日時は {$reads.view.report.generatedAt|datetime} です。容量は、毎日同じだけ進むとした目安で、チームの全部のタスクで数えます。",
+      "tone": "soft",
+      "when": { "path": "$reads.view.report", "empty": false }
+    }
+  ]
+}

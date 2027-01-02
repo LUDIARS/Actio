@@ -1,0 +1,84 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "remarks",
+ "title": "仕様を直す指摘",
+ "about": "動かしながらのレビューで付いた指摘です。",
+ "address": "#remarks",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"spec-project-pick","why":"どのプロジェクトの仕様かを決めます。"},{"part":"remark-list","why":"まだ手を付けていない指摘を見つけます。"}],
+ "parts": ["remark-list","spec-project-pick","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "specs.projects",
+   "level": "read",
+   "about": "仕様を持つプロジェクト",
+   "route": "GET /api/teams/:teamId/planning/praeforma/projects",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください": "仕様を持つ Pf につながりません。Actio を動かしている人に、つなぐ設定を見てもらってください。"
+   },
+   "parts": ["spec-project-pick"]
+  },
+  {
+   "op": "remarks.list",
+   "level": "read",
+   "about": "レビューで付いた、仕様を直す指摘",
+   "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"required":false,"from":["{$state.status}"]}
+   },
+   "output": {
+    "counts.in_progress": {"type":"integer","text":"整数","required":true},
+    "counts.open": {"type":"integer","text":"整数","required":true},
+    "counts.rejected": {"type":"integer","text":"整数","required":true},
+    "counts.resolved": {"type":"integer","text":"整数","required":true},
+    "hasMore": {"type":"boolean","text":"真偽","required":true},
+    "items[].annotationCount": {"type":"integer","text":"整数","required":true},
+    "items[].app.build": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].app.name": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].sceneName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "items[].status": {"type":"string","enum":["open","in_progress","resolved","rejected"],"text":"`open` `in_progress` `resolved` `rejected`","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true},
+    "items[].updatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "registered[].pfTaskId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この状態の指摘はありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください": "仕様を持つ Pf につながりません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "Pf の仕様修正タスク一覧を取得できません": "指摘の一覧を Pf から読めません。"
+   },
+   "parts": ["remark-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-plan","#remark","#remarks"]
+}

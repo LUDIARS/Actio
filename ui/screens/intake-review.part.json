@@ -1,0 +1,72 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "intake-review",
+  "title": "受付 1 件を確かめて登録する所",
+  "props": { "team": { "type": "text" }, "intake": { "type": "text" } },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "words": {
+    "state": { "checking": "中身を調べている", "needs_review": "確かめを待っている", "needs_information": "足りない事がある", "registered": "登録した" },
+    "stateTone": { "checking": "soft", "needs_review": "bad", "needs_information": "warn", "registered": "good" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.chat.intakes",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.intake}" },
+      "empty": "この受付は見つかりません。",
+      "title": "{review.title??content}",
+      "badges": [{ "value": "{state|words:state}", "tone": "{state|words:stateTone}" }],
+      "body": [
+        {
+          "type": "section",
+          "title": "元の投稿",
+          "body": [
+            { "type": "text", "value": "{content}", "when": { "path": "sourceDeleted", "is": false } },
+            { "type": "text", "value": "元の投稿は消されています。登録できません。", "tone": "bad", "when": { "path": "sourceDeleted", "is": true } }
+          ]
+        },
+        { "type": "text", "value": "{reviewError}", "tone": "bad", "when": { "path": "reviewError", "empty": false } },
+        {
+          "type": "section",
+          "title": "確かめる事",
+          "body": [
+            { "type": "text", "value": "足りない事: {review.questions|join:／}", "tone": "warn", "when": { "path": "review.questions", "empty": false } },
+            { "type": "text", "value": "気になる事: {review.concerns|join:／}", "tone": "warn", "when": { "path": "review.concerns", "empty": false } }
+          ],
+          "when": { "any": [{ "path": "review.questions", "empty": false }, { "path": "review.concerns", "empty": false }] }
+        },
+        { "type": "link", "label": "登録したタスクを開く", "screen": "/tasks/{taskId}/detail", "when": { "path": "taskId", "empty": false } },
+        {
+          "type": "form",
+          "fields": [
+            { "name": "title", "label": "題名", "input": "text", "required": true, "max": 200, "value": "{review.title}" },
+            { "name": "purpose", "label": "目的", "input": "textarea", "required": true, "max": 4000, "value": "{review.purpose}" },
+            { "name": "change", "label": "変える中身と範囲", "input": "textarea", "required": true, "max": 12000, "value": "{review.change}" },
+            {
+              "name": "acceptance",
+              "label": "できあがりの条件",
+              "input": "checks",
+              "value": "{review.acceptance}",
+              "optionsFrom": { "from": "review.acceptance", "value": "{value}" },
+              "blank": []
+            },
+            { "name": "moreAcceptance", "label": "足す条件", "input": "textarea", "max": 10000, "hint": "1 行に 1 つ書きます。上の条件の文を直す時は、選ぶのを外して、ここに書きます。" },
+            { "name": "reviewNote", "label": "足りない事と気になる事を確かめ、登録すると決めた訳", "input": "textarea", "required": true, "max": 4000 }
+          ],
+          "submit": {
+            "label": "確かめてバックログに登録する",
+            "op": "chat.confirm-intake",
+            "input": { "team": "{$props.team}", "intake": "{id}", "revision": "{revision}" },
+            "look": "main",
+            "confirm": "「{$input.title}」をバックログに登録し、元のチャットへ知らせます。",
+            "done": "登録しました。",
+            "screen": "/tasks/chat?teamId={$props.team}"
+          },
+          "when": [{ "path": "$reads.chat.canManage", "is": true }, { "path": "taskId", "empty": true }, { "path": "sourceDeleted", "is": false }]
+        }
+      ]
+    }
+  ]
+}

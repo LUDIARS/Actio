@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "api-guide",
+  "title": "外のアプリから使える口",
+  "needs": [{ "part": "api-guide", "why": "つなぐアプリが、どこを呼べばよいかを知ります。" }],
+  "body": [{ "type": "row", "body": [{ "type": "link", "label": "鍵の一覧へ戻る", "go": "api-keys" }] }, { "type": "part", "part": "api-guide" }]
+}

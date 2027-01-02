@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-split",
+  "title": "分けた方がよいタスク",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["task"] },
+  "reads": { "report": { "op": "pm-report.split", "input": { "id": "{$props.project}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.report.recommendations",
+      "key": "taskId",
+      "empty": "分けた方がよいタスクはありません。",
+      "title": "{title}",
+      "badges": [{ "value": "遅れると全体が遅れる", "tone": "bad", "when": { "path": "onCriticalPath", "is": true } }],
+      "lines": ["{reason}", "見積り (時間) {estimatedHours|or:なし}、つながるタスク {dependencyCount} 件"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "task": "{taskId}" } } }]
+    }
+  ]
+}

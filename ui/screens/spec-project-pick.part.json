@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-project-pick",
+  "title": "仕様のプロジェクトを選ぶ所",
+  "props": { "team": { "type": "text" }, "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["id"] },
+  "reads": { "projects": { "op": "specs.projects", "input": { "team": "{$props.team}" } } },
+  "state": { "project": "{$props.now}" },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "path": "$reads.projects", "empty": true }
+    },
+    {
+      "type": "filter",
+      "state": "project",
+      "label": "仕様のプロジェクト",
+      "as": "select",
+      "all": "選んでください",
+      "optionsFrom": { "from": "$reads.projects.items", "value": "{id}", "label": "{name}" },
+      "emit": { "event": "pick", "with": { "id": "{$state.project}" } }
+    }
+  ]
+}

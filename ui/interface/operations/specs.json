@@ -1,0 +1,361 @@
+{
+  "specs.projects": {
+    "level": "read",
+    "about": "仕様を持つプロジェクト",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects",
+    "at": "cpp/areas/plansupport/praeforma/spec_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "items": [{ "id": "text", "name": "text" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください"]
+  },
+  "specs.list": {
+    "level": "read",
+    "about": "プロジェクトの仕様",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/specs",
+    "at": "cpp/areas/plansupport/praeforma/spec_routes.cpp",
+    "input": { "team": "text", "project": "text" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "projectId": "text",
+          "code": "text",
+          "title": "text",
+          "description?": "text?",
+          "status": "text",
+          "version": "integer",
+          "priority": "text",
+          "preconditions?": ["text"],
+          "postconditions?": ["text"]
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください", "Pf の仕様一覧を取得できません"]
+  },
+  "specs.show": {
+    "level": "read",
+    "about": "仕様 1 つと、もう登録してあるタスク",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/specs/:sid",
+    "at": "cpp/areas/plansupport/praeforma/spec_routes.cpp",
+    "find": "/specs/{sid}",
+    "input": { "team": "text", "project": "text", "spec": "text" },
+    "output": {
+      "spec": {
+        "id": "text",
+        "projectId": "text",
+        "code": "text",
+        "title": "text",
+        "description?": "text?",
+        "status": "text",
+        "version": "integer",
+        "priority": "text",
+        "preconditions?": ["text"],
+        "postconditions?": ["text"]
+      },
+      "acceptance": [{ "text": "text", "enabled": "flag", "kind?": "text?" }],
+      "fingerprint": "text",
+      "existingTask": { "?": true, "id": "text", "fingerprint": "text", "requirements?": "text?", "estimatedMinutes?": "integer?" }
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください", "Pf の仕様を取得できません"],
+    "note": "答えには、対象を並べた targets もある。中の形は決まっていないので、画面では使わない。"
+  },
+  "specs.register": {
+    "level": "write",
+    "about": "仕様を読み合わせた結果で、バックログに登録するか、登録してある物を直す",
+    "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/specs/:sid/backlog",
+    "at": "cpp/areas/plansupport/praeforma/spec_routes.cpp",
+    "find": "/specs/{sid}/backlog",
+    "input": {
+      "team": "text",
+      "project": "text",
+      "spec": "text",
+      "fingerprint": "text",
+      "assigneeId": "text",
+      "existingFingerprint?": "text?",
+      "deadline": "iso",
+      "estimatedMinutes": "integer",
+      "reviewNote": "text:5000"
+    },
+    "output": { "id": "text", "created": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "確認後に Pf 仕様が変更されています。再精査してください",
+      "廃止された仕様は登録できません",
+      "精査後に登録済みタスクが変更されています。再読み込みしてください",
+      "チームの担当者を指定してください",
+      "完了済みタスクの仕様は上書きできません。追加分を別のバックログとして登録してください",
+      "登録前の Pf 仕様再確認に失敗しました"
+    ]
+  },
+  "implementations.list": {
+    "level": "read",
+    "about": "仕様とシナリオごとの、作る作業と人の確認の様子",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/implementation",
+    "at": "cpp/areas/plansupport/praeforma/implementation_routes.cpp",
+    "find": "/implementation",
+    "input": { "team": "text", "project": "text" },
+    "output": {
+      "projectId": "text",
+      "canConfirm": "flag",
+      "items": [
+        {
+          "kind": "=spec|scenario",
+          "id": "text",
+          "title": "text",
+          "specificationRevision": "text",
+          "fingerprint": "text",
+          "tasks": [
+            {
+              "id": "text",
+              "title": "text",
+              "status": "=open|in_progress|blocked|done|cancelled|missing",
+              "revision": "integer",
+              "specificationRevision?": "text?",
+              "isBacklog": "flag"
+            }
+          ],
+          "confirmation": { "?": true, "actorId": "text", "confirmedAt": "iso", "note": "text" },
+          "state": "=unregistered|in_progress|returned|specification_changed|awaiting_confirmation|completed"
+        }
+      ]
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください",
+      "Pf プロジェクトのチームが一致しません",
+      "Pf の現行仕様を取得できません。接続設定を確認してください"
+    ]
+  },
+  "implementations.link": {
+    "level": "write",
+    "about": "ある仕様に、もうあるタスクを結び付ける",
+    "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+    "at": "cpp/areas/plansupport/praeforma/implementation_routes.cpp",
+    "find": "/{kind}/{id}",
+    "input": { "team": "text", "project": "text", "kind": "=spec|scenario", "id": "text", "fingerprint": "text", "note": "text:5000", "taskId": "text" },
+    "output": {
+      "item": {
+        "kind": "=spec|scenario",
+        "id": "text",
+        "title": "text",
+        "specificationRevision": "text",
+        "fingerprint": "text",
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "status": "=open|in_progress|blocked|done|cancelled|missing",
+            "revision": "integer",
+            "specificationRevision?": "text?",
+            "isBacklog": "flag"
+          }
+        ],
+        "confirmation": { "?": true, "actorId": "text", "confirmedAt": "iso", "note": "text" },
+        "state": "=unregistered|in_progress|returned|specification_changed|awaiting_confirmation|completed"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "仕様・シナリオが見つかりません",
+      "Pf プロジェクトのチームが一致しません",
+      "Pf の現行仕様を取得できません。接続設定を確認してください",
+      "仕様またはタスクが変更されています。再読み込みしてください",
+      "確認前の Pf 仕様再取得に失敗しました",
+      "同じチームのタスクを指定してください"
+    ],
+    "note": "今の口は 1 つで、action に link を入れて分ける。画面の口が action を足す。"
+  },
+  "implementations.add-work": {
+    "level": "write",
+    "about": "足りない作業を、バックログに足す",
+    "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+    "at": "cpp/areas/plansupport/praeforma/implementation_routes.cpp",
+    "find": "/{kind}/{id}",
+    "input": {
+      "team": "text",
+      "project": "text",
+      "kind": "=spec|scenario",
+      "id": "text",
+      "fingerprint": "text",
+      "note": "text:5000",
+      "title": "text:200",
+      "assigneeId": "text",
+      "deadline": "iso",
+      "estimatedMinutes": "integer"
+    },
+    "output": {
+      "item": {
+        "kind": "=spec|scenario",
+        "id": "text",
+        "title": "text",
+        "specificationRevision": "text",
+        "fingerprint": "text",
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "status": "=open|in_progress|blocked|done|cancelled|missing",
+            "revision": "integer",
+            "specificationRevision?": "text?",
+            "isBacklog": "flag"
+          }
+        ],
+        "confirmation": { "?": true, "actorId": "text", "confirmedAt": "iso", "note": "text" },
+        "state": "=unregistered|in_progress|returned|specification_changed|awaiting_confirmation|completed"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "仕様・シナリオが見つかりません",
+      "Pf プロジェクトのチームが一致しません",
+      "Pf の現行仕様を取得できません。接続設定を確認してください",
+      "仕様またはタスクが変更されています。再読み込みしてください",
+      "確認前の Pf 仕様再取得に失敗しました",
+      "チームの担当者を指定してください"
+    ],
+    "note": "今の口は 1 つで、action に backlog を入れて分ける。画面の口が action を足す。"
+  },
+  "implementations.confirm": {
+    "level": "human",
+    "about": "人が確かめて、できあがりにする",
+    "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+    "at": "cpp/areas/plansupport/praeforma/implementation_routes.cpp",
+    "find": "/{kind}/{id}",
+    "input": { "team": "text", "project": "text", "kind": "=spec|scenario", "id": "text", "fingerprint": "text", "note": "text:5000" },
+    "output": {
+      "item": {
+        "kind": "=spec|scenario",
+        "id": "text",
+        "title": "text",
+        "specificationRevision": "text",
+        "fingerprint": "text",
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "status": "=open|in_progress|blocked|done|cancelled|missing",
+            "revision": "integer",
+            "specificationRevision?": "text?",
+            "isBacklog": "flag"
+          }
+        ],
+        "confirmation": { "?": true, "actorId": "text", "confirmedAt": "iso", "note": "text" },
+        "state": "=unregistered|in_progress|returned|specification_changed|awaiting_confirmation|completed"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "仕様・シナリオが見つかりません",
+      "Pf プロジェクトのチームが一致しません",
+      "Pf の現行仕様を取得できません。接続設定を確認してください",
+      "仕様またはタスクが変更されています。再読み込みしてください",
+      "確認前の Pf 仕様再取得に失敗しました",
+      "現行仕様のタスク完了後に人間が確認してください",
+      "Actio にログインした人間の確認が必要です"
+    ],
+    "note": "今の口は 1 つで、action に confirm を入れて分ける。画面の口が action を足す。"
+  },
+  "remarks.list": {
+    "level": "read",
+    "about": "レビューで付いた、仕様を直す指摘",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks",
+    "at": "cpp/areas/plansupport/praeforma/revision_routes.cpp",
+    "find": "/revision-tasks",
+    "input": { "team": "text", "project": "text", "status?": "=open|in_progress|resolved|rejected", "offset?": "integer" },
+    "output": {
+      "items": [
+        {
+          "id": "text",
+          "projectId": "text",
+          "title": "text",
+          "status": "=open|in_progress|resolved|rejected",
+          "sceneName?": "text?",
+          "app": { "name": "text", "build?": "text?" },
+          "annotationCount": "integer",
+          "assignee?": "text?",
+          "externalRef?": "text?",
+          "revision": "integer",
+          "createdAt": "iso",
+          "updatedAt": "iso",
+          "resolvedAt?": "iso?"
+        }
+      ],
+      "hasMore": "flag",
+      "counts": { "open": "integer", "in_progress": "integer", "resolved": "integer", "rejected": "integer" },
+      "registered": [{ "pfTaskId": "text", "id?": "text?", "status?": "text?" }]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください", "Pf の仕様修正タスク一覧を取得できません"]
+  },
+  "remarks.show": {
+    "level": "read",
+    "about": "指摘 1 件の中身と、付いた絵",
+    "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks/:tid",
+    "at": "cpp/areas/plansupport/praeforma/revision_routes.cpp",
+    "find": "/{tid}",
+    "input": { "team": "text", "project": "text", "remark": "text" },
+    "output": {
+      "task": {
+        "id": "text",
+        "projectId": "text",
+        "title": "text",
+        "status": "=open|in_progress|resolved|rejected",
+        "sceneName?": "text?",
+        "app": { "name": "text", "build?": "text?" },
+        "annotationCount": "integer",
+        "assignee?": "text?",
+        "externalRef?": "text?",
+        "revision": "integer",
+        "createdAt": "iso",
+        "updatedAt": "iso",
+        "resolvedAt?": "iso?"
+      },
+      "scene": "text",
+      "annotations": [{ "id": "text", "shotId": "text", "kind": "text", "line": "text" }],
+      "images": [{ "shotId": "text", "path": "text" }],
+      "existingTask": { "?": true, "id": "text", "status": "text" }
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください", "Pf の仕様修正タスクを取得できません"],
+    "note": "images の path は、同じオリジンの道。絵はログインの cookie で開く。"
+  },
+  "remarks.register": {
+    "level": "write",
+    "about": "指摘をバックログに登録する",
+    "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/revision-tasks/:tid/backlog",
+    "at": "cpp/areas/plansupport/praeforma/revision_routes.cpp",
+    "input": {
+      "team": "text",
+      "project": "text",
+      "remark": "text",
+      "assigneeId": "text",
+      "deadline": "iso",
+      "estimatedMinutes": "integer",
+      "note?": "text:5000"
+    },
+    "output": { "id": "text", "created": "flag", "writeback": { "state": "=skipped|applied|failed", "message?": "text?" } },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "登録前の Pf 仕様修正タスクの再確認に失敗しました",
+      "Pf で対応済みの仕様修正タスクは登録できません",
+      "Pf で却下された仕様修正タスクは登録できません",
+      "チームの担当者を指定してください"
+    ],
+    "note": "新しい指摘は、Pf の側も「対応中」に変わる。"
+  }
+}

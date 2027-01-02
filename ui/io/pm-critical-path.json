@@ -1,0 +1,35 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-critical-path",
+ "title": "遅れると全体が遅れるタスク",
+ "address": "#pm-critical-path",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-critical-path","why":"先に手を付けるタスクを見つけます。"}],
+ "parts": ["pm-critical-path"],
+ "reads": [
+  {
+   "op": "pm-report.critical-path",
+   "level": "read",
+   "about": "遅れると全体が遅れるタスクのつながり",
+   "route": "GET /api/pm/projects/:id/analytics/critical-path",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "path[].assignee": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "path[].estimatedDays": {"type":"number","text":"数","required":true},
+    "path[].status": {"type":"string","enum":["open","in_progress","review","closed"],"text":"`open` `in_progress` `review` `closed`","required":true},
+    "path[].taskId": {"type":"string","text":"文字","required":true},
+    "path[].title": {"type":"string","text":"文字","required":true},
+    "projectedCompletionDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "riskLevel": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "totalEstimatedDays": {"type":"number","text":"数","required":true}
+   },
+   "empty": ["つながりのあるタスクはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-critical-path"]
+  }
+ ],
+ "acts": [],
+ "links": ["#pm-bugs","#pm-critical-path","#pm-progress","#pm-project","#pm-split","#pm-task"]
+}

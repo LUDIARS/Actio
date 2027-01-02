@@ -1,0 +1,156 @@
+{
+  "account.me": {
+    "level": "read",
+    "about": "ログインしている人",
+    "route": "GET /api/auth/me",
+    "at": "cpp/src/http/core_routes.cpp",
+    "output": { "id": "text", "name": "text", "email": "text", "role": "=admin|group_leader|general", "major?": "text?", "calendarAccessId?": "text?" },
+    "errors": ["No token provided", "User not found"]
+  },
+  "teams.list": {
+    "level": "read",
+    "about": "自分が入っているチームと、そこでの役割",
+    "route": "GET /api/teams",
+    "at": "cpp/src/http/core_routes.cpp",
+    "output": { "teams": [{ "id": "text", "slug?": "text?", "name?": "text?", "role": "text" }] },
+    "errors": ["Authentication required", "Database unavailable"]
+  },
+  "profile.show": {
+    "level": "read",
+    "about": "自分のプロフィールと、グループごとの役割",
+    "route": "GET /api/profile/me",
+    "at": "cpp/areas/access/profile_routes.cpp",
+    "output": {
+      "profile": {
+        "userId": "text",
+        "name?": "text?",
+        "displayName?": "text?",
+        "email?": "text?",
+        "avatarUrl?": "text?",
+        "role?": "text?",
+        "bio?": "text?",
+        "roleTitle?": "text?",
+        "expertise?": "any",
+        "hobbies?": "any"
+      },
+      "projectRoles": [{ "id": "text", "groupId": "text", "roleName": "text" }]
+    },
+    "errors": ["Unauthorized", "Cernere is not available", "Cernere did not answer"],
+    "note": "プロフィールの欄は Cernere の答えをそのまま返す。Cernere に無い欄は付かない。"
+  },
+  "profile.save": {
+    "level": "write",
+    "about": "表示名と自己紹介を保存する",
+    "route": "PUT /api/profile/me",
+    "at": "cpp/areas/access/profile_routes.cpp",
+    "input": { "displayName?": "text?", "bio?": "text" },
+    "output": {
+      "message": "text",
+      "profile": {
+        "userId": "text",
+        "name?": "text?",
+        "displayName?": "text?",
+        "email?": "text?",
+        "avatarUrl?": "text?",
+        "role?": "text?",
+        "bio?": "text?",
+        "roleTitle?": "text?",
+        "expertise?": "any",
+        "hobbies?": "any"
+      }
+    },
+    "errors": ["Unauthorized", "Cernere is not available", "Cernere did not answer", "Invalid JSON body"]
+  },
+  "profile.save-roles": {
+    "level": "write",
+    "about": "1 つのグループでの自分の役割を書き直す",
+    "route": "PUT /api/profile/me/roles/:groupId",
+    "at": "cpp/areas/access/profile_routes.cpp",
+    "find": "/api/profile/me/roles",
+    "input": { "groupId": "text", "roles": "text:1000" },
+    "output": { "message": "text", "roles": [{ "id": "text", "groupId": "text", "roleName": "text" }] },
+    "errors": ["Unauthorized", "このグループのメンバーではありません", "roles must be an array of strings", "roles must not repeat a name", "Invalid JSON body"],
+    "note": "今の口の roles は文字の並び。画面の口が、コンマか読点で区切った 1 つの文を並びに分けて渡す (今の画面も同じ分け方)。空の文は、役割を全部外す。"
+  },
+  "preferences.show": {
+    "level": "read",
+    "about": "自分の設定を 1 つ読む",
+    "route": "GET /api/user-prefs/:key",
+    "at": "cpp/areas/platform/user_preferences.cpp",
+    "find": "/api/user-prefs",
+    "input": { "key": "=notify.task.self_completion" },
+    "output": { "key": "text", "value?": "text?" },
+    "errors": ["Authentication required", "Invalid key", "Database unavailable"],
+    "note": "値が無い時は、受け取る。文字の false の時だけ、受け取らない。"
+  },
+  "preferences.save": {
+    "level": "write",
+    "about": "自分の設定を 1 つ保存する",
+    "route": "PUT /api/user-prefs",
+    "at": "cpp/areas/platform/user_preferences.cpp",
+    "input": { "key": "=notify.task.self_completion", "value": "=true|false" },
+    "output": { "preferences": { "*": "text" } },
+    "errors": ["Authentication required", "preferences object is required", "Database unavailable", "Invalid JSON body"],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。 今の口は { preferences: { 名前: 値 } } を受ける。"
+  },
+  "users.list": {
+    "level": "read",
+    "about": "登録している人。管理者には全員、ほかの人には同じグループの人",
+    "route": "GET /api/auth/users/list",
+    "at": "cpp/areas/access/user_routes.cpp",
+    "output": {
+      "users": [
+        {
+          "id": "text",
+          "name": "text",
+          "email": "text",
+          "role": "=admin|group_leader|general",
+          "major?": "text?",
+          "createdAt": "iso",
+          "groups": [{ "id": "text", "name": "text", "role": "text" }]
+        }
+      ]
+    },
+    "errors": ["No token provided", "Database unavailable"]
+  },
+  "users.memberships": {
+    "level": "read",
+    "about": "1 人が入っているチームと役割",
+    "route": "GET /api/teams/memberships/:userId",
+    "at": "cpp/src/http/team_routes.cpp",
+    "find": "/api/teams/memberships/",
+    "input": { "user": "text" },
+    "output": { "memberships": [{ "teamId": "text", "role": "=leader|member" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Invalid userId"]
+  },
+  "users.set-team-role": {
+    "level": "human",
+    "about": "1 人をチームに入れるか、チームでの役割を変える",
+    "route": "PUT /api/teams/:teamId/members/:userId",
+    "at": "cpp/src/http/team_routes.cpp",
+    "find": "/members/{userId}",
+    "input": { "team": "text", "user": "text", "role": "=leader|member" },
+    "output": { "member": { "userId": "text", "role": "text" } },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "role is required",
+      "role must be one of: leader, member",
+      "Team not found",
+      "Member not found",
+      "Invalid userId"
+    ]
+  },
+  "users.remove-from-team": {
+    "level": "human",
+    "about": "1 人をチームから外す",
+    "route": "DELETE /api/teams/:teamId/members/:userId",
+    "at": "cpp/src/http/team_routes.cpp",
+    "find": "/members/{userId}",
+    "input": { "team": "text", "user": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Team not found", "Member not found", "Invalid userId"]
+  }
+}

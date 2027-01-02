@@ -1,0 +1,49 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "api-guide",
+ "title": "外のアプリから使える口",
+ "address": "#api-guide",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"api-guide","why":"つなぐアプリが、どこを呼べばよいかを知ります。"}],
+ "parts": ["api-guide"],
+ "reads": [
+  {
+   "op": "api-guide.show",
+   "level": "read",
+   "about": "外のアプリから使える口の説明",
+   "route": "GET /api/external/docs",
+   "input": {},
+   "output": {
+    "description": {"type":"string","text":"文字","required":true},
+    "modules.calendar.basePath": {"type":"string","text":"文字","required":true},
+    "modules.calendar.description": {"type":"string","text":"文字","required":true},
+    "modules.calendar.endpoints[].description": {"type":"string","text":"文字","required":true},
+    "modules.calendar.endpoints[].method": {"type":"string","text":"文字","required":true},
+    "modules.calendar.endpoints[].path": {"type":"string","text":"文字","required":true},
+    "modules.reminders.basePath": {"type":"string","text":"文字","required":true},
+    "modules.reminders.description": {"type":"string","text":"文字","required":true},
+    "modules.reminders.endpoints[].description": {"type":"string","text":"文字","required":true},
+    "modules.reminders.endpoints[].method": {"type":"string","text":"文字","required":true},
+    "modules.reminders.endpoints[].path": {"type":"string","text":"文字","required":true},
+    "modules.schedules.basePath": {"type":"string","text":"文字","required":true},
+    "modules.schedules.description": {"type":"string","text":"文字","required":true},
+    "modules.schedules.endpoints[].description": {"type":"string","text":"文字","required":true},
+    "modules.schedules.endpoints[].method": {"type":"string","text":"文字","required":true},
+    "modules.schedules.endpoints[].path": {"type":"string","text":"文字","required":true},
+    "modules.tasks.basePath": {"type":"string","text":"文字","required":true},
+    "modules.tasks.description": {"type":"string","text":"文字","required":true},
+    "modules.tasks.endpoints[].description": {"type":"string","text":"文字","required":true},
+    "modules.tasks.endpoints[].method": {"type":"string","text":"文字","required":true},
+    "modules.tasks.endpoints[].path": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["口はありません。"],
+   "errors": {},
+   "note": "答えには、認証の書き方など、ほかの欄もある。",
+   "parts": ["api-guide"]
+  }
+ ],
+ "acts": [],
+ "links": ["#api-keys"]
+}

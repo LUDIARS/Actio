@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "implementations",
+  "title": "作った物を確かめる",
+  "about": "仕様とシナリオごとに、タスクの完了と、人の確かめを分けて見ます。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "spec-project-pick", "why": "どのプロジェクトの仕様かを決めます。" },
+    { "part": "implementation-list", "why": "できた物が仕様に合うかを、人が確かめます。" }
+  ],
+  "state": { "team": "", "project": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "仕様の一覧", "go": "specs", "with": { "team": "{$state.team}", "project": "{$state.project}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "implementations", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "spec-project-pick",
+      "with": { "team": "{$state.team}", "now": "{$state.project}" },
+      "on": { "pick": { "go": "implementations", "with": { "team": "{$state.team}", "project": "{$event.id}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "プロジェクトを選ぶと、中身が出ます。",
+      "tone": "soft",
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": true }]
+    },
+    {
+      "type": "part",
+      "part": "implementation-list",
+      "with": { "team": "{$state.team}", "project": "{$state.project}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }]
+    }
+  ]
+}

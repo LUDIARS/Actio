@@ -1,0 +1,53 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "chat-log",
+ "title": "会話の記録",
+ "address": "#chat-log",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","channel":""},
+ "needs": [{"part":"chat-log","why":"決まった訳を、もとの会話で確かめます。"}],
+ "parts": ["chat-log"],
+ "reads": [
+  {
+   "op": "chat.log",
+   "level": "read",
+   "about": "チャンネルの会話の記録を 50 件ずつ",
+   "route": "GET /api/teams/:teamId/chat/logs/:channel",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "channel": {"type":"string","required":true,"from":["{$props.channel}"]},
+    "q": {"type":"string","maxLength":200,"required":false,"from":["{$state.q}"]},
+    "offset": {"type":"integer","required":false,"from":["{$state.from|num}"]}
+   },
+   "output": {
+    "cursor.complete": {"type":"boolean","text":"真偽","required":false},
+    "messages[].attachments[].name": {"type":"string","text":"文字","required":true},
+    "messages[].attachments[].url": {"type":"string","text":"文字","required":true},
+    "messages[].bot": {"type":"boolean","text":"真偽","required":true},
+    "messages[].content": {"type":"string","text":"文字","required":true},
+    "messages[].deleted": {"type":"boolean","text":"真偽","required":true},
+    "messages[].editedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "messages[].id": {"type":"string","text":"文字","required":true},
+    "messages[].occurredAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "messages[].parentId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "messages[].url": {"type":"string","text":"文字","required":true},
+    "total": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["会話はありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "接続先の閲覧権限を再確認するまでログを表示できません": "チャンネルを見てよいかを確かめ直しているので、まだ読めません。",
+    "ログがありません": "このチャンネルの記録はありません。"
+   },
+   "parts": ["chat-log"]
+  }
+ ],
+ "acts": [],
+ "links": ["#chat-logs"]
+}

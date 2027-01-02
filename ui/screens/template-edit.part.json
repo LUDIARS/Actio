@@ -1,0 +1,110 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "template-edit",
+  "title": "ひな型 1 つを直す所",
+  "props": { "template": { "type": "text" } },
+  "reads": { "templates": { "op": "notice-templates.list" } },
+  "words": {
+    "event": {
+      "*": "全部の知らせ",
+      "schedule.confirmed": "時間割の確定",
+      "schedule.changed": "授業の予定の変更",
+      "reservation.created": "予約の作成",
+      "reservation.updated": "予約の変更",
+      "reservation.cancelled": "予約の取り消し",
+      "reservation.reminder": "予約の前の知らせ",
+      "sync.conflict": "予定のぶつかり"
+    },
+    "platform": { "all": "全部", "generic": "ふつうの Webhook", "slack": "Slack", "discord": "Discord", "line": "LINE" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.templates.templates",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.template}" },
+      "empty": "このひな型は見つかりません。",
+      "title": "{event|words:event}",
+      "badges": [{ "value": "{platform|words:platform}" }],
+      "lines": ["最後に直した日時 {updatedAt|datetime}"],
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "event",
+              "label": "知らせの種類",
+              "input": "select",
+              "required": true,
+              "value": "{event}",
+              "options": [
+                { "value": "*", "label": "全部の知らせ" },
+                { "value": "schedule.confirmed", "label": "時間割の確定" },
+                { "value": "schedule.changed", "label": "授業の予定の変更" },
+                { "value": "reservation.created", "label": "予約の作成" },
+                { "value": "reservation.updated", "label": "予約の変更" },
+                { "value": "reservation.cancelled", "label": "予約の取り消し" },
+                { "value": "reservation.reminder", "label": "予約の前の知らせ" },
+                { "value": "sync.conflict", "label": "予定のぶつかり" }
+              ]
+            },
+            {
+              "name": "platform",
+              "label": "送る先",
+              "input": "select",
+              "required": true,
+              "value": "{platform}",
+              "options": [
+                { "value": "all", "label": "全部" },
+                { "value": "generic", "label": "ふつうの Webhook" },
+                { "value": "slack", "label": "Slack" },
+                { "value": "discord", "label": "Discord" },
+                { "value": "line", "label": "LINE" }
+              ]
+            },
+            {
+              "name": "title",
+              "label": "題名",
+              "input": "text",
+              "required": true,
+              "max": 500,
+              "value": "{title}",
+              "hint": "波かっこで囲んだ title、day、period、room は、送る時に中身へ替わります。"
+            },
+            { "name": "body", "label": "本文", "input": "textarea", "required": true, "max": 5000, "value": "{body}", "hint": "題名と同じ語を使えます。" },
+            { "name": "useCodeBlock", "label": "コードの枠で囲む", "input": "checkbox", "value": "{useCodeBlock}" },
+            {
+              "name": "codeBlockLang",
+              "label": "枠の言語",
+              "input": "text",
+              "value": "{codeBlockLang}",
+              "hint": "例: json、text",
+              "when": { "path": "$input.useCodeBlock", "is": true },
+              "blank": null
+            }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "notice-templates.update",
+            "input": { "id": "{id}", "useCodeBlock": "{$input.useCodeBlock}" },
+            "look": "main",
+            "confirm": "ひな型「{title}」を書き直します。ほかの人が送る通知の文も変わります。",
+            "done": "保存しました。"
+          }
+        },
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "notice-templates.remove",
+          "input": { "id": "{id}" },
+          "look": "danger",
+          "confirm": "ひな型「{title}」を消します。戻せません。ほかの人が送る通知も、決まった文に戻ります。",
+          "done": "消しました。",
+          "screen": "/notifications?tab=templates",
+          "when": { "path": "isDefault", "is": false }
+        }
+      ]
+    }
+  ]
+}

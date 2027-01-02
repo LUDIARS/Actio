@@ -1,0 +1,311 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "support-plan-edit",
+ "title": "支援計画を直す",
+ "about": "1 つずつ直して保存します。直した後の評価は、支援計画の画面に出ます。",
+ "address": "#support-plan-edit",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":"","sprint":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"support-goal-edit","why":"だれに何を届けるかを決めます。"},{"part":"support-checkpoints-edit","why":"目標までの到達点と、確かめる条件を決めます。"}],
+ "parts": ["plan-range-pick","support-checkpoints-edit","support-definitions-edit","support-goal-edit","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "team-projects.list",
+   "level": "read",
+   "about": "チームのプロジェクト",
+   "route": "GET /api/teams/:teamId/projects",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"projects":{"type":"array","text":"並び","required":true},"projects[].code":{"type":"string","text":"文字","required":true},"projects[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["plan-range-pick"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "sprints": {"type":"array","text":"並び","required":true},
+    "sprints[].id": {"type":"string","text":"文字","required":true},
+    "sprints[].name": {"type":"string","text":"文字","required":true},
+    "tasks": {"type":"array","text":"並び","required":true},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["plan-range-pick","support-checkpoints-edit","support-definitions-edit"]
+  },
+  {
+   "op": "support-plan.form",
+   "level": "read",
+   "about": "支援計画を、直す欄に入れられる形で読む",
+   "route": "GET /api/teams/:teamId/planning/terpsichore/plan/form",
+   "planned": {"route":"GET /api/teams/:teamId/planning/terpsichore/plan/form","why":"今の口は、条件を文字の並びで返す。1 行に 1 つ書く欄に、今の中身を入れておけない。"},
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]}
+   },
+   "output": {
+    "audience": {"type":"string","text":"文字","required":true},
+    "checkpoints": {"type":"array","text":"並び","required":true},
+    "checkpoints[].criteria": {"type":"string","text":"文字","required":true},
+    "checkpoints[].dependsOn": {"type":"array","text":"文字の並び","required":true},
+    "checkpoints[].id": {"type":"string","text":"文字","required":true},
+    "checkpoints[].items[].evidence": {"type":"string","text":"文字","required":true},
+    "checkpoints[].items[].text": {"type":"string","text":"文字","required":true},
+    "checkpoints[].items[].verified": {"type":"boolean","text":"真偽","required":true},
+    "checkpoints[].phase": {"type":"string","enum":["provisional","ux"],"text":"`provisional` `ux`","required":true},
+    "checkpoints[].taskIds": {"type":"array","text":"文字の並び","required":true},
+    "checkpoints[].title": {"type":"string","text":"文字","required":true},
+    "deferred": {"type":"string","text":"文字","required":true},
+    "definitions[].acceptance": {"type":"string","text":"文字","required":true},
+    "definitions[].outOfScope": {"type":"string","text":"文字","required":true},
+    "definitions[].outcome": {"type":"string","text":"文字","required":true},
+    "definitions[].taskId": {"type":"string","text":"文字","required":true},
+    "definitions[].title": {"type":"string","text":"文字","required":true},
+    "outcome": {"type":"string","text":"文字","required":true},
+    "revision": {"type":"integer","text":"整数","required":true},
+    "staleDays": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "successSignal": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["到達点はまだありません。","条件はまだありません。","案はまだありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "deferred、criteria、acceptance、outOfScope は、1 行に 1 つの文。計画がまだ無い時は、revision が 0 で、ほかは空。",
+   "parts": ["support-checkpoints-edit","support-definitions-edit","support-goal-edit"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "support-plan.save-goal",
+   "level": "write",
+   "about": "届けたい相手と変化、今回残す課題を保存する",
+   "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/goal",
+   "planned": {"route":"PUT /api/teams/:teamId/planning/terpsichore/plan/goal","why":"今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"},
+   "input": {
+    "audience": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「だれのためか」"]},
+    "outcome": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「届ける体験や変化」"]},
+    "successSignal": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「何を見れば達成か」"]},
+    "deferred": {"type":"string","maxLength":10000,"required":true,"from":["入力欄「今回残す課題」"]},
+    "staleDays": {"type":["integer","null"],"required":false,"from":["入力欄「更新が無い事を知らせる日数」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 deferred は 1 行に 1 つの文。画面の口が並びに分ける。計画がまだ無い時は revision に 0 を渡し、新しく作る。",
+   "parts": ["support-goal-edit"]
+  },
+  {
+   "op": "support-plan.save-checkpoint",
+   "level": "write",
+   "about": "到達点を足すか、書き直す",
+   "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id",
+   "planned": {"route":"PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id","why":"今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"},
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「到達点の名前」"]},
+    "phase": {"type":"string","enum":["provisional","ux"],"required":true,"from":["入力欄「段」"]},
+    "taskIds": {"type":"array","items":{"type":"string"},"required":false,"from":["入力欄「結び付けるタスク」"]},
+    "dependsOn": {"type":"array","items":{"type":"string"},"required":false,"from":["入力欄「先に達成する到達点」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "checkpoint": {"type":"string","required":false,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 checkpoint が無ければ新しく足す。確認の条件は変えない。",
+   "parts": ["support-checkpoints-edit"]
+  },
+  {
+   "op": "support-plan.save-criteria",
+   "level": "write",
+   "about": "到達点の確認の条件を書き直す",
+   "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria",
+   "planned": {
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"
+   },
+   "input": {
+    "criteria": {"type":"string","maxLength":10000,"required":true,"from":["入力欄「確かめる条件」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "checkpoint": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 criteria は 1 行に 1 つの文。文の同じ条件は、確かめた印と証拠を残す。",
+   "parts": ["support-checkpoints-edit"]
+  },
+  {
+   "op": "support-plan.verify-criterion",
+   "level": "write",
+   "about": "条件を、いまの成果物で確かめたと書く",
+   "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria/verified",
+   "planned": {
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria/verified",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"
+   },
+   "input": {
+    "evidence": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「証拠」"]},
+    "verified": {"type":"boolean","required":true,"from":["入力欄「いまの成果物で確かめた」","{$input.verified}"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "checkpoint": {"type":"string","required":true,"from":["{$up.id}"]},
+    "text": {"type":"string","maxLength":2000,"required":true,"from":["{text}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 確かめた時のタスクの印も一緒に残す。",
+   "parts": ["support-checkpoints-edit"]
+  },
+  {
+   "op": "support-plan.remove-checkpoint",
+   "level": "human",
+   "about": "到達点を消す",
+   "route": "DELETE /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id",
+   "planned": {"route":"DELETE /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id","why":"今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"},
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "checkpoint": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。",
+   "parts": ["support-checkpoints-edit"]
+  },
+  {
+   "op": "support-plan.save-definition",
+   "level": "write",
+   "about": "タスクの目的と受け入れの条件の案を保存する",
+   "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+   "planned": {
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"
+   },
+   "input": {
+    "outcome": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「届けたい変化や目的」"]},
+    "acceptance": {"type":"string","maxLength":10000,"required":true,"from":["入力欄「受け入れの条件」"]},
+    "outOfScope": {"type":"string","maxLength":10000,"required":false,"from":["入力欄「今回しない事」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "task": {"type":"string","required":true,"from":["{taskId}","入力欄「タスク」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 acceptance と outOfScope は 1 行に 1 つの文。",
+   "parts": ["support-definitions-edit"]
+  },
+  {
+   "op": "support-plan.remove-definition",
+   "level": "human",
+   "about": "タスクの案を計画から外す。タスクは変わらない",
+   "route": "DELETE /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+   "planned": {
+    "route": "DELETE /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。"
+   },
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]},
+    "revision": {"type":"integer","required":true,"from":["{$reads.form.revision}"]},
+    "task": {"type":"string","required":true,"from":["{taskId}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "バックログかスプリントが変わっています。再評価してから保存してください": "バックログかスプリントが変わりました。読み直してから保存してください。",
+    "支援計画が他で更新されています。再読み込みして内容を確認してください": "ほかの人が支援計画を直しました。読み直して、中身を確かめてください。"
+   },
+   "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。",
+   "parts": ["support-definitions-edit"]
+  }
+ ],
+ "links": ["#hub-plan","#support-plan","#support-plan-edit"]
+}

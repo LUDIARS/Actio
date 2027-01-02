@@ -1,0 +1,49 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "specs",
+  "title": "仕様の一覧",
+  "about": "仕様は Pf にある物を読みます。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "spec-project-pick", "why": "どのプロジェクトの仕様かを決めます。" },
+    { "part": "spec-list", "why": "まだタスクにしていない仕様を探します。" }
+  ],
+  "state": { "team": "", "project": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "作った物を確かめる", "go": "implementations", "with": { "team": "{$state.team}", "project": "{$state.project}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "specs", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "spec-project-pick",
+      "with": { "team": "{$state.team}", "now": "{$state.project}" },
+      "on": { "pick": { "go": "specs", "with": { "team": "{$state.team}", "project": "{$event.id}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "プロジェクトを選ぶと、中身が出ます。",
+      "tone": "soft",
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": true }]
+    },
+    {
+      "type": "part",
+      "part": "spec-list",
+      "with": { "team": "{$state.team}", "project": "{$state.project}" },
+      "on": { "open": { "go": "spec-review", "with": { "team": "{$state.team}", "project": "{$state.project}", "spec": "{$event.spec}" } } },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }]
+    }
+  ]
+}

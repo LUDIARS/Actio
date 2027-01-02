@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "chat-log",
+  "title": "会話の記録",
+  "needs": [{ "part": "chat-log", "why": "決まった訳を、もとの会話で確かめます。" }],
+  "state": { "team": "", "channel": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "チャンネルの一覧へ戻る", "go": "chat-logs", "with": { "team": "{$state.team}" } }] },
+    { "type": "text", "value": "一覧から、チャンネルを 1 つ選んでください。", "when": { "path": "$state.channel", "empty": true } },
+    {
+      "type": "part",
+      "part": "chat-log",
+      "with": { "team": "{$state.team}", "channel": "{$state.channel}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.channel", "empty": false }]
+    }
+  ]
+}

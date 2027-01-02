@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "settings-export",
+  "title": "データの持ち出し",
+  "body": [
+    {
+      "type": "section",
+      "title": "データの持ち出し",
+      "body": [
+        { "type": "text", "value": "データベースの全部の表を、1 つの JSON のファイルで受け取ります。控えや引っ越しに使えます。全員の情報が入るので、置き場所に気を付けてください。" },
+        { "type": "link", "label": "全部のデータを受け取る", "screen": "/api/settings/export" }
+      ]
+    }
+  ]
+}

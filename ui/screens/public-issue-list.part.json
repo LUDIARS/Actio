@@ -1,0 +1,85 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "public-issue-list",
+  "title": "だれでも見られるイシュー",
+  "reads": { "issues": { "op": "public-issues.list" } },
+  "state": { "project": "" },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "対応中", "blocked": "保留", "done": "完了", "cancelled": "取り下げ" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" },
+    "severity": { "s1": "致命", "s2": "重大", "s3": "通常", "s4": "軽微" },
+    "severityTone": { "s1": "bad", "s2": "warn", "s3": "plain", "s4": "soft" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "緊急" },
+    "priorityTone": { "low": "soft", "medium": "plain", "high": "warn", "critical": "bad" }
+  },
+  "body": [
+    {
+      "type": "filter",
+      "state": "project",
+      "label": "プロジェクト",
+      "as": "select",
+      "all": "すべて",
+      "optionsFrom": { "from": "$reads.issues.projects", "value": "{project}" }
+    },
+    {
+      "type": "list",
+      "from": "$reads.issues.projects",
+      "key": "project",
+      "where": { "path": "project", "is": "{$state.project}" },
+      "empty": "公開しているプロジェクトはありません。",
+      "title": "{project}",
+      "body": [
+        {
+          "type": "section",
+          "title": "賞金の付いた不具合",
+          "body": [
+            { "type": "text", "value": "いまは読めません。", "tone": "warn", "when": { "path": "bounty.available", "is": false } },
+            {
+              "type": "list",
+              "from": "bounty.issues",
+              "key": "reportId",
+              "empty": "ありません。",
+              "title": "{title}",
+              "badges": [
+                { "value": "{severity|words:severity}", "tone": "{severity|words:severityTone}", "when": { "path": "severity", "empty": false } },
+                {
+                  "value": "{taskStatus??status|words:status}",
+                  "when": { "any": [{ "path": "taskStatus", "empty": false }, { "path": "status", "empty": false }] }
+                }
+              ],
+              "lines": [
+                { "value": "{summary}", "when": { "path": "summary", "empty": false } },
+                "見つけた人 {publicName|or:名前なし}、賞金 {rewardTokens|or:未定}",
+                "受け付け {receivedAt|date|or:なし}、直した日 {deployedAt|date|or:まだ}"
+              ],
+              "when": { "path": "bounty.available", "is": true }
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "イシュー",
+          "body": [
+            {
+              "type": "list",
+              "from": "issues",
+              "key": "id",
+              "empty": "ありません。",
+              "title": "{title}",
+              "badges": [
+                { "value": "{status|words:status}", "tone": "{status|words:statusTone}" },
+                { "value": "{priority|words:priority}", "tone": "{priority|words:priorityTone}" }
+              ],
+              "lines": [
+                { "value": "{summary}", "when": { "path": "summary", "empty": false } },
+                "作った日 {createdAt|date}",
+                { "value": "完了した日 {completedAt|date}", "when": { "path": "completedAt", "empty": false } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

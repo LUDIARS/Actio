@@ -1,0 +1,58 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-list",
+  "title": "スプリントの一覧",
+  "props": { "team": { "type": "text" } },
+  "emits": { "open": ["sprint"], "phase": ["sprint"] },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "state": { "status": "" },
+  "words": {
+    "sprint": { "planning": "計画中", "active": "進行中", "closed": "終了" },
+    "sprintTone": { "planning": "soft", "active": "accent", "closed": "plain" },
+    "outlook": {
+      "unknown": "見積りか容量が無いので、見込みを出せません。",
+      "within": "見積りは締め切りに収まります。",
+      "buffer": "バッファを使う見込みです。締め切りを延ばしてください。",
+      "reschedule": "バッファも超える見込みです。日程を組み直してください。"
+    },
+    "outlookTone": { "unknown": "soft", "within": "good", "buffer": "warn", "reschedule": "bad" }
+  },
+  "body": [
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "状態",
+      "all": "すべて",
+      "options": [{ "value": "planning", "label": "計画中" }, { "value": "active", "label": "進行中" }, { "value": "closed", "label": "終了" }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.plan.sprints",
+      "key": "id",
+      "where": { "path": "status", "is": "{$state.status}" },
+      "sort": [{ "by": "status", "order": ["active", "planning", "closed"] }, { "by": "startsOn", "down": true }],
+      "empty": "この状態のスプリントはありません。",
+      "title": "{name}",
+      "badges": [{ "value": "{status|words:sprint}", "tone": "{status|words:sprintTone}" }],
+      "lines": [
+        "{startsOn} ～ {endsOn}",
+        { "value": "目標: {goal|truncate:120}", "when": { "path": "goal", "empty": false } },
+        { "value": "{impact.state|words:outlook}", "tone": "{impact.state|words:outlookTone}" },
+        "未完了の見積り {impact.estimatedMinutes} 分、容量 (分) {capacityMinutes|or:未設定}",
+        { "value": "見積りの無いタスク {impact.unknownEstimates} 件", "when": { "path": "impact.unknownEstimates", "not": "0" } },
+        { "value": "容量から見た終わりの目安 {impact.projectedEndsOn}", "when": { "path": "impact.projectedEndsOn", "empty": false } },
+        { "value": "タスクごとの締め切りを見直す物 {impact.overdueTaskIds|count} 件", "tone": "warn", "when": { "path": "impact.overdueTaskIds", "empty": false } }
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "sprint": "{id}" } } },
+            { "type": "link", "label": "進行と承認", "emit": { "event": "phase", "with": { "sprint": "{id}" } } }
+          ]
+        }
+      ]
+    }
+  ]
+}

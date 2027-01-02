@@ -1,0 +1,38 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-bugs",
+ "title": "不具合の見込み",
+ "address": "#pm-bugs",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-bugs","why":"不具合がまだどれくらい残っていそうかを知ります。"}],
+ "parts": ["pm-bugs"],
+ "reads": [
+  {
+   "op": "pm-report.bugs",
+   "level": "read",
+   "about": "不具合が見つかり切る見込み",
+   "route": "GET /api/pm/projects/:id/analytics/gompertz",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "confidenceLevel": {"type":"number","text":"数","required":true},
+    "convergenceDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "dataPoints[].cumulativeFixed": {"type":"integer","text":"整数","required":true},
+    "dataPoints[].cumulativeFound": {"type":"integer","text":"整数","required":true},
+    "dataPoints[].date": {"type":"string","text":"文字","required":true},
+    "dataPoints[].predicted": {"type":"number","text":"数","required":true},
+    "estimatedTotalBugs": {"type":"number","text":"数","required":true},
+    "message": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "totalBugsFixed": {"type":"integer","text":"整数","required":true},
+    "totalBugsFound": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["まだ数がありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "confidenceLevel は 0 から 1 の数。数が足りない時は、message に訳が入る。",
+   "parts": ["pm-bugs"]
+  }
+ ],
+ "acts": [],
+ "links": ["#pm-bugs","#pm-critical-path","#pm-progress","#pm-project","#pm-split"]
+}

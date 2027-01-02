@@ -1,0 +1,49 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "public-issues",
+ "title": "パブリックイシュー",
+ "about": "ログインしていない人にも見える画面です。",
+ "address": "#public-issues",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"public-issue-list","why":"報告した不具合がどうなったかを、だれでも確かめられます。"}],
+ "parts": ["public-issue-list"],
+ "reads": [
+  {
+   "op": "public-issues.list",
+   "level": "read",
+   "about": "だれでも見られるイシューと、賞金の付いた不具合",
+   "route": "GET /api/public/issues",
+   "input": {},
+   "output": {
+    "projects": {"type":"array","text":"並び","required":true},
+    "projects[].bounty.available": {"type":"boolean","text":"真偽","required":true},
+    "projects[].bounty.issues[].deployedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "projects[].bounty.issues[].publicName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "projects[].bounty.issues[].receivedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "projects[].bounty.issues[].reportId": {"type":"string","text":"文字","required":false},
+    "projects[].bounty.issues[].rewardTokens": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "projects[].bounty.issues[].severity": {"type":["string","null"],"enum":["s1","s2","s3","s4",null],"text":"`s1` `s2` `s3` `s4` (空あり)","required":false},
+    "projects[].bounty.issues[].status": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "projects[].bounty.issues[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "projects[].bounty.issues[].taskStatus": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "projects[].bounty.issues[].title": {"type":"string","text":"文字","required":false},
+    "projects[].issues[].completedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "projects[].issues[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "projects[].issues[].id": {"type":"string","text":"文字","required":true},
+    "projects[].issues[].priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "projects[].issues[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "projects[].issues[].summary": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "projects[].issues[].title": {"type":"string","text":"文字","required":true},
+    "projects[].project": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["公開しているプロジェクトはありません。","ありません。"],
+   "errors": {"project must be a project code":"プロジェクトの名前が正しくありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "ログインが無くても読める。",
+   "parts": ["public-issue-list"]
+  }
+ ],
+ "acts": [],
+ "links": []
+}

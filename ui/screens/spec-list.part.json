@@ -1,0 +1,37 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-list",
+  "title": "仕様の一覧",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" } },
+  "emits": { "open": ["spec"] },
+  "reads": { "specs": { "op": "specs.list", "input": { "team": "{$props.team}", "project": "{$props.project}" } } },
+  "state": { "status": "", "find": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "status",
+          "label": "状態",
+          "as": "select",
+          "all": "すべて",
+          "optionsFrom": { "from": "$reads.specs.items", "value": "{status}" }
+        },
+        { "type": "filter", "state": "find", "label": "題名で探す", "as": "text" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.specs.items",
+      "key": "id",
+      "where": [{ "path": "status", "is": "{$state.status}" }, { "path": "title", "has": "{$state.find}" }],
+      "empty": "この条件の仕様はありません。",
+      "title": "{code} {title}",
+      "badges": [{ "value": "{status}" }, { "value": "優先度 {priority}" }],
+      "lines": ["版 {version}", { "value": "{description|truncate:120}", "when": { "path": "description", "empty": false } }],
+      "body": [{ "type": "link", "label": "読み合わせる", "emit": { "event": "open", "with": { "spec": "{id}" } } }]
+    }
+  ]
+}

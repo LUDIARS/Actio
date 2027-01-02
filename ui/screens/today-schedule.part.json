@@ -1,0 +1,24 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "today-schedule",
+  "title": "今日の予定",
+  "props": { "month": { "type": "text", "default": "" } },
+  "reads": { "schedule": { "op": "home.schedule", "input": { "month": "{$props.month}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "今日の予定",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.schedule.today.items",
+          "key": "id",
+          "empty": "今日の予定はありません。",
+          "title": "{time} {title}",
+          "lines": ["{groupName}"]
+        }
+      ]
+    }
+  ]
+}

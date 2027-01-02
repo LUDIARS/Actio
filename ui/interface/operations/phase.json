@@ -1,0 +1,1034 @@
+{
+  "phase.show": {
+    "level": "read",
+    "about": "スプリントがいまどの段にいて、何を待っているか",
+    "route": "GET /api/teams/:teamId/planning/sprints/:id/phase",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "find": "/phase",
+    "input": { "team": "text", "sprint": "text" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "スプリントが見つかりません", "この終了済みスプリントにはフェーズ記録がありません"]
+  },
+  "phase.save-notes": {
+    "level": "write",
+    "about": "振り返りの文と、次に始める計画を保存する。段は進まない",
+    "route": "PUT /api/teams/:teamId/planning/sprints/:id/phase/context",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": {
+      "team": "text",
+      "sprint": "text",
+      "expectedRevision": "integer",
+      "sourceFingerprint": "text",
+      "reason": "text:4000",
+      "retrospective": "text:20000",
+      "nextSprintId": "text?"
+    },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません"
+    ]
+  },
+  "phase.approve": {
+    "level": "human",
+    "about": "いまの段を承認して、次の段へ進める",
+    "route": "POST /api/teams/:teamId/planning/sprints/:id/phase/decisions",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "sourceFingerprint": "text", "reason": "text:4000" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません",
+      "別の判断が先に反映されました。最新の状態を確認してください",
+      "同じ回答IDが別の内容で使われています",
+      "別の進行中スプリントがあります",
+      "次計画を選択してください",
+      "次スプリントは保留されていない計画中のものを選んでください"
+    ],
+    "note": "今の口は 1 つで、action に approve を入れて分ける。画面の口が action と eventId を足す。eventId には、画面が付ける requestId を使うと、送り直しても 1 回の判断になる。 実装の段は承認で進まない。"
+  },
+  "phase.reject": {
+    "level": "human",
+    "about": "段を差し戻す",
+    "route": "POST /api/teams/:teamId/planning/sprints/:id/phase/decisions",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "sourceFingerprint": "text", "reason": "text:4000", "taskIds?": ["text"] },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません",
+      "別の判断が先に反映されました。最新の状態を確認してください",
+      "同じ回答IDが別の内容で使われています"
+    ],
+    "note": "今の口は 1 つで、action に reject を入れて分ける。画面の口が action と eventId を足す。eventId には、画面が付ける requestId を使うと、送り直しても 1 回の判断になる。 計画の段のほかは、直すタスクを 1 件以上選ぶ。"
+  },
+  "phase.hold": {
+    "level": "human",
+    "about": "進行を止めておく",
+    "route": "POST /api/teams/:teamId/planning/sprints/:id/phase/decisions",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "sourceFingerprint": "text", "reason": "text:4000" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません",
+      "別の判断が先に反映されました。最新の状態を確認してください",
+      "同じ回答IDが別の内容で使われています"
+    ],
+    "note": "今の口は 1 つで、action に hold を入れて分ける。画面の口が action と eventId を足す。eventId には、画面が付ける requestId を使うと、送り直しても 1 回の判断になる。"
+  },
+  "phase.resume": {
+    "level": "human",
+    "about": "止めた進行を戻す。承認にはならない",
+    "route": "POST /api/teams/:teamId/planning/sprints/:id/phase/decisions",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "sourceFingerprint": "text", "reason": "text:4000" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません",
+      "別の判断が先に反映されました。最新の状態を確認してください",
+      "同じ回答IDが別の内容で使われています"
+    ],
+    "note": "今の口は 1 つで、action に resume を入れて分ける。画面の口が action と eventId を足す。eventId には、画面が付ける requestId を使うと、送り直しても 1 回の判断になる。"
+  },
+  "phase.resubmit": {
+    "level": "human",
+    "about": "差し戻された実装を、もう一度受入確認へ出す",
+    "route": "POST /api/teams/:teamId/planning/sprints/:id/phase/decisions",
+    "at": "cpp/areas/sprint/terpsichore/phase_routes.cpp",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "sourceFingerprint": "text", "reason": "text:4000" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      },
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId": "text",
+          "category?": "text?",
+          "executorType": "=human|ai",
+          "groupId?": "text?",
+          "position": "integer",
+          "updatedAt": "sec",
+          "completionEvidence?": "text?",
+          "fingerprint": "text"
+        }
+      ],
+      "complete": "flag",
+      "retrospective": "text",
+      "nextPlan": {
+        "?": true,
+        "sprint": {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer"
+        },
+        "tasks": [
+          {
+            "id": "text",
+            "title": "text",
+            "description?": "text?",
+            "requirements?": "text?",
+            "status": "=open|in_progress|blocked|done|cancelled",
+            "priority": "text",
+            "assigneeId?": "text?",
+            "projectId?": "text?",
+            "deadline?": "sec?",
+            "estimatedMinutes?": "integer?",
+            "sprintId": "text",
+            "category?": "text?",
+            "executorType": "=human|ai",
+            "groupId?": "text?",
+            "position": "integer",
+            "updatedAt": "sec",
+            "completionEvidence?": "text?",
+            "fingerprint": "text"
+          }
+        ],
+        "complete": "flag"
+      },
+      "state": {
+        "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+        "held": "flag",
+        "revision": "integer",
+        "sourceFingerprint": "text",
+        "reworkTaskIds": ["text"]
+      },
+      "nextSprintId?": "text?",
+      "history": [
+        {
+          "eventId": "text",
+          "action": "=observe|context|approve|reject|hold|resume|resubmit|scrum_master_next_start|autonomous_enroll|autonomous_release|autonomous_next_start|approved_next_start",
+          "actorId?": "text?",
+          "reason": "text",
+          "phase": "=planning|implementation|acceptance|retrospective|next_planning",
+          "revision": "integer",
+          "createdAt": "iso"
+        }
+      ],
+      "delivery": { "status": "=pending|delivered|failed|unknown", "threadUrl?": "text?", "lastError?": "text?" },
+      "autonomous?": "flag",
+      "allowedToDecide": "flag"
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "人間のログインで操作してください。サービスの X-Decided-By はフェーズ承認に使えません",
+      "終了したスプリントは変更できません",
+      "対象が変更されています。再読み込みしてください",
+      "別の次スプリントを選んでください",
+      "計画中の次スプリントを選んでください",
+      "このスプリントはすでに終了しています",
+      "このスプリントは自律モードで管理されています",
+      "このチームのリーダー権限がありません",
+      "別の判断が先に反映されました。最新の状態を確認してください",
+      "同じ回答IDが別の内容で使われています"
+    ],
+    "note": "今の口は 1 つで、action に resubmit を入れて分ける。画面の口が action と eventId を足す。eventId には、画面が付ける requestId を使うと、送り直しても 1 回の判断になる。"
+  },
+  "scrum-master.show": {
+    "level": "read",
+    "about": "段の判断を AI に任せているか",
+    "route": "GET /api/teams/:teamId/planning/scrum-master",
+    "at": "cpp/areas/sprint/scrum_master/role_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": {
+      "assignment": { "?": true, "holder": "text", "delegate": "=local-session|api-client", "assignedBy": "text", "assignedAt": "iso" },
+      "canManage": "flag"
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"]
+  },
+  "scrum-master.assign": {
+    "level": "human",
+    "about": "段の判断を AI に任せる",
+    "route": "PUT /api/teams/:teamId/planning/scrum-master",
+    "at": "cpp/areas/sprint/scrum_master/role_routes.cpp",
+    "input": { "team": "text", "clientId": "text?" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "自律モードのチームには割り当てられません。手動運用に戻してください",
+      "操作できる有効なスクラムマスター用 API クライアントを指定してください"
+    ],
+    "note": "clientId が null なら、Actio と同じ PC の AI のセッションに任せる。"
+  },
+  "scrum-master.remove": {
+    "level": "human",
+    "about": "AI に任せるのをやめる",
+    "route": "DELETE /api/teams/:teamId/planning/scrum-master",
+    "at": "cpp/areas/sprint/scrum_master/role_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "スクラムマスターは割り当てられていません"]
+  },
+  "autonomous-sprint.show": {
+    "level": "read",
+    "about": "スプリントを自動で回している様子",
+    "route": "GET /api/teams/:teamId/planning/autonomous-sprint",
+    "at": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+    "input": { "team": "text:200" },
+    "output": {
+      "run": {
+        "?": true,
+        "id": "text",
+        "teamId": "text",
+        "sprintId": "text",
+        "status": "=running|paused",
+        "revision": "integer",
+        "cycle": "integer",
+        "stalledAfterMinutes": "integer",
+        "nextSprintId?": "text?",
+        "claimId?": "text?",
+        "taskId?": "text?",
+        "claimedAt?": "iso?",
+        "warning?": "=breaker_unavailable|breaker_open|phase_blocked|task_stalled|scope_changed|client_disabled?",
+        "phase": "text",
+        "progress": { "total": "integer", "done": "integer", "cancelled": "integer", "blocked": "integer", "stalledTaskIds": ["text"] }
+      },
+      "canManage": "flag"
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"]
+  },
+  "autonomous-sprint.start": {
+    "level": "human",
+    "about": "スプリントを自動で回し始める",
+    "route": "POST /api/teams/:teamId/planning/autonomous-sprint",
+    "at": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+    "input": { "team": "text", "sprint": "text", "clientId": "text:200" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "Cernere の人間ログインで操作してください",
+      "このチームには自律スプリントが登録済みです",
+      "スクラムマスターを割り当てたチームは自律モードを併用できません。割当を外してください",
+      "保留されていない計画中のスプリントを選んでください",
+      "操作できる有効な自律スプリント用 API クライアントを指定してください"
+    ]
+  },
+  "autonomous-sprint.pause": {
+    "level": "human",
+    "about": "自動の進行を止める",
+    "route": "POST /api/teams/:teamId/planning/autonomous-sprint/:sprintId/pause",
+    "at": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+    "find": "\"pause\"",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "reason": "text:2000" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "Cernere の人間ログインで操作してください",
+      "自律スプリントの最新版を読み直してください",
+      "保留し、着手許可を照合してから手動運用に戻してください",
+      "保留中の着手許可を確認してください",
+      "管理対象のスプリントが移行しました",
+      "このチームの自律スプリントが見つかりません",
+      "対象タスクに手動委託が残っています。受付結果と完了を確認してください"
+    ]
+  },
+  "autonomous-sprint.reconcile": {
+    "level": "human",
+    "about": "出した着手の許しを、実際と照らし終えたと記録する",
+    "route": "POST /api/teams/:teamId/planning/autonomous-sprint/:sprintId/reconcile",
+    "at": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+    "find": "\"reconcile\"",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "reason": "text:2000" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "Cernere の人間ログインで操作してください",
+      "自律スプリントの最新版を読み直してください",
+      "保留し、着手許可を照合してから手動運用に戻してください",
+      "保留中の着手許可を確認してください",
+      "管理対象のスプリントが移行しました",
+      "このチームの自律スプリントが見つかりません",
+      "対象タスクに手動委託が残っています。受付結果と完了を確認してください"
+    ]
+  },
+  "autonomous-sprint.release": {
+    "level": "human",
+    "about": "自動をやめて、手で回すのに戻す",
+    "route": "POST /api/teams/:teamId/planning/autonomous-sprint/:sprintId/release",
+    "at": "cpp/areas/sprint/terpsichore/autonomous/routes.cpp",
+    "find": "\"release\"",
+    "input": { "team": "text", "sprint": "text", "expectedRevision": "integer", "reason": "text:2000" },
+    "output": { "ok": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "Cernere の人間ログインで操作してください",
+      "自律スプリントの最新版を読み直してください",
+      "保留し、着手許可を照合してから手動運用に戻してください",
+      "保留中の着手許可を確認してください",
+      "管理対象のスプリントが移行しました",
+      "このチームの自律スプリントが見つかりません",
+      "対象タスクに手動委託が残っています。受付結果と完了を確認してください"
+    ]
+  }
+}

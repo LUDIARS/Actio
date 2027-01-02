@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "group",
+  "title": "グループ 1 つ",
+  "needs": [
+    { "part": "group-schedules", "why": "毎週いつ集まるかを見ます。" },
+    { "part": "group-events", "why": "行事や休日を見ます。" },
+    { "part": "group-members", "why": "だれがいて、だれに頼めるかを見ます。" }
+  ],
+  "state": { "group": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "グループの一覧へ戻る", "go": "groups" },
+        { "type": "link", "label": "人を入れる", "go": "group-invite", "with": { "group": "{$state.group}" } }
+      ]
+    },
+    { "type": "text", "value": "一覧から、グループを 1 つ選んでください。", "when": { "path": "$state.group", "empty": true } },
+    {
+      "type": "part",
+      "part": "group-head",
+      "with": { "group": "{$state.group}" },
+      "on": { "left": { "go": "groups" } },
+      "when": { "path": "$state.group", "empty": false }
+    },
+    { "type": "part", "part": "group-schedules", "with": { "group": "{$state.group}" }, "when": { "path": "$state.group", "empty": false } },
+    { "type": "part", "part": "group-events", "with": { "group": "{$state.group}" }, "when": { "path": "$state.group", "empty": false } },
+    { "type": "part", "part": "group-members", "with": { "group": "{$state.group}" }, "when": { "path": "$state.group", "empty": false } }
+  ]
+}

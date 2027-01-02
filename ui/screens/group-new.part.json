@@ -1,0 +1,22 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-new",
+  "title": "グループを作る所",
+  "body": [
+    {
+      "type": "fold",
+      "title": "グループを作る",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+            { "name": "description", "label": "説明", "input": "textarea", "max": 2000 }
+          ],
+          "submit": { "label": "作る", "op": "groups.create", "done": "作りました。あなたがオーナーです。" }
+        }
+      ]
+    }
+  ]
+}

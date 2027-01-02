@@ -1,0 +1,671 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "actio",
+ "contract": "actio-front/1",
+ "operations": {
+  "account.me": {"level":"read","about":"ログインしている人","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "activity.list": {"level":"read","about":"だれがデータを変えたかの記録","input":{"type":"object","additionalProperties":false,"properties":{"limit":{"type":"integer"}}}},
+  "ai-members.add": {
+   "level": "human",
+   "about": "AI をチームのメンバーにする",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"callName":{"type":"string","maxLength":128}},"required":["team","callName"]}
+  },
+  "ai-members.remove": {
+   "level": "human",
+   "about": "AI をチームから外す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"callName":{"type":"string","maxLength":128}},"required":["team","callName"]}
+  },
+  "api-clients.list": {"level":"read","about":"外のアプリに出した鍵","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "api-clients.remove": {"level":"human","about":"鍵を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "api-clients.switch": {"level":"human","about":"鍵を使えるようにするか、止める","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"isActive":{"type":"boolean"}},"required":["id","isActive"]}},
+  "api-guide.show": {"level":"read","about":"外のアプリから使える口の説明","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "autonomous-sprint.pause": {
+   "level": "human",
+   "about": "自動の進行を止める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"reason":{"type":"string","maxLength":2000}},
+    "required": ["team","sprint","expectedRevision","reason"]
+   }
+  },
+  "autonomous-sprint.reconcile": {
+   "level": "human",
+   "about": "出した着手の許しを、実際と照らし終えたと記録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"reason":{"type":"string","maxLength":2000}},
+    "required": ["team","sprint","expectedRevision","reason"]
+   }
+  },
+  "autonomous-sprint.release": {
+   "level": "human",
+   "about": "自動をやめて、手で回すのに戻す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"reason":{"type":"string","maxLength":2000}},
+    "required": ["team","sprint","expectedRevision","reason"]
+   }
+  },
+  "autonomous-sprint.show": {"level":"read","about":"スプリントを自動で回している様子","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "autonomous-sprint.start": {
+   "level": "human",
+   "about": "スプリントを自動で回し始める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"clientId":{"type":"string","maxLength":200}},
+    "required": ["team","sprint","clientId"]
+   }
+  },
+  "backlog-groups.dissolve": {"level":"write","about":"まとまりを解く。タスクは残る","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"id":{"type":"string"}},"required":["team","id"]}},
+  "backlog-groups.make": {
+   "level": "write",
+   "about": "同じ系統のタスクを 1 つのまとまりにする",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"name":{"type":"string","maxLength":200},"reason":{"type":"string","maxLength":2000},"tasks":{"type":"array","items":{"type":"string"}}},
+    "required": ["team","name","reason","tasks"]
+   }
+  },
+  "backlog.add": {
+   "level": "write",
+   "about": "チームのバックログにタスクを足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "title": {"type":"string","maxLength":200},
+     "description": {"type":"string","maxLength":20000},
+     "assigneeId": {"type":"string"},
+     "deadline": {"type":"string","description":"ISO 8601 の時刻"},
+     "estimatedMinutes": {"type":"integer"},
+     "executorType": {"type":"string","enum":["human","ai"]},
+     "aiExecutor": {"type":"string","maxLength":128},
+     "projectId": {"type":"string"}
+    },
+    "required": ["team","title","assigneeId","deadline","estimatedMinutes"]
+   }
+  },
+  "chat.confirm-intake": {
+   "level": "human",
+   "about": "受付の中身を確かめて、バックログに登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "intake": {"type":"string"},
+     "revision": {"type":"integer"},
+     "title": {"type":"string","maxLength":200},
+     "purpose": {"type":"string","maxLength":4000},
+     "change": {"type":"string","maxLength":12000},
+     "acceptance": {"type":"array","items":{"type":"string"}},
+     "moreAcceptance": {"type":"string","maxLength":10000},
+     "reviewNote": {"type":"string","maxLength":4000},
+     "projectId": {"type":"string"},
+     "assigneeId": {"type":"string"},
+     "deadline": {"type":"string","description":"ISO 8601 の時刻"}
+    },
+    "required": ["team","intake","revision","title","purpose","change","reviewNote"]
+   }
+  },
+  "chat.create-project": {
+   "level": "human",
+   "about": "このチームのプロジェクトを作る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"code":{"type":"string","maxLength":64},"name":{"type":"string","maxLength":200}},
+    "required": ["team","code","name"]
+   }
+  },
+  "chat.create-team": {"level":"human","about":"Actio だけで持つチームを作る","input":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","maxLength":200}},"required":["name"]}},
+  "chat.join-discussion": {
+   "level": "human",
+   "about": "チャンネルの議論に AI を加えるか、外す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"channel":{"type":"string"},"enabled":{"type":"boolean"},"revision":{"type":"integer"}},
+    "required": ["team","channel","enabled","revision"]
+   }
+  },
+  "chat.log": {
+   "level": "read",
+   "about": "チャンネルの会話の記録を 50 件ずつ",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"channel":{"type":"string"},"q":{"type":"string","maxLength":200},"offset":{"type":"integer"}},
+    "required": ["team","channel"]
+   }
+  },
+  "chat.register-commands": {"level":"human","about":"Discord にコマンドを登録する","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "chat.retry-delivery": {
+   "level": "human",
+   "about": "届いたか分からない投稿を、もう一度送ってよいと決める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "delivery": {"type":"string"},
+     "expectedState": {"type":"string","enum":["unknown","failed"]},
+     "checkedExternalState": {"type":"boolean"},
+     "reason": {"type":"string","maxLength":2000}
+    },
+    "required": ["team","delivery","expectedState","checkedExternalState","reason"]
+   }
+  },
+  "chat.save-connection": {
+   "level": "human",
+   "about": "チームのチャットのつなぎ先を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "revision": {"type":"integer"},
+     "platform": {"type":"string","enum":["discord","slack"]},
+     "workspaceId": {"type":"string","maxLength":200},
+     "backlogChannelId": {"type":"string","maxLength":200},
+     "categoryId": {"type":"string","maxLength":200},
+     "archiveCategoryId": {"type":"string","maxLength":200},
+     "tokenRef": {"type":"string","maxLength":200},
+     "dailyAt": {"type":"string","maxLength":5},
+     "timezone": {"type":"string","maxLength":64},
+     "enabled": {"type":"boolean"}
+    },
+    "required": ["team","revision","platform","workspaceId","backlogChannelId","dailyAt","timezone","enabled"]
+   }
+  },
+  "chat.show": {"level":"read","about":"チームのチャットのつなぎ先、受付、送った物の様子","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "groups.add-event": {
+   "level": "write",
+   "about": "日を決めた予定を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string"},
+     "title": {"type":"string","maxLength":200},
+     "date": {"type":"string"},
+     "endDate": {"type":"string"},
+     "eventType": {"type":"string","enum":["event","holiday","examination_period","custom"]},
+     "description": {"type":"string","maxLength":2000}
+    },
+    "required": ["id","title","date","eventType"]
+   }
+  },
+  "groups.add-schedule": {
+   "level": "write",
+   "about": "毎週の予定か、特定の日の予定を足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string"},
+     "title": {"type":"string","maxLength":200},
+     "day": {"type":"string","enum":["0","1","2","3","4","5","6"]},
+     "period": {"type":"string","enum":["0","1","2","3","4","5","6","7","8","9","10"]},
+     "scheduleType": {"type":"string","enum":["recurring","oneshot"]},
+     "date": {"type":"string"}
+    },
+    "required": ["id","title","day","period","scheduleType"]
+   }
+  },
+  "groups.create": {
+   "level": "write",
+   "about": "グループを作る。作った人がオーナーになる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","maxLength":200},"description":{"type":"string","maxLength":2000}},"required":["name"]}
+  },
+  "groups.invite": {"level":"human","about":"人をグループに入れる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"userId":{"type":"string"}},"required":["id","userId"]}},
+  "groups.join": {"level":"write","about":"ID でグループに入る","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "groups.leave": {"level":"human","about":"グループから抜ける","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "groups.mine": {"level":"read","about":"自分が入っているグループ","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "groups.remove-event": {"level":"human","about":"日を決めた予定を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"eventId":{"type":"string"}},"required":["id","eventId"]}},
+  "groups.set-role": {
+   "level": "human",
+   "about": "メンバーの役割を変える",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"string"},"memberId":{"type":"string"},"role":{"type":"string","enum":["leader","member"]}},
+    "required": ["id","memberId","role"]
+   }
+  },
+  "groups.show": {"level":"read","about":"グループ 1 つの説明、メンバー、毎週の予定、日を決めた予定","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "hand-over.preview": {"level":"read","about":"AI に任せられるタスク","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"}},"required":["team","project"]}},
+  "hand-over.show": {
+   "level": "read",
+   "about": "いちばん新しい委託の様子と、残りのタスク",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"}},"required":["team","project"]}
+  },
+  "hand-over.start": {
+   "level": "human",
+   "about": "AI に実装を任せる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"project":{"type":"string"},"callName":{"type":"string","maxLength":128},"planRevision":{"type":"integer"},"sourceFingerprint":{"type":"string"}},
+    "required": ["team","project","callName","planRevision","sourceFingerprint"]
+   }
+  },
+  "hand-over.workers": {"level":"read","about":"任せられる AI の一覧","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "implementations.add-work": {
+   "level": "write",
+   "about": "足りない作業を、バックログに足す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "kind": {"type":"string","enum":["spec","scenario"]},
+     "id": {"type":"string"},
+     "fingerprint": {"type":"string"},
+     "note": {"type":"string","maxLength":5000},
+     "title": {"type":"string","maxLength":200},
+     "assigneeId": {"type":"string"},
+     "deadline": {"type":"string","description":"ISO 8601 の時刻"},
+     "estimatedMinutes": {"type":"integer"}
+    },
+    "required": ["team","project","kind","id","fingerprint","note","title","assigneeId","deadline","estimatedMinutes"]
+   }
+  },
+  "implementations.confirm": {
+   "level": "human",
+   "about": "人が確かめて、できあがりにする",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "kind": {"type":"string","enum":["spec","scenario"]},
+     "id": {"type":"string"},
+     "fingerprint": {"type":"string"},
+     "note": {"type":"string","maxLength":5000}
+    },
+    "required": ["team","project","kind","id","fingerprint","note"]
+   }
+  },
+  "implementations.link": {
+   "level": "write",
+   "about": "ある仕様に、もうあるタスクを結び付ける",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "kind": {"type":"string","enum":["spec","scenario"]},
+     "id": {"type":"string"},
+     "fingerprint": {"type":"string"},
+     "note": {"type":"string","maxLength":5000},
+     "taskId": {"type":"string"}
+    },
+    "required": ["team","project","kind","id","fingerprint","note","taskId"]
+   }
+  },
+  "implementations.list": {
+   "level": "read",
+   "about": "仕様とシナリオごとの、作る作業と人の確認の様子",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"}},"required":["team","project"]}
+  },
+  "notice-templates.create": {
+   "level": "write",
+   "about": "ひな型を作る",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "event": {"type":"string","enum":["*","schedule.confirmed","schedule.changed","reservation.created","reservation.updated","reservation.cancelled","reservation.reminder","sync.conflict"]},
+     "platform": {"type":"string","enum":["all","generic","slack","discord","line"]},
+     "title": {"type":"string","maxLength":500},
+     "body": {"type":"string","maxLength":5000},
+     "useCodeBlock": {"type":"boolean"},
+     "codeBlockLang": {"type":["string","null"]}
+    },
+    "required": ["event","platform","title","body","useCodeBlock"]
+   }
+  },
+  "notice-templates.list": {"level":"read","about":"通知の文のひな型","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "notice-templates.remove": {"level":"human","about":"ひな型を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "notice-templates.update": {
+   "level": "write",
+   "about": "ひな型を書き直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type":"string"},
+     "event": {"type":"string","enum":["*","schedule.confirmed","schedule.changed","reservation.created","reservation.updated","reservation.cancelled","reservation.reminder","sync.conflict"]},
+     "platform": {"type":"string","enum":["all","generic","slack","discord","line"]},
+     "title": {"type":"string","maxLength":500},
+     "body": {"type":"string","maxLength":5000},
+     "useCodeBlock": {"type":"boolean"},
+     "codeBlockLang": {"type":["string","null"]}
+    },
+    "required": ["id","event","platform","title","body","useCodeBlock"]
+   }
+  },
+  "notices.list": {"level":"read","about":"自分に届いた通知","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "notices.read": {"level":"write","about":"通知を読んだ事にする","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "notices.remove": {"level":"human","about":"通知を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "phase.approve": {
+   "level": "human",
+   "about": "いまの段を承認して、次の段へ進める",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"sourceFingerprint":{"type":"string"},"reason":{"type":"string","maxLength":4000}},
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason"]
+   }
+  },
+  "phase.hold": {
+   "level": "human",
+   "about": "進行を止めておく",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"sourceFingerprint":{"type":"string"},"reason":{"type":"string","maxLength":4000}},
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason"]
+   }
+  },
+  "phase.reject": {
+   "level": "human",
+   "about": "段を差し戻す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "sprint": {"type":"string"},
+     "expectedRevision": {"type":"integer"},
+     "sourceFingerprint": {"type":"string"},
+     "reason": {"type":"string","maxLength":4000},
+     "taskIds": {"type":"array","items":{"type":"string"}}
+    },
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason"]
+   }
+  },
+  "phase.resubmit": {
+   "level": "human",
+   "about": "差し戻された実装を、もう一度受入確認へ出す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"sourceFingerprint":{"type":"string"},"reason":{"type":"string","maxLength":4000}},
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason"]
+   }
+  },
+  "phase.resume": {
+   "level": "human",
+   "about": "止めた進行を戻す。承認にはならない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"expectedRevision":{"type":"integer"},"sourceFingerprint":{"type":"string"},"reason":{"type":"string","maxLength":4000}},
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason"]
+   }
+  },
+  "phase.save-notes": {
+   "level": "write",
+   "about": "振り返りの文と、次に始める計画を保存する。段は進まない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "sprint": {"type":"string"},
+     "expectedRevision": {"type":"integer"},
+     "sourceFingerprint": {"type":"string"},
+     "reason": {"type":"string","maxLength":4000},
+     "retrospective": {"type":"string","maxLength":20000},
+     "nextSprintId": {"type":["string","null"]}
+    },
+    "required": ["team","sprint","expectedRevision","sourceFingerprint","reason","retrospective","nextSprintId"]
+   }
+  },
+  "phase.show": {
+   "level": "read",
+   "about": "スプリントがいまどの段にいて、何を待っているか",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"sprint":{"type":"string"}},"required":["team","sprint"]}
+  },
+  "planning.show": {"level":"read","about":"チームのバックログ、まとまり、まとめる候補、スプリントと見込み","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "pm-conflicts.list": {"level":"read","about":"Actio と外の両方で変わり、どちらを採るか決まっていない物","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-conflicts.merge": {"level":"write","about":"AI に 2 つを合わせさせる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-conflicts.resolve": {
+   "level": "write",
+   "about": "どちらを採るか決める",
+   "input": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"resolution":{"type":"string","enum":["force_external","keep_local"]}},"required":["id","resolution"]}
+  },
+  "pm-projects.list": {"level":"read","about":"外とつないだプロジェクト","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "pm-projects.remove": {"level":"human","about":"プロジェクトを消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-projects.show": {"level":"read","about":"プロジェクト 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-projects.sync": {"level":"write","about":"外のタスクと、いま合わせる","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-projects.sync-state": {"level":"read","about":"外のタスクと合わせる動きの様子","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-reminders.save": {
+   "level": "write",
+   "about": "納期の知らせの決まりを保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"id":{"type":"string"},"deadlineWarningDays":{"type":"integer"},"dailyCheckEnabled":{"type":"boolean"},"dailyCheckTime":{"type":"string","maxLength":5},"overdueCheckEnabled":{"type":"boolean"}},
+    "required": ["id","deadlineWarningDays","dailyCheckEnabled","dailyCheckTime","overdueCheckEnabled"]
+   }
+  },
+  "pm-reminders.show": {"level":"read","about":"納期の知らせの決まり","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-reminders.try": {"level":"write","about":"いま知らせると何が入るかを見る。だれにも送らない","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-report.bugs": {"level":"read","about":"不具合が見つかり切る見込み","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-report.critical-path": {"level":"read","about":"遅れると全体が遅れるタスクのつながり","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-report.progress": {"level":"read","about":"進み具合と、終わりの見込み","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-report.split": {"level":"read","about":"分けた方がよいタスク","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.commits": {"level":"read","about":"タスクに関わる変更の記録","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.list": {"level":"read","about":"プロジェクトのタスク","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.show": {"level":"read","about":"タスク 1 つ","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.tests": {"level":"read","about":"タスクに当たるテスト","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.validate": {"level":"write","about":"タスクの書き方を確かめ、結果を残す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "pm-tasks.validation": {"level":"read","about":"前に確かめた、タスクの書き方の結果","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}},
+  "preferences.save": {
+   "level": "write",
+   "about": "自分の設定を 1 つ保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"key":{"type":"string","enum":["notify.task.self_completion"]},"value":{"type":"string","enum":["true","false"]}},
+    "required": ["key","value"]
+   }
+  },
+  "preferences.show": {"level":"read","about":"自分の設定を 1 つ読む","input":{"type":"object","additionalProperties":false,"properties":{"key":{"type":"string","enum":["notify.task.self_completion"]}},"required":["key"]}},
+  "profile.save": {"level":"write","about":"表示名と自己紹介を保存する","input":{"type":"object","additionalProperties":false,"properties":{"displayName":{"type":["string","null"]},"bio":{"type":"string"}}}},
+  "profile.save-roles": {
+   "level": "write",
+   "about": "1 つのグループでの自分の役割を書き直す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"groupId":{"type":"string"},"roles":{"type":"string","maxLength":1000}},"required":["groupId","roles"]}
+  },
+  "profile.show": {"level":"read","about":"自分のプロフィールと、グループごとの役割","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "public-issues.list": {"level":"read","about":"だれでも見られるイシューと、賞金の付いた不具合","input":{"type":"object","additionalProperties":false,"properties":{"project":{"type":"string","maxLength":64}}}},
+  "remarks.list": {
+   "level": "read",
+   "about": "レビューで付いた、仕様を直す指摘",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"project":{"type":"string"},"status":{"type":"string","enum":["open","in_progress","resolved","rejected"]},"offset":{"type":"integer"}},
+    "required": ["team","project"]
+   }
+  },
+  "remarks.register": {
+   "level": "write",
+   "about": "指摘をバックログに登録する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "remark": {"type":"string"},
+     "assigneeId": {"type":"string"},
+     "deadline": {"type":"string","description":"ISO 8601 の時刻"},
+     "estimatedMinutes": {"type":"integer"},
+     "note": {"type":"string","maxLength":5000}
+    },
+    "required": ["team","project","remark","assigneeId","deadline","estimatedMinutes"]
+   }
+  },
+  "remarks.show": {
+   "level": "read",
+   "about": "指摘 1 件の中身と、付いた絵",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"},"remark":{"type":"string"}},"required":["team","project","remark"]}
+  },
+  "scrum-master.assign": {
+   "level": "human",
+   "about": "段の判断を AI に任せる",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"clientId":{"type":["string","null"]}},"required":["team","clientId"]}
+  },
+  "scrum-master.remove": {"level":"human","about":"AI に任せるのをやめる","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "scrum-master.show": {"level":"read","about":"段の判断を AI に任せているか","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "secrets.list": {"level":"read","about":"受け取った鍵の名前。値は返らない","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "secrets.refresh": {"level":"human","about":"取得元から鍵を受け取り直す","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "secrets.status": {"level":"read","about":"鍵の取得元につながっているか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "specs.list": {"level":"read","about":"プロジェクトの仕様","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"}},"required":["team","project"]}},
+  "specs.projects": {"level":"read","about":"仕様を持つプロジェクト","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "specs.register": {
+   "level": "write",
+   "about": "仕様を読み合わせた結果で、バックログに登録するか、登録してある物を直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "spec": {"type":"string"},
+     "fingerprint": {"type":"string"},
+     "assigneeId": {"type":"string"},
+     "existingFingerprint": {"type":["string","null"]},
+     "deadline": {"type":"string","description":"ISO 8601 の時刻"},
+     "estimatedMinutes": {"type":"integer"},
+     "reviewNote": {"type":"string","maxLength":5000}
+    },
+    "required": ["team","project","spec","fingerprint","assigneeId","deadline","estimatedMinutes","reviewNote"]
+   }
+  },
+  "specs.show": {
+   "level": "read",
+   "about": "仕様 1 つと、もう登録してあるタスク",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"},"spec":{"type":"string"}},"required":["team","project","spec"]}
+  },
+  "sprints.assign": {
+   "level": "write",
+   "about": "タスクをスプリントに入れる",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"reason":{"type":"string","maxLength":2000},"task":{"type":"string"}},
+    "required": ["team","sprint","revision","reason","task"]
+   }
+  },
+  "sprints.create": {
+   "level": "write",
+   "about": "スプリントを計画する。まだ始まらない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "name": {"type":"string","maxLength":200},
+     "goal": {"type":"string","maxLength":5000},
+     "cadenceDays": {"type":"integer"},
+     "startsOn": {"type":"string"},
+     "endsOn": {"type":"string"},
+     "bufferEndsOn": {"type":"string"},
+     "capacityMinutes": {"type":["integer","null"]}
+    },
+    "required": ["team","name","goal","cadenceDays","startsOn","endsOn","bufferEndsOn"]
+   }
+  },
+  "sprints.extend": {
+   "level": "write",
+   "about": "締め切りをバッファの中で延ばす",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"reason":{"type":"string","maxLength":2000},"endsOn":{"type":"string"}},
+    "required": ["team","sprint","revision","reason","endsOn"]
+   }
+  },
+  "sprints.history": {"level":"read","about":"日程と割り付けを変えた記録","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"sprint":{"type":"string"}},"required":["team","sprint"]}},
+  "sprints.remove": {
+   "level": "write",
+   "about": "タスクをスプリントからバックログへ戻す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"reason":{"type":"string","maxLength":2000},"task":{"type":"string"}},
+    "required": ["team","sprint","revision","reason","task"]
+   }
+  },
+  "sprints.reschedule": {
+   "level": "write",
+   "about": "スプリントの日程と容量を組み直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "sprint": {"type":"string"},
+     "revision": {"type":"integer"},
+     "reason": {"type":"string","maxLength":2000},
+     "startsOn": {"type":"string"},
+     "endsOn": {"type":"string"},
+     "bufferEndsOn": {"type":"string"},
+     "cadenceDays": {"type":"integer"},
+     "capacityMinutes": {"type":["integer","null"]}
+    },
+    "required": ["team","sprint","revision","reason","startsOn","endsOn","bufferEndsOn","cadenceDays"]
+   }
+  },
+  "sprints.set-goal": {
+   "level": "write",
+   "about": "スプリントの目標を書き直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"reason":{"type":"string","maxLength":2000},"goal":{"type":"string","maxLength":5000}},
+    "required": ["team","sprint","revision","reason","goal"]
+   }
+  },
+  "support-plan.advice": {
+   "level": "write",
+   "about": "前の判断の記録から、いまの計画の参考になる物を探す",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"}},"required":["team"]}
+  },
+  "support-plan.show": {
+   "level": "read",
+   "about": "スプリントを助ける計画と、いまの評価",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"}},"required":["team"]}
+  },
+  "tasks.urgent": {"level":"read","about":"終わっていないタスクを、優先度の高い方から 10 件","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "team-members.list": {"level":"read","about":"チームのメンバー (人と AI)","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "team-projects.list": {"level":"read","about":"チームのプロジェクト","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string","maxLength":200}},"required":["team"]}},
+  "teams.list": {"level":"read","about":"自分が入っているチームと、そこでの役割","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "users.list": {"level":"read","about":"登録している人。管理者には全員、ほかの人には同じグループの人","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "users.memberships": {"level":"read","about":"1 人が入っているチームと役割","input":{"type":"object","additionalProperties":false,"properties":{"user":{"type":"string"}},"required":["user"]}},
+  "users.remove-from-team": {"level":"human","about":"1 人をチームから外す","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"user":{"type":"string"}},"required":["team","user"]}},
+  "users.set-team-role": {
+   "level": "human",
+   "about": "1 人をチームに入れるか、チームでの役割を変える",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"user":{"type":"string"},"role":{"type":"string","enum":["leader","member"]}},"required":["team","user","role"]}
+  },
+  "webhooks.list": {"level":"read","about":"通知を送る先","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "webhooks.remove": {"level":"human","about":"通知を送る先を消す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]}}
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "spec-review",
+  "title": "仕様を読み合わせる",
+  "needs": [{ "part": "spec-detail", "why": "仕様の中身と、受け入れの条件を読みます。" }, { "part": "spec-register", "why": "実装との違いを書いて、タスクにします。" }],
+  "state": { "team": "", "project": "", "spec": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "仕様の一覧へ戻る", "go": "specs", "with": { "team": "{$state.team}", "project": "{$state.project}" } }]
+    },
+    { "type": "text", "value": "一覧から、仕様を 1 つ選んでください。", "when": { "path": "$state.spec", "empty": true } },
+    {
+      "type": "part",
+      "part": "spec-detail",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "spec": "{$state.spec}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }, { "path": "$state.spec", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "spec-register",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "spec": "{$state.spec}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }, { "path": "$state.spec", "empty": false }]
+    }
+  ]
+}

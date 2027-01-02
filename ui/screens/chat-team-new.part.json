@@ -1,0 +1,26 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-team-new",
+  "title": "Actio だけで持つチームを作る所",
+  "body": [
+    {
+      "type": "fold",
+      "title": "チームを作る",
+      "body": [
+        { "type": "text", "value": "Cc から来るチームとは別の、Actio だけのチームです。", "tone": "soft" },
+        {
+          "type": "form",
+          "fields": [{ "name": "name", "label": "チームの名前", "input": "text", "required": true, "max": 200 }],
+          "submit": {
+            "label": "作る",
+            "op": "chat.create-team",
+            "confirm": "チーム「{$input.name}」を作ります。",
+            "done": "作りました。上でこのチームを選んでください。",
+            "screen": "/tasks/chat"
+          }
+        }
+      ]
+    }
+  ]
+}

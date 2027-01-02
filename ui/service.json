@@ -1,0 +1,7 @@
+{
+  "service": "actio",
+  "code": "At",
+  "name": "Actio",
+  "backend": "C++",
+  "contract": "actio-front/1"
+}

@@ -1,0 +1,48 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-task-check",
+  "title": "タスクの書き方を確かめる所",
+  "props": { "task": { "type": "text" } },
+  "reads": { "check": { "op": "pm-tasks.validation", "input": { "id": "{$props.task}" } } },
+  "words": { "severity": { "error": "直す", "warning": "注意", "info": "参考" }, "severityTone": { "error": "bad", "warning": "warn", "info": "soft" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "タスクの書き方",
+      "body": [
+        {
+          "type": "action",
+          "label": "いま確かめる",
+          "op": "pm-tasks.validate",
+          "input": { "id": "{$props.task}" },
+          "look": "main",
+          "done": "確かめました。{$result.score} 点 (100 点のうち) です。"
+        },
+        { "type": "text", "value": "まだ 1 度も確かめていない時は、下に「まだ確かめていません」と出ます。", "tone": "soft" },
+        {
+          "type": "stat",
+          "label": "前に確かめた点 (100 点のうち)",
+          "value": "{$reads.check.score}",
+          "when": { "path": "$reads.check.validatedAt", "empty": false }
+        },
+        {
+          "type": "list",
+          "from": "$reads.check.issues",
+          "key": "message",
+          "empty": "直す所はありません。",
+          "title": "{message}",
+          "badges": [{ "value": "{severity|words:severity}", "tone": "{severity|words:severityTone}" }],
+          "when": { "path": "$reads.check.validatedAt", "empty": false }
+        },
+        { "type": "text", "value": "すすめ: {$reads.check.suggestions|join:／}", "when": { "path": "$reads.check.suggestions", "empty": false } },
+        {
+          "type": "text",
+          "value": "確かめた日時 {$reads.check.validatedAt|datetime}",
+          "tone": "soft",
+          "when": { "path": "$reads.check.validatedAt", "empty": false }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "users",
+  "title": "登録している人",
+  "needs": [{ "part": "user-list", "why": "その人の役割と、入っているグループを確かめます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "管理の入口へ戻る", "go": "hub-admin" }] },
+    { "type": "part", "part": "user-list", "on": { "open": { "go": "user-teams", "with": { "user": "{$event.user}" } } } }
+  ]
+}

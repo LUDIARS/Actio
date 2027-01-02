@@ -1,0 +1,155 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "group",
+ "title": "グループ 1 つ",
+ "address": "#group",
+ "menu": false,
+ "own": false,
+ "state": {"group":""},
+ "needs": [{"part":"group-schedules","why":"毎週いつ集まるかを見ます。"},{"part":"group-events","why":"行事や休日を見ます。"},{"part":"group-members","why":"だれがいて、だれに頼めるかを見ます。"}],
+ "parts": ["group-events","group-head","group-members","group-schedules"],
+ "reads": [
+  {
+   "op": "groups.show",
+   "level": "read",
+   "about": "グループ 1 つの説明、メンバー、毎週の予定、日を決めた予定",
+   "route": "GET /api/groups/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.group}"]}},
+   "output": {
+    "group.description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "group.events[].date": {"type":"string","text":"文字","required":true},
+    "group.events[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "group.events[].endDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "group.events[].eventType": {"type":"string","enum":["event","holiday","examination_period","custom"],"text":"`event` `holiday` `examination_period` `custom`","required":true},
+    "group.events[].id": {"type":"string","text":"文字","required":true},
+    "group.events[].title": {"type":"string","text":"文字","required":true},
+    "group.id": {"type":"string","text":"文字","required":true},
+    "group.members": {"type":"array","text":"並び","required":true},
+    "group.members[].email": {"type":"string","text":"文字","required":true},
+    "group.members[].name": {"type":"string","text":"文字","required":true},
+    "group.members[].role": {"type":"string","enum":["owner","leader","member"],"text":"`owner` `leader` `member`","required":true},
+    "group.members[].userId": {"type":"string","text":"文字","required":true},
+    "group.name": {"type":"string","text":"文字","required":true},
+    "group.schedules[].date": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "group.schedules[].day": {"type":"integer","text":"整数","required":true},
+    "group.schedules[].id": {"type":"string","text":"文字","required":true},
+    "group.schedules[].period": {"type":"integer","text":"整数","required":true},
+    "group.schedules[].scheduleType": {"type":"string","enum":["recurring","oneshot"],"text":"`recurring` `oneshot`","required":true},
+    "group.schedules[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["まだありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Group not found":"そのグループは見つかりません。ID を確かめてください。","Not a member of this group":"このグループに入っていません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "day は 0 が月曜で 6 が日曜。period は 0 が 1 限 (9:30) で、1 つ 1 時間。メンバーの名前は、C++ 版ではどの人も Unknown が返る。",
+   "parts": ["group-events","group-head","group-members","group-schedules"]
+  },
+  {
+   "op": "account.me",
+   "level": "read",
+   "about": "ログインしている人",
+   "route": "GET /api/auth/me",
+   "input": {},
+   "output": {"id":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"No token provided":"ログインしてください。","User not found":"その人は見つかりません。"},
+   "parts": ["group-members"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "groups.leave",
+   "level": "human",
+   "about": "グループから抜ける",
+   "route": "POST /api/groups/:id/leave",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.group}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Not a member":"このグループに入っていません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "オーナーも抜けられる。次のオーナーは決まらない。",
+   "parts": ["group-head"]
+  },
+  {
+   "op": "groups.add-schedule",
+   "level": "write",
+   "about": "毎週の予定か、特定の日の予定を足す",
+   "route": "POST /api/groups/:id/schedules",
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「題名」"]},
+    "scheduleType": {"type":"string","enum":["recurring","oneshot"],"required":true,"from":["入力欄「種類」"]},
+    "day": {"type":"string","enum":["0","1","2","3","4","5","6"],"required":true,"from":["入力欄「曜日」"]},
+    "period": {"type":"string","enum":["0","1","2","3","4","5","6","7","8","9","10"],"required":true,"from":["入力欄「時限」"]},
+    "date": {"type":"string","required":false,"from":["入力欄「日付」"]},
+    "id": {"type":"string","required":true,"from":["{$props.group}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "title, day, period are required": "題名、曜日、時限を入れてください。",
+    "Not a member": "このグループに入っていません。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "note": "今の口の day と period は数。画面の選ぶ欄は文字を返すので、画面の口が数に直して渡す。",
+   "parts": ["group-schedules"]
+  },
+  {
+   "op": "groups.remove-event",
+   "level": "human",
+   "about": "日を決めた予定を消す",
+   "route": "DELETE /api/groups/:id/events/:eventId",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.group}"]},"eventId":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Event not found":"その予定は見つかりません。もう消されています。","Not a member":"このグループに入っていません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-events"]
+  },
+  {
+   "op": "groups.add-event",
+   "level": "write",
+   "about": "日を決めた予定を足す",
+   "route": "POST /api/groups/:id/events",
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「題名」"]},
+    "eventType": {"type":"string","enum":["event","holiday","examination_period","custom"],"required":true,"from":["入力欄「種類」"]},
+    "date": {"type":"string","required":true,"from":["入力欄「始まる日」"]},
+    "endDate": {"type":"string","required":false,"from":["入力欄「終わる日」"]},
+    "description": {"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」"]},
+    "id": {"type":"string","required":true,"from":["{$props.group}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "title and date are required": "題名と日付を入れてください。",
+    "Not a member": "このグループに入っていません。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "parts": ["group-events"]
+  },
+  {
+   "op": "groups.set-role",
+   "level": "human",
+   "about": "メンバーの役割を変える",
+   "route": "PUT /api/groups/:id/members/:memberId/role",
+   "input": {
+    "id": {"type":"string","required":true,"from":["{$props.group}"]},
+    "memberId": {"type":"string","required":true,"from":["{userId}"]},
+    "role": {"type":"string","enum":["leader","member"],"required":true,"from":["leader","member"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "グループリーダーまたは管理者のみロールを変更できます": "役割を変えられるのは、グループのオーナーかリーダーと、管理者だけです。",
+    "role は leader/member のいずれかを指定してください": "役割は、リーダーか一般から選んでください。",
+    "対象メンバーが見つかりません": "その人が見つかりません。",
+    "オーナーのロールは変更できません": "オーナーの役割は変えられません。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "parts": ["group-members"]
+  }
+ ],
+ "links": ["#group-invite","#groups"]
+}

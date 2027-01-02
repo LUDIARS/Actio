@@ -1,0 +1,14 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "help",
+ "title": "ヘルプ",
+ "address": "#help",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"help-start","why":"初めての人が、どこを開けばよいかを知ります。"}],
+ "parts": ["help-admin","help-groups","help-notices","help-start"],
+ "reads": [],
+ "acts": [],
+ "links": []
+}

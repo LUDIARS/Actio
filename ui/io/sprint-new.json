@@ -1,0 +1,63 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "sprint-new",
+ "title": "スプリントを計画する",
+ "about": "作っただけでは始まりません。タスクを入れて、承認を受けます。",
+ "address": "#sprint-new",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"sprint-new","why":"期間と容量を決めて、次の仕事の入れ物を作ります。"}],
+ "parts": ["sprint-new","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "sprints.create",
+   "level": "write",
+   "about": "スプリントを計画する。まだ始まらない",
+   "route": "POST /api/teams/:teamId/planning/sprints",
+   "input": {
+    "name": {"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},
+    "goal": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「目標」"]},
+    "startsOn": {"type":"string","required":true,"from":["入力欄「始める日」"]},
+    "endsOn": {"type":"string","required":true,"from":["入力欄「締め切り」"]},
+    "bufferEndsOn": {"type":"string","required":true,"from":["入力欄「バッファの終わり」"]},
+    "cadenceDays": {"type":"integer","required":true,"from":["入力欄「1 周の日数」"]},
+    "capacityMinutes": {"type":["integer","null"],"required":false,"from":["入力欄「1 周の容量 (分)」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "実在する日付を指定してください": "実在する日付を選んでください。",
+    "開始日・締め切り・バッファ上限の順で指定してください": "始める日、締め切り、バッファの終わりの順に、後の日にしてください。",
+    "cadenceDays must be between 1 and 366": "1 周の日数は、1 から 366 にしてください。",
+    "capacityMinutes must be a positive integer or null": "容量は、1 以上の整数にするか、空にしてください。"
+   },
+   "note": "ほかのスプリントと期間が重なる時は、「「名前」と期間が重なります…」の文を返す (文の中に名前が入るので、断りの語の一覧には書けない)。",
+   "parts": ["sprint-new"]
+  }
+ ],
+ "links": ["#hub-plan","#sprint-new","#sprints"]
+}

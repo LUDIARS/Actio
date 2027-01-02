@@ -1,0 +1,15 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "pm-task",
+  "title": "取り込んだタスク 1 つ",
+  "needs": [{ "part": "pm-task-view", "why": "する事と納期を読みます。" }, { "part": "pm-task-check", "why": "始める前に、書き足りない所を見つけます。" }],
+  "state": { "project": "", "task": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "プロジェクトへ戻る", "go": "pm-project", "with": { "project": "{$state.project}" } }] },
+    { "type": "text", "value": "一覧から、タスクを 1 つ選んでください。", "when": { "path": "$state.task", "empty": true } },
+    { "type": "part", "part": "pm-task-view", "with": { "task": "{$state.task}" }, "when": { "path": "$state.task", "empty": false } },
+    { "type": "part", "part": "pm-task-check", "with": { "task": "{$state.task}" }, "when": { "path": "$state.task", "empty": false } },
+    { "type": "part", "part": "pm-task-evidence", "with": { "task": "{$state.task}" }, "when": { "path": "$state.task", "empty": false } }
+  ]
+}

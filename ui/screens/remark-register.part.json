@@ -1,0 +1,65 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "remark-register",
+  "title": "指摘をバックログに登録する所",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" }, "remark": { "type": "text" } },
+  "reads": {
+    "one": { "op": "remarks.show", "input": { "team": "{$props.team}", "project": "{$props.project}", "remark": "{$props.remark}" } },
+    "members": { "op": "team-members.list", "input": { "team": "{$props.team}" } }
+  },
+  "words": { "kind": { "human": "人", "ai": "AI" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.one", "empty": true }, { "path": "$reads.members", "empty": true }] }
+    },
+    {
+      "type": "section",
+      "title": "バックログに登録する",
+      "body": [
+        { "type": "text", "value": "この指摘は、もう登録してあります。", "tone": "good", "when": { "path": "$reads.one.existingTask", "empty": false } },
+        {
+          "type": "text",
+          "value": "対応が済んだか却下した指摘なので、登録できません。",
+          "tone": "soft",
+          "when": { "path": "$reads.one.task.status", "in": ["resolved", "rejected"] }
+        },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "assigneeId",
+              "label": "担当",
+              "input": "select",
+              "required": true,
+              "optionsFrom": { "from": "$reads.members.members", "value": "{userId}", "label": "{callName??userId} ({kind|words:kind})" }
+            },
+            { "name": "deadline", "label": "締め切り", "input": "datetime", "required": true },
+            { "name": "estimatedMinutes", "label": "見積り (分)", "input": "number", "required": true },
+            { "name": "note", "label": "読み合わせた結果と、する事", "input": "textarea", "max": 5000, "hint": "指摘をどう読んだか、今回する事、確かめる事を書きます。" }
+          ],
+          "submit": {
+            "label": "登録する",
+            "op": "remarks.register",
+            "input": { "team": "{$props.team}", "project": "{$props.project}", "remark": "{$props.remark}" },
+            "look": "main",
+            "confirm": "「{$reads.one.task.title}」をバックログに登録し、仕様の側の指摘も対応中にします。",
+            "done": "登録しました。",
+            "show": [
+              {
+                "type": "text",
+                "value": "仕様の側を対応中にできませんでした。仕様の側の画面で直してください。{$result.writeback.message}",
+                "tone": "warn",
+                "when": { "path": "$result.writeback.state", "is": "failed" }
+              }
+            ]
+          },
+          "when": [{ "path": "$reads.one.existingTask", "empty": true }, { "path": "$reads.one.task.status", "in": ["open", "in_progress"] }]
+        }
+      ]
+    }
+  ]
+}

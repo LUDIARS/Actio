@@ -1,0 +1,76 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-sync",
+  "title": "外のタスクと合わせる所",
+  "props": { "project": { "type": "text" } },
+  "emits": { "removed": [] },
+  "reads": {
+    "project": { "op": "pm-projects.show", "input": { "id": "{$props.project}" } },
+    "sync": { "op": "pm-projects.sync-state", "input": { "id": "{$props.project}" } }
+  },
+  "words": { "source": { "github": "GitHub", "notion": "Notion" }, "sync": { "idle": "待っている", "syncing": "合わせている", "error": "前に失敗した" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.project", "empty": true }, { "path": "$reads.sync", "empty": true }] }
+    },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "名前", "value": "{$reads.project.name}" },
+        { "label": "元", "value": "{$reads.project.source|words:source}" },
+        { "label": "合わせる間", "value": "{$reads.project.syncIntervalMinutes} 分ごと" },
+        { "label": "最後に合わせた日時", "value": "{$reads.sync.lastSyncedAt|datetime|or:まだ無い}" },
+        { "label": "様子", "value": "{$reads.sync.status|words:sync}" }
+      ],
+      "when": [{ "path": "$reads.project", "empty": false }, { "path": "$reads.sync", "empty": false }]
+    },
+    {
+      "type": "section",
+      "title": "前に合わせた結果",
+      "body": [
+        {
+          "type": "text",
+          "value": "新しい {$reads.sync.lastResult.created}、更新 {$reads.sync.lastResult.updated}、完了 {$reads.sync.lastResult.closed}、変わらない {$reads.sync.lastResult.unchanged}、ぶつかった {$reads.sync.lastResult.conflicts}"
+        },
+        {
+          "type": "text",
+          "value": "{$reads.sync.lastResult.errors|join:／}",
+          "tone": "bad",
+          "when": { "path": "$reads.sync.lastResult.errors", "empty": false }
+        }
+      ],
+      "when": { "path": "$reads.sync.lastResult", "empty": false }
+    },
+    {
+      "type": "action",
+      "label": "いま合わせる",
+      "op": "pm-projects.sync",
+      "input": { "id": "{$props.project}" },
+      "look": "main",
+      "done": "合わせました。新しい {$result.result.created}、更新 {$result.result.updated}、完了 {$result.result.closed}、ぶつかった {$result.result.conflicts}。",
+      "when": [{ "path": "$reads.sync.status", "not": "syncing" }, { "path": "$reads.sync", "empty": false }]
+    },
+    {
+      "type": "fold",
+      "title": "プロジェクトを消す",
+      "body": [
+        {
+          "type": "action",
+          "label": "消す",
+          "op": "pm-projects.remove",
+          "input": { "id": "{$props.project}" },
+          "look": "danger",
+          "confirm": "プロジェクト「{$reads.project.name}」と、取り込んだタスクを Actio から消します。戻せません。外の側のタスクは残ります。",
+          "done": "消しました。",
+          "screen": "/pm",
+          "emit": { "event": "removed" },
+          "when": { "path": "$reads.project", "empty": false }
+        }
+      ]
+    }
+  ]
+}

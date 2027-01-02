@@ -1,0 +1,68 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-log",
+  "title": "チャンネルの会話の記録",
+  "props": { "team": { "type": "text" }, "channel": { "type": "text" } },
+  "reads": {
+    "log": { "op": "chat.log", "input": { "team": "{$props.team}", "channel": "{$props.channel}", "q": "{$state.q}", "offset": "{$state.from|num}" } }
+  },
+  "state": { "q": "", "from": "0" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "filter", "state": "q", "label": "文字で探す", "as": "text" },
+        {
+          "type": "filter",
+          "state": "from",
+          "label": "出す所",
+          "as": "select",
+          "options": [
+            { "value": "0", "label": "新しい 50 件" },
+            { "value": "50", "label": "51 件目から" },
+            { "value": "100", "label": "101 件目から" },
+            { "value": "150", "label": "151 件目から" },
+            { "value": "200", "label": "201 件目から" },
+            { "value": "250", "label": "251 件目から" },
+            { "value": "300", "label": "301 件目から" },
+            { "value": "350", "label": "351 件目から" },
+            { "value": "400", "label": "401 件目から" },
+            { "value": "450", "label": "451 件目から" }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "全部で {$reads.log.total} 件。", "tone": "soft", "when": { "path": "$reads.log", "empty": false } },
+    {
+      "type": "text",
+      "value": "取り込みの途中か、まだ確かめられていません。",
+      "tone": "warn",
+      "when": [{ "path": "$reads.log.cursor.complete", "not": "true" }, { "path": "$reads.log", "empty": false }]
+    },
+    {
+      "type": "list",
+      "from": "$reads.log.messages",
+      "key": "id",
+      "empty": "会話はありません。",
+      "title": [{ "when": { "path": "deleted", "is": true }, "value": "消された投稿" }, "{content}"],
+      "badges": [
+        { "value": "ボット", "tone": "soft", "when": { "path": "bot", "is": true } },
+        { "value": "スレッド", "tone": "soft", "when": { "path": "parentId", "empty": false } },
+        { "value": "直してある", "tone": "soft", "when": { "path": "editedAt", "empty": false } }
+      ],
+      "lines": ["{occurredAt|datetime}"],
+      "body": [
+        { "type": "link", "label": "元の投稿", "to": "{url}", "when": { "path": "url", "empty": false } },
+        {
+          "type": "list",
+          "from": "attachments",
+          "key": "url",
+          "title": "添付 {name}",
+          "body": [{ "type": "link", "label": "開く", "to": "{url}" }],
+          "when": { "path": "deleted", "is": false }
+        }
+      ]
+    }
+  ]
+}

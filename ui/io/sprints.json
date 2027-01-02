@@ -1,0 +1,56 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "sprints",
+ "title": "スプリント",
+ "address": "#sprints",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"sprint-list","why":"期間ごとに、見積りが締め切りに収まるかを見ます。"}],
+ "parts": ["sprint-list","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "sprints[].capacityMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "sprints[].endsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].goal": {"type":"string","text":"文字","required":true},
+    "sprints[].id": {"type":"string","text":"文字","required":true},
+    "sprints[].impact.estimatedMinutes": {"type":"integer","text":"整数","required":true},
+    "sprints[].impact.overdueTaskIds": {"type":"array","text":"文字の並び","required":true},
+    "sprints[].impact.projectedEndsOn": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "sprints[].impact.state": {"type":"string","enum":["unknown","within","buffer","reschedule"],"text":"`unknown` `within` `buffer` `reschedule`","required":true},
+    "sprints[].impact.unknownEstimates": {"type":"integer","text":"整数","required":true},
+    "sprints[].name": {"type":"string","text":"文字","required":true},
+    "sprints[].startsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].status": {"type":"string","enum":["planning","active","closed"],"text":"`planning` `active` `closed`","required":true}
+   },
+   "empty": ["この状態のスプリントはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["sprint-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#backlog","#hub-plan","#sprint","#sprint-new","#sprint-phase","#sprints"]
+}

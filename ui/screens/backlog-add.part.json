@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "backlog-add",
+  "title": "バックログにタスクを足す所",
+  "props": { "team": { "type": "text" } },
+  "reads": {
+    "members": { "op": "team-members.list", "input": { "team": "{$props.team}" } },
+    "projects": { "op": "team-projects.list", "input": { "team": "{$props.team}" } }
+  },
+  "words": { "kind": { "human": "人", "ai": "AI" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.members", "empty": true }, { "path": "$reads.projects", "empty": true }] }
+    },
+    {
+      "type": "form",
+      "fields": [
+        { "name": "title", "label": "題名", "input": "text", "required": true, "max": 200 },
+        { "name": "description", "label": "内容", "input": "textarea", "max": 20000 },
+        {
+          "name": "assigneeId",
+          "label": "担当",
+          "input": "select",
+          "required": true,
+          "optionsFrom": { "from": "$reads.members.members", "value": "{userId}", "label": "{callName??userId} ({kind|words:kind})" },
+          "hint": "作業を AI がする時も、担当は結果を確かめる人です。AI を担当にすると、作業もその AI になります。"
+        },
+        { "name": "deadline", "label": "締め切り", "input": "datetime", "required": true },
+        { "name": "estimatedMinutes", "label": "見積り (分)", "input": "number", "required": true },
+        {
+          "name": "executorType",
+          "label": "作業する人",
+          "input": "select",
+          "value": "human",
+          "options": [{ "value": "human", "label": "人" }, { "value": "ai", "label": "AI" }],
+          "hint": "担当が AI の時は使いません。"
+        },
+        {
+          "name": "aiExecutor",
+          "label": "作業する AI の名前",
+          "input": "text",
+          "max": 128,
+          "hint": "例: codex/impl-from-design。空でもかまいません。",
+          "when": { "path": "$input.executorType", "is": "ai" }
+        },
+        {
+          "name": "projectId",
+          "label": "プロジェクト",
+          "input": "select",
+          "optionsFrom": { "from": "$reads.projects.projects", "value": "{code}", "label": "{name} ({code})" }
+        }
+      ],
+      "submit": { "label": "足す", "op": "backlog.add", "input": { "team": "{$props.team}" }, "look": "main", "done": "バックログに足しました。" }
+    },
+    { "type": "text", "value": "足せるのは、チームのリーダーです。", "tone": "soft" }
+  ]
+}

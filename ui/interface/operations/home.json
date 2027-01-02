@@ -1,0 +1,70 @@
+{
+  "tasks.urgent": {
+    "level": "read",
+    "about": "終わっていないタスクを、優先度の高い方から 10 件",
+    "route": "GET /api/tasks?scope=all&kind=task&status=open,in_progress,blocked&sort=priority&limit=10",
+    "at": "cpp/src/http/task_routes.cpp",
+    "output": {
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "=low|medium|high|critical",
+          "deadline?": "sec?",
+          "teamId?": "text?",
+          "projectId?": "text?",
+          "assigneeId?": "text?"
+        }
+      ],
+      "nextCursor?": "text?"
+    },
+    "errors": ["Authentication required", "Forbidden", "Task list temporarily unavailable", "Database unavailable"],
+    "note": "絞り方は、画面の口が決まった値で渡す。今のダッシュボードと同じ。答えには、ここに書いていない欄もある。"
+  },
+  "backlog.add": {
+    "level": "write",
+    "about": "チームのバックログにタスクを足す",
+    "route": "POST /api/tasks",
+    "at": "cpp/src/http/task_routes.cpp",
+    "input": {
+      "team": "text",
+      "title": "text:200",
+      "description?": "text:20000",
+      "assigneeId": "text",
+      "deadline": "iso",
+      "estimatedMinutes": "integer",
+      "executorType?": "=human|ai",
+      "aiExecutor?": "text:128",
+      "projectId?": "text"
+    },
+    "output": {
+      "task": {
+        "id": "text",
+        "title": "text",
+        "status": "=open|in_progress|blocked|done|cancelled",
+        "priority": "=low|medium|high|critical",
+        "deadline?": "sec?",
+        "teamId?": "text?",
+        "projectId?": "text?",
+        "assigneeId?": "text?"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "title is required",
+      "assignee_id is required for team tasks",
+      "assignee_id must be a team member",
+      "deadline is required for full backlog input",
+      "Invalid deadline",
+      "project_id must be a Concordia project code",
+      "project_id must belong to the task's team in Concordia",
+      "executor_type must be ai when assignee_id is an AI member",
+      "ai_executor must be 1-128 characters of letters, digits, '.', '_', ':', '/', '@' or '-'"
+    ],
+    "note": "画面の口が lane: \"backlog\" を足す。担当が AI メンバーの時は、作業する人もその AI になるので、executorType と aiExecutor を渡さない (今の画面と同じ)。"
+  }
+}

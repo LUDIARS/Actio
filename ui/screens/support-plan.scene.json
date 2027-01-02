@@ -1,0 +1,61 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "support-plan",
+  "title": "支援計画",
+  "about": "目標までの道筋と、いま足りない物を見ます。タスクやスプリントは変えません。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "plan-range-pick", "why": "見る範囲を、プロジェクトかスプリントに絞ります。" },
+    { "part": "support-report", "why": "足りない物と、次にする事を知ります。" },
+    { "part": "support-plan", "why": "目標と到達点が、みんなの思いと合うかを確かめます。" }
+  ],
+  "state": { "team": "", "project": "", "sprint": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        {
+          "type": "link",
+          "label": "支援計画を直す",
+          "go": "support-plan-edit",
+          "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" }
+        },
+        { "type": "link", "label": "AI に実装を任せる", "go": "hand-over", "with": { "team": "{$state.team}", "project": "{$state.project}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "support-plan", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "plan-range-pick",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "on": { "pick": { "go": "support-plan", "with": { "team": "{$state.team}", "project": "{$event.project}", "sprint": "{$event.sprint}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-report",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-plan",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-advice",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    }
+  ]
+}

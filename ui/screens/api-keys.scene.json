@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "api-keys",
+  "title": "外のアプリに出した鍵",
+  "needs": [{ "part": "api-client-list", "why": "使っていない鍵を見つけて止めます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "管理の入口へ戻る", "go": "hub-admin" }, { "type": "link", "label": "使える口の説明", "go": "api-guide" }] },
+    { "type": "part", "part": "api-client-list" }
+  ]
+}

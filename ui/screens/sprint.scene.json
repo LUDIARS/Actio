@@ -1,0 +1,47 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sprint",
+  "title": "スプリント 1 つ",
+  "needs": [
+    { "part": "sprint-head", "why": "目標と期間と、収まる見込みを見ます。" },
+    { "part": "sprint-tasks", "why": "この期間にするタスクを決めます。" },
+    { "part": "sprint-change", "why": "見込みが外れた時に、日程を直します。" }
+  ],
+  "state": { "team": "", "sprint": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "スプリントの一覧へ戻る", "go": "sprints", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "進行と承認", "go": "sprint-phase", "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" } },
+        { "type": "link", "label": "支援計画", "go": "support-plan", "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" } }
+      ]
+    },
+    { "type": "text", "value": "一覧から、スプリントを 1 つ選んでください。", "when": { "path": "$state.sprint", "empty": true } },
+    {
+      "type": "part",
+      "part": "sprint-head",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "sprint-tasks",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "sprint-change",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "sprint-changes",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    }
+  ]
+}

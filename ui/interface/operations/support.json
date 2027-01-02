@@ -1,0 +1,184 @@
+{
+  "support-plan.show": {
+    "level": "read",
+    "about": "スプリントを助ける計画と、いまの評価",
+    "route": "GET /api/teams/:teamId/planning/terpsichore/plan",
+    "at": "cpp/areas/plansupport/terpsichore/guidance_routes.cpp",
+    "input": { "team": "text", "project?": "text", "sprint?": "text" },
+    "output": {
+      "plan": {
+        "?": true,
+        "revision": "integer",
+        "input": {
+          "projectId?": "text?",
+          "sprintId?": "text?",
+          "goal": { "audience": "text", "outcome": "text", "successSignal": "text" },
+          "checkpoints": [
+            {
+              "id": "text",
+              "title": "text",
+              "phase": "=provisional|ux",
+              "taskIds": ["text"],
+              "dependsOn": ["text"],
+              "criteria": [{ "text": "text", "verified": "flag", "evidence": "text" }],
+              "taskFingerprints?": { "*": "text" }
+            }
+          ],
+          "definitions": [{ "taskId": "text", "outcome": "text", "acceptance": ["text"], "outOfScope": ["text"] }],
+          "deferred": ["text"],
+          "staleDays?": "integer?"
+        },
+        "updatedAt": "iso"
+      },
+      "input": {
+        "projectId?": "text?",
+        "sprintId?": "text?",
+        "goal": { "audience": "text", "outcome": "text", "successSignal": "text" },
+        "checkpoints": [
+          {
+            "id": "text",
+            "title": "text",
+            "phase": "=provisional|ux",
+            "taskIds": ["text"],
+            "dependsOn": ["text"],
+            "criteria": [{ "text": "text", "verified": "flag", "evidence": "text" }],
+            "taskFingerprints?": { "*": "text" }
+          }
+        ],
+        "definitions": [{ "taskId": "text", "outcome": "text", "acceptance": ["text"], "outOfScope": ["text"] }],
+        "deferred": ["text"],
+        "staleDays?": "integer?"
+      },
+      "report": {
+        "?": true,
+        "generatedAt": "iso",
+        "sourceFingerprint": "text",
+        "provisionalState": "=undefined|pending|achieved|needs_definition|blocked|in_progress|verify|ready|refine|done|cancelled|unknown|on_track|at_risk|complete|closed",
+        "uxState": "=undefined|pending|achieved|needs_definition|blocked|in_progress|verify|ready|refine|done|cancelled|unknown|on_track|at_risk|complete|closed",
+        "goalGaps": ["text"],
+        "nextActions": ["text"],
+        "checkpoints": [
+          {
+            "id": "text",
+            "title": "text",
+            "state": "=undefined|pending|achieved|needs_definition|blocked|in_progress|verify|ready|refine|done|cancelled|unknown|on_track|at_risk|complete|closed",
+            "nextAction": "text",
+            "missing": ["text"]
+          }
+        ],
+        "sprints": [
+          {
+            "id": "text",
+            "name": "text",
+            "state": "=undefined|pending|achieved|needs_definition|blocked|in_progress|verify|ready|refine|done|cancelled|unknown|on_track|at_risk|complete|closed",
+            "completed": "integer",
+            "pending": "integer",
+            "cancelled": "integer",
+            "remainingMinutes": "integer",
+            "unknownEstimates": "integer",
+            "remainingCapacityMinutes?": "integer?",
+            "findings": [{ "taskId?": "text?", "reason": "text", "nextAction": "text" }]
+          }
+        ],
+        "candidateTaskIds": ["text"],
+        "backlog": [
+          {
+            "taskId": "text",
+            "title": "text",
+            "state": "=undefined|pending|achieved|needs_definition|blocked|in_progress|verify|ready|refine|done|cancelled|unknown|on_track|at_risk|complete|closed",
+            "gaps": ["text"],
+            "blockers": [{ "reason": "text", "nextAction": "text" }],
+            "splitSuggested": "flag",
+            "definitionDraft": "text"
+          }
+        ],
+        "deferred": ["text"],
+        "retroLessons": ["text"]
+      },
+      "warning?": "text?"
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"]
+  },
+  "support-plan.advice": {
+    "level": "write",
+    "about": "前の判断の記録から、いまの計画の参考になる物を探す",
+    "route": "POST /api/teams/:teamId/planning/terpsichore/advice",
+    "at": "cpp/areas/plansupport/terpsichore/guidance_routes.cpp",
+    "input": { "team": "text", "project?": "text", "sprint?": "text" },
+    "output": { "cards": [{ "id": "text", "judgment": "text", "rationale": "text", "sourceRef": "text", "confidence": "number" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "Invalid JSON body"],
+    "note": "今の口は計画の全部を受ける。画面の口が、保存してある計画を読んで渡す。外の Genius に件数と題だけを送り、何も変えない。"
+  },
+  "hand-over.preview": {
+    "level": "read",
+    "about": "AI に任せられるタスク",
+    "route": "GET /api/teams/:teamId/planning/terpsichore/execution/preview",
+    "at": "cpp/areas/plansupport/terpsichore/execution_routes.cpp",
+    "input": { "team": "text", "project": "text" },
+    "output": { "planRevision": "integer", "sourceFingerprint": "text", "tasks": [{ "id": "text", "title": "text" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "対象プロジェクトの全スプリント支援計画を先に保存してください", "委託の入力またはCc応答が契約と一致しません"]
+  },
+  "hand-over.workers": {
+    "level": "read",
+    "about": "任せられる AI の一覧",
+    "route": "GET /api/teams/:teamId/planning/terpsichore/execution/templates",
+    "at": "cpp/areas/plansupport/terpsichore/execution_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "templates": [{ "callName": "text", "title": "text" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "委託の入力またはCc応答が契約と一致しません"]
+  },
+  "hand-over.show": {
+    "level": "read",
+    "about": "いちばん新しい委託の様子と、残りのタスク",
+    "route": "GET /api/teams/:teamId/planning/terpsichore/execution",
+    "at": "cpp/areas/plansupport/terpsichore/execution_routes.cpp",
+    "input": { "team": "text", "project": "text" },
+    "output": {
+      "execution": {
+        "?": true,
+        "id": "text",
+        "teamId": "text",
+        "projectId": "text",
+        "state": "=submitting|running|unknown|completed|partial|failed",
+        "runId?": "text?",
+        "createdAt": "iso",
+        "taskIds": ["text"]
+      },
+      "remoteStatus?": "text?",
+      "remainingTaskIds": ["text"]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "委託の入力またはCc応答が契約と一致しません"]
+  },
+  "hand-over.start": {
+    "level": "human",
+    "about": "AI に実装を任せる",
+    "route": "POST /api/teams/:teamId/planning/terpsichore/execution",
+    "at": "cpp/areas/plansupport/terpsichore/execution_routes.cpp",
+    "input": { "team": "text", "project": "text", "callName": "text:128", "planRevision": "integer", "sourceFingerprint": "text" },
+    "output": {
+      "execution": {
+        "id": "text",
+        "teamId": "text",
+        "projectId": "text",
+        "state": "=submitting|running|unknown|completed|partial|failed",
+        "runId?": "text?",
+        "createdAt": "iso",
+        "taskIds": ["text"]
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "対象プロジェクトの全スプリント支援計画を先に保存してください",
+      "委託の入力またはCc応答が契約と一致しません",
+      "支援計画が更新されています。保存済み計画を読み直してください",
+      "タスクかスプリントが変更されています。再評価してください",
+      "定義と依存が揃った未着手のAIタスクがありません",
+      "Ccの受付結果が未確定です。再送せず実行状態を確認してください",
+      "このプロジェクトは実行中、または受付結果の確認待ちです。状態を確認してください",
+      "自律スプリントのタスクは dots が管制します"
+    ]
+  }
+}

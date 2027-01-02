@@ -1,0 +1,56 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "hand-over-state",
+  "title": "任せた作業の様子",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" } },
+  "reads": {
+    "run": { "op": "hand-over.show", "input": { "team": "{$props.team}", "project": "{$props.project}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "words": {
+    "run": { "submitting": "受け付けを待っています", "running": "作業中", "unknown": "結果を確かめています", "completed": "作業が終わった", "partial": "残りがある", "failed": "失敗した" },
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" }
+  },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.run", "empty": true }, { "path": "$reads.plan", "empty": true }] }
+    },
+    {
+      "type": "section",
+      "title": "いちばん新しい委託",
+      "body": [
+        {
+          "type": "text",
+          "value": "このプロジェクトでは、まだ任せていません。",
+          "when": [{ "path": "$reads.run.execution", "empty": true }, { "path": "$reads.run", "empty": false }]
+        },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "様子", "value": "{$reads.run.execution.state|words:run}" },
+            { "label": "相手の様子", "value": "{$reads.run.remoteStatus}", "when": { "path": "$reads.run.remoteStatus", "empty": false } },
+            { "label": "任せた日時", "value": "{$reads.run.execution.createdAt|datetime}" },
+            { "label": "まだ完了していないタスク", "value": "{$reads.run.remainingTaskIds|count} / {$reads.run.execution.taskIds|count} 件" },
+            { "label": "実行の番号", "value": "{$reads.run.execution.runId}", "when": { "path": "$reads.run.execution.runId", "empty": false } }
+          ],
+          "when": { "path": "$reads.run.execution", "empty": false }
+        },
+        {
+          "type": "list",
+          "from": "$reads.plan.tasks",
+          "key": "id",
+          "where": { "path": "$reads.run.remainingTaskIds", "has": "{id}" },
+          "title": "{title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }],
+          "when": { "path": "$reads.run.remainingTaskIds", "empty": false }
+        },
+        { "type": "text", "value": "作業が終わった後も、受け入れの条件とレビュー、タスクの完了の記録を確かめます。結果が分からない間は、もう一度任せないでください。", "tone": "soft" }
+      ]
+    }
+  ]
+}

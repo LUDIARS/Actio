@@ -1,0 +1,200 @@
+{
+  "groups.mine": {
+    "level": "read",
+    "about": "自分が入っているグループ",
+    "route": "GET /api/groups/my",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "find": "base + \"/my\"",
+    "output": {
+      "groups": [{ "id": "text", "name": "text", "description?": "text?", "memberCount": "integer", "role": "=owner|leader|member", "createdAt": "iso" }]
+    },
+    "errors": ["Authentication required", "Database unavailable"]
+  },
+  "groups.show": {
+    "level": "read",
+    "about": "グループ 1 つの説明、メンバー、毎週の予定、日を決めた予定",
+    "route": "GET /api/groups/:id",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "find": "base + \"/{id}\"",
+    "input": { "id": "text" },
+    "output": {
+      "group": {
+        "id": "text",
+        "name": "text",
+        "description?": "text?",
+        "enabledModules": ["text"],
+        "members": [{ "userId": "text", "name": "text", "email": "text", "role": "=owner|leader|member" }],
+        "schedules": [
+          {
+            "id": "text",
+            "groupId": "text",
+            "title": "text",
+            "description?": "text?",
+            "day": "integer",
+            "period": "integer",
+            "duration": "integer",
+            "date?": "text?",
+            "scheduleType": "=recurring|oneshot",
+            "createdBy": "text",
+            "createdAt": "iso"
+          }
+        ],
+        "events": [
+          {
+            "id": "text",
+            "groupId": "text",
+            "title": "text",
+            "description?": "text?",
+            "date": "text",
+            "endDate?": "text?",
+            "allDay": "flag",
+            "period?": "integer?",
+            "duration": "integer",
+            "eventType": "=event|holiday|examination_period|custom",
+            "createdBy": "text",
+            "createdAt": "iso"
+          }
+        ]
+      }
+    },
+    "errors": ["Authentication required", "Group not found", "Not a member of this group", "Database unavailable"],
+    "note": "day は 0 が月曜で 6 が日曜。period は 0 が 1 限 (9:30) で、1 つ 1 時間。メンバーの名前は、C++ 版ではどの人も Unknown が返る。"
+  },
+  "groups.create": {
+    "level": "write",
+    "about": "グループを作る。作った人がオーナーになる",
+    "route": "POST /api/groups",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "find": "route(\"POST\", base,",
+    "input": { "name": "text:200", "description?": "text:2000" },
+    "output": { "groupId": "text", "message": "text" },
+    "errors": ["Authentication required", "name is required", "Invalid JSON body", "Database unavailable"]
+  },
+  "groups.join": {
+    "level": "write",
+    "about": "ID でグループに入る",
+    "route": "POST /api/groups/:id/join",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Group not found", "Already a member", "Database unavailable"]
+  },
+  "groups.leave": {
+    "level": "human",
+    "about": "グループから抜ける",
+    "route": "POST /api/groups/:id/leave",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Not a member", "Database unavailable"],
+    "note": "オーナーも抜けられる。次のオーナーは決まらない。"
+  },
+  "groups.invite": {
+    "level": "human",
+    "about": "人をグループに入れる",
+    "route": "POST /api/groups/:id/invite",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "input": { "id": "text", "userId": "text" },
+    "output": { "message": "text" },
+    "errors": [
+      "Authentication required",
+      "グループリーダーまたは管理者のみ招待できます",
+      "userId is required",
+      "User not found",
+      "既にグループのメンバーです",
+      "Group not found",
+      "Invalid JSON body",
+      "Database unavailable"
+    ],
+    "note": "招待ではなく、相手の返事を待たずにメンバーになる。"
+  },
+  "groups.set-role": {
+    "level": "human",
+    "about": "メンバーの役割を変える",
+    "route": "PUT /api/groups/:id/members/:memberId/role",
+    "at": "cpp/areas/collab/group_routes.cpp",
+    "input": { "id": "text", "memberId": "text", "role": "=leader|member" },
+    "output": { "message": "text" },
+    "errors": [
+      "Authentication required",
+      "グループリーダーまたは管理者のみロールを変更できます",
+      "role は leader/member のいずれかを指定してください",
+      "対象メンバーが見つかりません",
+      "オーナーのロールは変更できません",
+      "Invalid JSON body",
+      "Database unavailable"
+    ]
+  },
+  "groups.add-schedule": {
+    "level": "write",
+    "about": "毎週の予定か、特定の日の予定を足す",
+    "route": "POST /api/groups/:id/schedules",
+    "at": "cpp/src/http/group_event_routes.cpp",
+    "input": {
+      "id": "text",
+      "title": "text:200",
+      "day": "=0|1|2|3|4|5|6",
+      "period": "=0|1|2|3|4|5|6|7|8|9|10",
+      "scheduleType": "=recurring|oneshot",
+      "date?": "text"
+    },
+    "output": {
+      "schedule": {
+        "id": "text",
+        "groupId": "text",
+        "title": "text",
+        "description?": "text?",
+        "day": "integer",
+        "period": "integer",
+        "duration": "integer",
+        "date?": "text?",
+        "scheduleType": "=recurring|oneshot",
+        "createdBy": "text",
+        "createdAt": "iso"
+      }
+    },
+    "errors": ["Authentication required", "title, day, period are required", "Not a member", "Invalid JSON body", "Database unavailable"],
+    "note": "今の口の day と period は数。画面の選ぶ欄は文字を返すので、画面の口が数に直して渡す。"
+  },
+  "groups.add-event": {
+    "level": "write",
+    "about": "日を決めた予定を足す",
+    "route": "POST /api/groups/:id/events",
+    "at": "cpp/src/http/group_event_routes.cpp",
+    "input": {
+      "id": "text",
+      "title": "text:200",
+      "date": "text",
+      "endDate?": "text",
+      "eventType": "=event|holiday|examination_period|custom",
+      "description?": "text:2000"
+    },
+    "output": {
+      "event": {
+        "id": "text",
+        "groupId": "text",
+        "title": "text",
+        "description?": "text?",
+        "date": "text",
+        "endDate?": "text?",
+        "allDay": "flag",
+        "period?": "integer?",
+        "duration": "integer",
+        "eventType": "=event|holiday|examination_period|custom",
+        "createdBy": "text",
+        "createdAt": "iso"
+      }
+    },
+    "errors": ["Authentication required", "title and date are required", "Not a member", "Invalid JSON body", "Database unavailable"]
+  },
+  "groups.remove-event": {
+    "level": "human",
+    "about": "日を決めた予定を消す",
+    "route": "DELETE /api/groups/:id/events/:eventId",
+    "at": "cpp/src/http/group_event_routes.cpp",
+    "find": "/events/{eventId}",
+    "input": { "id": "text", "eventId": "text" },
+    "output": { "deleted": "flag" },
+    "errors": ["Authentication required", "Event not found", "Not a member", "Database unavailable"]
+  }
+}

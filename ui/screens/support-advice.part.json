@@ -1,0 +1,33 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-advice",
+  "title": "前の判断からの参考",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "body": [
+    {
+      "type": "section",
+      "title": "前の判断からの参考",
+      "body": [
+        {
+          "type": "action",
+          "label": "参考を探す",
+          "op": "support-plan.advice",
+          "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" },
+          "done": "探しました。",
+          "show": [
+            { "type": "text", "value": "関わる判断は見つかりませんでした。", "when": { "path": "$result.cards", "empty": true } },
+            {
+              "type": "list",
+              "from": "$result.cards",
+              "key": "id",
+              "title": "{judgment}",
+              "lines": ["{rationale}", "出典 {sourceRef}、確かさ {confidence}"]
+            }
+          ]
+        },
+        { "type": "text", "value": "外の判断の記録へ、件数と題だけを送って探します。今回に合うかは、根拠と照らしてください。チームのリーダーが使えます。", "tone": "soft" }
+      ]
+    }
+  ]
+}

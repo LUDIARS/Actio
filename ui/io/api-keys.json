@@ -1,0 +1,63 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "api-keys",
+ "title": "外のアプリに出した鍵",
+ "address": "#api-keys",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"api-client-list","why":"使っていない鍵を見つけて止めます。"}],
+ "parts": ["api-client-list"],
+ "reads": [
+  {
+   "op": "api-clients.list",
+   "level": "read",
+   "about": "外のアプリに出した鍵",
+   "route": "GET /api/external/clients",
+   "input": {},
+   "output": {
+    "clients[].clientId": {"type":"string","text":"文字","required":true},
+    "clients[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "clients[].id": {"type":"string","text":"文字","required":true},
+    "clients[].isActive": {"type":"boolean","text":"真偽","required":true},
+    "clients[].lastUsedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "clients[].name": {"type":"string","text":"文字","required":true},
+    "clients[].scopes": {"type":"array","text":"文字の並び","required":true}
+   },
+   "empty": ["出した鍵はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "鍵の値は返らない。",
+   "parts": ["api-client-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "api-clients.switch",
+   "level": "human",
+   "about": "鍵を使えるようにするか、止める",
+   "route": "PUT /api/external/clients/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]},"isActive":{"type":"boolean","required":true,"from":["false","true"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "API client not found": "その鍵は見つかりません。もう消されています。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。"
+   },
+   "parts": ["api-client-list"]
+  },
+  {
+   "op": "api-clients.remove",
+   "level": "human",
+   "about": "鍵を消す",
+   "route": "DELETE /api/external/clients/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","API client not found":"その鍵は見つかりません。もう消されています。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["api-client-list"]
+  }
+ ],
+ "links": ["#api-guide","#hub-admin","/api-keys","/api-keys?new=1"]
+}

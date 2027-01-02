@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-critical-path",
+  "title": "遅れると全体が遅れるタスク",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["task"] },
+  "reads": { "report": { "op": "pm-report.critical-path", "input": { "id": "{$props.project}" } } },
+  "words": {
+    "risk": { "low": "遅れの心配は小さい", "medium": "遅れの心配が少しある", "high": "遅れの心配が大きい", "critical": "遅れの心配がとても大きい" },
+    "riskTone": { "low": "good", "medium": "plain", "high": "warn", "critical": "bad" },
+    "status": { "open": "未着手", "in_progress": "進行中", "review": "レビュー中", "closed": "完了" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "review": "warn", "closed": "good" }
+  },
+  "body": [
+    {
+      "type": "text",
+      "value": "{$reads.report.riskLevel|words:risk}",
+      "tone": "{$reads.report.riskLevel|words:riskTone}",
+      "when": { "path": "$reads.report", "empty": false }
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [
+        { "type": "stat", "label": "かかる日数", "value": "{$reads.report.totalEstimatedDays} 日", "when": { "path": "$reads.report", "empty": false } },
+        {
+          "type": "stat",
+          "label": "終わる見込みの日",
+          "value": "{$reads.report.projectedCompletionDate|or:まだ分からない}",
+          "when": { "path": "$reads.report", "empty": false }
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.report.path",
+      "key": "taskId",
+      "empty": "つながりのあるタスクはありません。",
+      "title": "{title}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }],
+      "lines": ["{estimatedDays} 日、担当 {assignee|or:なし}"],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "task": "{taskId}" } } }]
+    }
+  ]
+}

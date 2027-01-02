@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "intake",
+  "title": "受付 1 件",
+  "needs": [{ "part": "intake-review", "why": "足りない事と気になる事を確かめてから、登録します。" }],
+  "state": { "team": "", "intake": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "受付の一覧へ戻る", "go": "intakes", "with": { "team": "{$state.team}" } }] },
+    { "type": "text", "value": "一覧から、受付を 1 件選んでください。", "when": { "path": "$state.intake", "empty": true } },
+    {
+      "type": "part",
+      "part": "intake-review",
+      "with": { "team": "{$state.team}", "intake": "{$state.intake}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.intake", "empty": false }]
+    }
+  ]
+}

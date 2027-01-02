@@ -1,0 +1,95 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "backlog-list",
+  "title": "バックログの一覧",
+  "props": { "team": { "type": "text" } },
+  "emits": { "open": ["sprint"] },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "state": { "status": "active", "project": "", "executor": "", "worker": "", "find": "" },
+  "words": { "sprint": { "planning": "計画中", "active": "進行中", "closed": "終了" }, "sprintTone": { "planning": "soft", "active": "accent", "closed": "plain" } },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "status",
+          "label": "スプリント",
+          "all": "すべて",
+          "options": [{ "value": "planning", "label": "計画中" }, { "value": "active", "label": "進行中" }, { "value": "closed", "label": "終了" }]
+        },
+        {
+          "type": "filter",
+          "state": "project",
+          "label": "プロジェクト",
+          "as": "select",
+          "all": "すべて",
+          "optionsFrom": { "from": "$reads.plan.tasks", "value": "{projectId}" }
+        },
+        {
+          "type": "filter",
+          "state": "executor",
+          "label": "作業する人",
+          "all": "すべて",
+          "options": [{ "value": "human", "label": "人" }, { "value": "ai", "label": "AI" }]
+        },
+        { "type": "filter", "state": "worker", "label": "作業する AI の名前", "as": "text" },
+        { "type": "filter", "state": "find", "label": "題名で探す", "as": "text" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.plan.sprints",
+      "key": "id",
+      "where": { "path": "status", "is": "{$state.status}" },
+      "empty": "この条件のスプリントはありません。",
+      "title": "{name}",
+      "badges": [{ "value": "{status|words:sprint}", "tone": "{status|words:sprintTone}" }],
+      "lines": ["{startsOn} ～ {endsOn}"],
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.plan.tasks",
+          "key": "id",
+          "where": [
+            { "path": "sprintId", "is": "{$up.id}" },
+            { "path": "projectId", "is": "{$state.project}" },
+            { "path": "executorType", "is": "{$state.executor}" },
+            { "path": "aiExecutor", "has": "{$state.worker}" },
+            { "path": "title", "has": "{$state.find}" }
+          ],
+          "empty": "入っているタスクはありません。",
+          "title": "{title}",
+          "body": [{ "type": "part", "part": "backlog-task", "with": { "task": "{$item}" } }]
+        },
+        { "type": "link", "label": "このスプリントを開く", "emit": { "event": "open", "with": { "sprint": "{id}" } } }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "まだスプリントに入れていないタスク",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.plan.tasks",
+          "key": "id",
+          "where": [
+            { "path": "sprintId", "empty": true },
+            { "path": "projectId", "is": "{$state.project}" },
+            { "path": "executorType", "is": "{$state.executor}" },
+            { "path": "aiExecutor", "has": "{$state.worker}" },
+            { "path": "title", "has": "{$state.find}" }
+          ],
+          "empty": "ありません。タスクを足すか、仕様から登録してください。",
+          "title": "{title}",
+          "body": [
+            { "type": "part", "part": "backlog-task", "with": { "task": "{$item}" } },
+            { "type": "action", "label": "1 つ上へ", "op": "backlog.move-up", "input": { "team": "{$props.team}", "task": "{id}" }, "done": "動かしました。" }
+          ]
+        },
+        { "type": "text", "value": "並び順は、チームのリーダーが変えられます。", "tone": "soft" }
+      ]
+    }
+  ]
+}

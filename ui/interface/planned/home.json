@@ -1,0 +1,17 @@
+{
+  "home.schedule": {
+    "level": "read",
+    "about": "自分の全部のグループの予定を、今日の分と、1 か月の日ごとの分にまとめた物",
+    "route": "GET /api/home/schedule?month=",
+    "why": "今は画面が、グループの数だけ詳細を読んで、ばらばらの予定を日に並べ直している (`cpp/areas/screens/dashboard.cpp`)。1 回で読める口は無い。",
+    "input": { "month?": "text:7" },
+    "output": {
+      "month": "text",
+      "months": [{ "value": "text", "label": "text" }],
+      "today": { "weekday": "text", "items": [{ "id": "text", "title": "text", "groupName": "text", "time": "text" }] },
+      "days": [{ "date": "text", "weekday": "text", "isToday": "flag", "items": [{ "id": "text", "title": "text", "groupName": "text", "time": "text" }] }]
+    },
+    "errors": ["Authentication required", "Database unavailable"],
+    "note": "days は、予定のある日だけを日の順に返す。毎週の予定は曜日で、特定の日の予定はその日にだけ入れる。日を決めた予定も入れる。time は「9:30–10:30」か「終日」。months は「前の月」「今月」「次の月」の 3 つ。month が無ければ今月。"
+  }
+}
