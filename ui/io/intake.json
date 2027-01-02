@@ -1,0 +1,83 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "intake",
+ "title": "受付 1 件",
+ "address": "#intake",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","intake":""},
+ "needs": [{"part":"intake-review","why":"足りない事と気になる事を確かめてから、登録します。"}],
+ "parts": ["intake-review"],
+ "reads": [
+  {
+   "op": "chat.show",
+   "level": "read",
+   "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+   "route": "GET /api/teams/:teamId/chat/state",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "canManage": {"type":"boolean","text":"真偽","required":true},
+    "intakes[].content": {"type":"string","text":"文字","required":true},
+    "intakes[].id": {"type":"string","text":"文字","required":true},
+    "intakes[].review.acceptance": {"type":"array","text":"文字の並び","required":false},
+    "intakes[].review.change": {"type":"string","text":"文字","required":false},
+    "intakes[].review.concerns": {"type":"array","text":"文字の並び","required":false},
+    "intakes[].review.purpose": {"type":"string","text":"文字","required":false},
+    "intakes[].review.questions": {"type":"array","text":"文字の並び","required":false},
+    "intakes[].review.title": {"type":"string","text":"文字","required":false},
+    "intakes[].reviewError": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "intakes[].revision": {"type":"integer","text":"整数","required":true},
+    "intakes[].sourceDeleted": {"type":"boolean","text":"真偽","required":true},
+    "intakes[].state": {"type":"string","enum":["checking","needs_review","needs_information","registered"],"text":"`checking` `needs_review` `needs_information` `registered`","required":true},
+    "intakes[].taskId": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["この受付は見つかりません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。"
+   },
+   "parts": ["intake-review"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "chat.confirm-intake",
+   "level": "human",
+   "about": "受付の中身を確かめて、バックログに登録する",
+   "route": "POST /api/teams/:teamId/chat/intakes/:id/confirm",
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「題名」"]},
+    "purpose": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「目的」"]},
+    "change": {"type":"string","maxLength":12000,"required":true,"from":["入力欄「変える中身と範囲」"]},
+    "acceptance": {"type":"array","items":{"type":"string"},"required":false,"from":["入力欄「できあがりの条件」"]},
+    "moreAcceptance": {"type":"string","maxLength":10000,"required":false,"from":["入力欄「足す条件」"]},
+    "reviewNote": {"type":"string","maxLength":4000,"required":true,"from":["入力欄「足りない事と気になる事を確かめ、登録すると決めた訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "intake": {"type":"string","required":true,"from":["{id}"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "内容が更新されています。再読み込みして確認してください": "内容が更新されています。読み直してください。",
+    "受付が見つかりません": "受付が見つかりません。",
+    "確定にはチームリーダー権限が必要です": "登録できるのは、チームのリーダーだけです。",
+    "元投稿が削除されています。新しい投稿から登録してください": "元の投稿が消されています。新しい投稿から登録してください。"
+   },
+   "note": "今の口の acceptance は文字の並び (1 から 30 個)。画面の口が、選んだ物に、moreAcceptance (1 行に 1 つの文) を分けて足し、1 つの並びにして渡す。登録すると、元のチャットに知らせが出る。",
+   "parts": ["intake-review"]
+  }
+ ],
+ "links": ["#intakes","/tasks/{taskId}/detail"]
+}

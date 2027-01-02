@@ -1,0 +1,36 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "profile-base",
+  "title": "自分の名前と紹介",
+  "reads": { "me": { "op": "profile.show" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.me", "empty": true } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "名前", "value": "{$reads.me.profile.name|or:分からない}" },
+        { "label": "表示名", "value": "{$reads.me.profile.displayName|or:未設定}" },
+        { "label": "メール", "value": "{$reads.me.profile.email|or:分からない}" },
+        { "label": "紹介", "value": "{$reads.me.profile.bio|or:まだ書いていません}" }
+      ],
+      "when": { "path": "$reads.me", "empty": false }
+    },
+    {
+      "type": "fold",
+      "title": "直す",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "displayName", "label": "表示名", "input": "text", "value": "{$reads.me.profile.displayName}", "blank": null },
+            { "name": "bio", "label": "紹介", "input": "textarea", "value": "{$reads.me.profile.bio}", "blank": "" }
+          ],
+          "submit": { "label": "保存する", "op": "profile.save", "done": "保存しました。" },
+          "when": { "path": "$reads.me", "empty": false }
+        }
+      ]
+    },
+    { "type": "text", "value": "名前とメールは、ログインの元の Cernere で変えます。", "tone": "soft" }
+  ]
+}

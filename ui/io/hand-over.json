@@ -1,0 +1,148 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "hand-over",
+ "title": "AI に実装を任せる",
+ "about": "先に、プロジェクトの全部を範囲にした支援計画を保存しておきます。",
+ "address": "#hand-over",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":""},
+ "needs": [
+  {"part":"team-pick","why":"どのチームの物かを決めます。"},
+  {"part":"project-pick","why":"任せるプロジェクトを選びます。"},
+  {"part":"hand-over-state","why":"前に任せた作業が終わったかを、先に見ます。"},
+  {"part":"hand-over-start","why":"任せるタスクを確かめてから始めます。"}
+ ],
+ "parts": ["hand-over-start","hand-over-state","project-pick","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "team-projects.list",
+   "level": "read",
+   "about": "チームのプロジェクト",
+   "route": "GET /api/teams/:teamId/projects",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"projects":{"type":"array","text":"並び","required":true},"projects[].code":{"type":"string","text":"文字","required":true},"projects[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["project-pick"]
+  },
+  {
+   "op": "hand-over.show",
+   "level": "read",
+   "about": "いちばん新しい委託の様子と、残りのタスク",
+   "route": "GET /api/teams/:teamId/planning/terpsichore/execution",
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"project":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "execution": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "execution.createdAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "execution.runId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "execution.state": {"type":"string","enum":["submitting","running","unknown","completed","partial","failed"],"text":"`submitting` `running` `unknown` `completed` `partial` `failed`","required":false},
+    "execution.taskIds": {"type":"array","text":"文字の並び","required":false},
+    "remainingTaskIds": {"type":"array","text":"文字の並び","required":true},
+    "remoteStatus": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","委託の入力またはCc応答が契約と一致しません":"相手の答えを読めませんでした。作業の様子を見てください。"},
+   "parts": ["hand-over-state"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["hand-over-state"]
+  },
+  {
+   "op": "hand-over.preview",
+   "level": "read",
+   "about": "AI に任せられるタスク",
+   "route": "GET /api/teams/:teamId/planning/terpsichore/execution/preview",
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"project":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "planRevision": {"type":"integer","text":"整数","required":true},
+    "sourceFingerprint": {"type":"string","text":"文字","required":true},
+    "tasks": {"type":"array","text":"並び","required":true},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["任せられるタスクはありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "対象プロジェクトの全スプリント支援計画を先に保存してください": "先に、このプロジェクトの支援計画を、スプリントを絞らずに保存してください。",
+    "委託の入力またはCc応答が契約と一致しません": "相手の答えを読めませんでした。作業の様子を見てください。"
+   },
+   "parts": ["hand-over-start"]
+  },
+  {
+   "op": "hand-over.workers",
+   "level": "read",
+   "about": "任せられる AI の一覧",
+   "route": "GET /api/teams/:teamId/planning/terpsichore/execution/templates",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"templates":{"type":"array","text":"並び","required":true},"templates[].callName":{"type":"string","text":"文字","required":true},"templates[].title":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","委託の入力またはCc応答が契約と一致しません":"相手の答えを読めませんでした。作業の様子を見てください。"},
+   "parts": ["hand-over-start"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "hand-over.start",
+   "level": "human",
+   "about": "AI に実装を任せる",
+   "route": "POST /api/teams/:teamId/planning/terpsichore/execution",
+   "input": {
+    "callName": {"type":"string","maxLength":128,"required":true,"from":["入力欄「任せる AI」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "planRevision": {"type":"integer","required":true,"from":["{$reads.next.planRevision}"]},
+    "sourceFingerprint": {"type":"string","required":true,"from":["{$reads.next.sourceFingerprint}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "対象プロジェクトの全スプリント支援計画を先に保存してください": "先に、このプロジェクトの支援計画を、スプリントを絞らずに保存してください。",
+    "委託の入力またはCc応答が契約と一致しません": "相手の答えを読めませんでした。作業の様子を見てください。",
+    "支援計画が更新されています。保存済み計画を読み直してください": "支援計画が直されました。読み直してください。",
+    "タスクかスプリントが変更されています。再評価してください": "タスクかスプリントが変わりました。読み直してください。",
+    "定義と依存が揃った未着手のAIタスクがありません": "任せられるタスクがありません。目的と条件、先に要るタスクを確かめてください。",
+    "Ccの受付結果が未確定です。再送せず実行状態を確認してください": "相手が受け付けたか分かりません。もう一度任せずに、作業の様子を見てください。",
+    "このプロジェクトは実行中、または受付結果の確認待ちです。状態を確認してください": "前に任せた作業が、まだ終わっていません。",
+    "自律スプリントのタスクは dots が管制します": "自動で回しているスプリントのタスクは、ここからは任せられません。"
+   },
+   "parts": ["hand-over-start"]
+  }
+ ],
+ "links": ["#hand-over","#hub-plan","#support-plan"]
+}

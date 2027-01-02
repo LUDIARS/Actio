@@ -1,0 +1,32 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-changes",
+  "title": "日程と割り付けを変えた記録",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "history": { "op": "sprints.history", "input": { "team": "{$props.team}", "sprint": "{$props.sprint}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.history", "empty": true } },
+    {
+      "type": "fold",
+      "title": "変えた記録",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.history.changes",
+          "key": "createdAt",
+          "empty": "まだ変えていません。",
+          "title": "{reason|or:訳は書いてありません。}",
+          "lines": ["{createdAt|datetime}、変えた人 {actorId|or:不明}"],
+          "body": [
+            {
+              "type": "fold",
+              "title": "前と後",
+              "body": [{ "type": "text", "value": "前: {beforeJson|or:なし}" }, { "type": "text", "value": "後: {afterJson|or:なし}" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-bugs",
+  "title": "不具合が見つかり切る見込み",
+  "props": { "project": { "type": "text" } },
+  "reads": { "report": { "op": "pm-report.bugs", "input": { "id": "{$props.project}" } } },
+  "body": [
+    { "type": "text", "value": "{$reads.report.message}", "tone": "warn", "when": { "path": "$reads.report.message", "empty": false } },
+    {
+      "type": "grid",
+      "columns": 4,
+      "body": [
+        { "type": "stat", "label": "見つけた不具合", "value": "{$reads.report.totalBugsFound} 件", "when": { "path": "$reads.report", "empty": false } },
+        { "type": "stat", "label": "直した不具合", "value": "{$reads.report.totalBugsFixed} 件", "when": { "path": "$reads.report", "empty": false } },
+        { "type": "stat", "label": "全部でありそうな数", "value": "{$reads.report.estimatedTotalBugs}", "when": { "path": "$reads.report", "empty": false } },
+        { "type": "stat", "label": "確かさ (0 から 1)", "value": "{$reads.report.confidenceLevel}", "when": { "path": "$reads.report", "empty": false } }
+      ]
+    },
+    {
+      "type": "text",
+      "value": "95% が見つかる見込みの日は {$reads.report.convergenceDate} です。",
+      "when": { "path": "$reads.report.convergenceDate", "empty": false }
+    },
+    {
+      "type": "table",
+      "from": "$reads.report.dataPoints",
+      "key": "date",
+      "empty": "まだ数がありません。",
+      "columns": [
+        { "label": "日付", "value": "{date}" },
+        { "label": "見つけた数", "value": "{cumulativeFound}" },
+        { "label": "直した数", "value": "{cumulativeFixed}" },
+        { "label": "見込みの数", "value": "{predicted}" }
+      ]
+    },
+    { "type": "text", "value": "「bug」のラベルが付いたタスクから数えます。", "tone": "soft" }
+  ]
+}

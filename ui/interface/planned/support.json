@@ -1,0 +1,188 @@
+{
+  "support-plan.form": {
+    "level": "read",
+    "about": "支援計画を、直す欄に入れられる形で読む",
+    "route": "GET /api/teams/:teamId/planning/terpsichore/plan/form",
+    "why": "今の口は、条件を文字の並びで返す。1 行に 1 つ書く欄に、今の中身を入れておけない。",
+    "input": { "team": "text", "project?": "text", "sprint?": "text" },
+    "output": {
+      "revision": "integer",
+      "audience": "text",
+      "outcome": "text",
+      "successSignal": "text",
+      "deferred": "text",
+      "staleDays?": "integer?",
+      "checkpoints": [
+        {
+          "id": "text",
+          "title": "text",
+          "phase": "=provisional|ux",
+          "taskIds": ["text"],
+          "dependsOn": ["text"],
+          "criteria": "text",
+          "items": [{ "text": "text", "verified": "flag", "evidence": "text" }]
+        }
+      ],
+      "definitions": [{ "taskId": "text", "title": "text", "outcome": "text", "acceptance": "text", "outOfScope": "text" }]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"],
+    "note": "deferred、criteria、acceptance、outOfScope は、1 行に 1 つの文。計画がまだ無い時は、revision が 0 で、ほかは空。"
+  },
+  "support-plan.save-goal": {
+    "level": "write",
+    "about": "届けたい相手と変化、今回残す課題を保存する",
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/goal",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": {
+      "team": "text",
+      "project?": "text",
+      "sprint?": "text",
+      "revision": "integer",
+      "audience": "text:2000",
+      "outcome": "text:5000",
+      "successSignal": "text:5000",
+      "deferred": "text:10000",
+      "staleDays?": "integer?"
+    },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 deferred は 1 行に 1 つの文。画面の口が並びに分ける。計画がまだ無い時は revision に 0 を渡し、新しく作る。"
+  },
+  "support-plan.save-checkpoint": {
+    "level": "write",
+    "about": "到達点を足すか、書き直す",
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": {
+      "team": "text",
+      "project?": "text",
+      "sprint?": "text",
+      "revision": "integer",
+      "checkpoint?": "text",
+      "title": "text:200",
+      "phase": "=provisional|ux",
+      "taskIds?": ["text"],
+      "dependsOn?": ["text"]
+    },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 checkpoint が無ければ新しく足す。確認の条件は変えない。"
+  },
+  "support-plan.remove-checkpoint": {
+    "level": "human",
+    "about": "到達点を消す",
+    "route": "DELETE /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": { "team": "text", "project?": "text", "sprint?": "text", "revision": "integer", "checkpoint": "text" },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。"
+  },
+  "support-plan.save-criteria": {
+    "level": "write",
+    "about": "到達点の確認の条件を書き直す",
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": { "team": "text", "project?": "text", "sprint?": "text", "revision": "integer", "checkpoint": "text", "criteria": "text:10000" },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 criteria は 1 行に 1 つの文。文の同じ条件は、確かめた印と証拠を残す。"
+  },
+  "support-plan.verify-criterion": {
+    "level": "write",
+    "about": "条件を、いまの成果物で確かめたと書く",
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/checkpoints/:id/criteria/verified",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": {
+      "team": "text",
+      "project?": "text",
+      "sprint?": "text",
+      "revision": "integer",
+      "checkpoint": "text",
+      "text": "text:2000",
+      "verified": "flag",
+      "evidence": "text:5000"
+    },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 確かめた時のタスクの印も一緒に残す。"
+  },
+  "support-plan.save-definition": {
+    "level": "write",
+    "about": "タスクの目的と受け入れの条件の案を保存する",
+    "route": "PUT /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": {
+      "team": "text",
+      "project?": "text",
+      "sprint?": "text",
+      "revision": "integer",
+      "task": "text",
+      "outcome": "text:5000",
+      "acceptance": "text:10000",
+      "outOfScope?": "text:10000"
+    },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。 acceptance と outOfScope は 1 行に 1 つの文。"
+  },
+  "support-plan.remove-definition": {
+    "level": "human",
+    "about": "タスクの案を計画から外す。タスクは変わらない",
+    "route": "DELETE /api/teams/:teamId/planning/terpsichore/plan/definitions/:taskId",
+    "why": "今の口 (`PUT /api/teams/:teamId/planning/terpsichore/plan`) は、計画の全部を 1 度に受ける。並びの中の並びは画面の入力欄にできないので、1 つずつ直す操作が要る。",
+    "input": { "team": "text", "project?": "text", "sprint?": "text", "revision": "integer", "task": "text" },
+    "output": { "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "バックログかスプリントが変わっています。再評価してから保存してください",
+      "支援計画が他で更新されています。再読み込みして内容を確認してください"
+    ],
+    "note": "画面の口が保存してある計画を読み、ここだけを直して、今の口へ版 (revision) と印 (sourceFingerprint) を付けて渡せば足りる。"
+  }
+}

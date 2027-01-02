@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "ai-member-list",
+  "title": "AI のメンバー",
+  "props": { "team": { "type": "text" } },
+  "reads": { "members": { "op": "team-members.list", "input": { "team": "{$props.team}" } } },
+  "words": { "role": { "leader": "リーダー", "member": "一般", "admin": "管理者" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.members.members",
+      "key": "userId",
+      "where": { "path": "kind", "is": "ai" },
+      "empty": "AI のメンバーはいません。",
+      "title": "{callName??userId}",
+      "lines": ["{role|words:role}"],
+      "body": [
+        {
+          "type": "action",
+          "label": "外す",
+          "op": "ai-members.remove",
+          "input": { "team": "{$props.team}", "callName": "{callName}" },
+          "look": "danger",
+          "confirm": "AI「{callName??userId}」をチームから外します。担当しているタスクは、そのまま残ります。",
+          "done": "外しました。",
+          "screen": "/tasks/planning?teamId={$props.team}"
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "fields": [{ "name": "callName", "label": "AI の呼び名", "input": "text", "required": true, "max": 128, "hint": "委託のひな型の呼び出し名です。例: fable" }],
+      "submit": {
+        "label": "AI を足す",
+        "op": "ai-members.add",
+        "input": { "team": "{$props.team}" },
+        "confirm": "AI「{$input.callName}」をこのチームのメンバーにします。",
+        "done": "足しました。",
+        "screen": "/tasks/planning?teamId={$props.team}"
+      }
+    },
+    { "type": "text", "value": "足す事と外す事は、チームのリーダーが行えます。", "tone": "soft" }
+  ]
+}

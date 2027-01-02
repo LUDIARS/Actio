@@ -1,0 +1,46 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-make",
+  "title": "同じ系統のタスクをまとめる所",
+  "props": { "team": { "type": "text" } },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "まとめる候補",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.plan.suggestions",
+          "key": "reason",
+          "empty": "候補はありません。",
+          "title": "{reason}",
+          "body": [{ "type": "list", "from": "$reads.plan.tasks", "key": "id", "where": { "path": "$up.ids", "has": "{id}" }, "title": "{title}" }]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "まとめる",
+      "body": [
+        { "type": "text", "value": "タスクの中身、担当、状態は変わりません。同じプロジェクトのタスクを 2 件以上選びます。", "tone": "soft" },
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "tasks",
+              "label": "まとめるタスク",
+              "input": "checks",
+              "required": true,
+              "optionsFrom": { "from": "$reads.plan.tasks", "value": "{fingerprint} {id}", "label": "{title} ({projectId|or:プロジェクトなし})" }
+            },
+            { "name": "name", "label": "まとまりの名前", "input": "text", "required": true, "max": 200 },
+            { "name": "reason", "label": "まとめる訳", "input": "text", "required": true, "max": 2000 }
+          ],
+          "submit": { "label": "まとめる", "op": "backlog-groups.make", "input": { "team": "{$props.team}" }, "look": "main", "done": "まとめました。" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-invite",
+  "title": "グループに人を入れる所",
+  "props": { "group": { "type": "text" } },
+  "reads": { "users": { "op": "users.list" }, "group": { "op": "groups.show", "input": { "id": "{$props.group}" } } },
+  "state": { "find": "" },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.group", "empty": true } },
+    { "type": "filter", "state": "find", "label": "名前かメールで探す", "as": "text" },
+    {
+      "type": "list",
+      "from": "$reads.users.users",
+      "key": "id",
+      "where": { "any": [{ "path": "name", "has": "{$state.find}" }, { "path": "email", "has": "{$state.find}" }] },
+      "limit": 50,
+      "empty": "入れられる人が見つかりません。",
+      "title": "{name}",
+      "lines": ["{email}"],
+      "body": [
+        {
+          "type": "list",
+          "from": "groups",
+          "key": "id",
+          "where": { "path": "id", "is": "{$props.group}" },
+          "empty": "まだ入っていません。",
+          "title": "もう入っています。"
+        },
+        {
+          "type": "action",
+          "label": "入れる",
+          "op": "groups.invite",
+          "input": { "id": "{$props.group}", "userId": "{id}" },
+          "confirm": "{name} を、グループ「{$reads.group.group.name}」のメンバーにします。相手の返事を待たずに、すぐ入ります。",
+          "done": "入れました。",
+          "screen": "/groups?group={$props.group}&open=invite",
+          "when": { "path": "$reads.group", "empty": false }
+        }
+      ]
+    },
+    { "type": "text", "value": "管理者でない人に見えるのは、同じグループの人だけです。ほかの人には、グループの ID を伝えて入ってもらってください。", "tone": "soft" }
+  ]
+}

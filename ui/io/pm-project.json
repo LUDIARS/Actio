@@ -1,0 +1,188 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-project",
+ "title": "プロジェクト 1 つ",
+ "address": "#pm-project",
+ "menu": false,
+ "own": false,
+ "state": {"project":""},
+ "needs": [{"part":"pm-sync","why":"外のタスクと合っているかを見て、合わせます。"},{"part":"pm-conflict-count","why":"決めないと合わせられない物があるかを知ります。"},{"part":"pm-task-list","why":"取り込んだタスクを探します。"}],
+ "parts": ["pm-conflict-count","pm-reminders","pm-sync","pm-task-list"],
+ "reads": [
+  {
+   "op": "pm-projects.show",
+   "level": "read",
+   "about": "プロジェクト 1 つ",
+   "route": "GET /api/pm/projects/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "name": {"type":"string","text":"文字","required":true},
+    "source": {"type":"string","enum":["github","notion"],"text":"`github` `notion`","required":true},
+    "syncIntervalMinutes": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-sync"]
+  },
+  {
+   "op": "pm-projects.sync-state",
+   "level": "read",
+   "about": "外のタスクと合わせる動きの様子",
+   "route": "GET /api/pm/projects/:id/sync/status",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "lastResult": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "lastResult.closed": {"type":"integer","text":"整数","required":false},
+    "lastResult.conflicts": {"type":"integer","text":"整数","required":false},
+    "lastResult.created": {"type":"integer","text":"整数","required":false},
+    "lastResult.errors": {"type":"array","text":"文字の並び","required":false},
+    "lastResult.unchanged": {"type":"integer","text":"整数","required":false},
+    "lastResult.updated": {"type":"integer","text":"整数","required":false},
+    "lastSyncedAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "status": {"type":"string","enum":["idle","syncing","error"],"text":"`idle` `syncing` `error`","required":true}
+   },
+   "empty": [],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Project not found": "そのプロジェクトは見つかりません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "PM operation service unavailable": "外のタスクと合わせる仕組みが動いていません。"
+   },
+   "parts": ["pm-sync"]
+  },
+  {
+   "op": "pm-conflicts.list",
+   "level": "read",
+   "about": "Actio と外の両方で変わり、どちらを採るか決まっていない物",
+   "route": "GET /api/pm/projects/:id/conflicts",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {"conflicts":{"type":"array","text":"並び","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-conflict-count"]
+  },
+  {
+   "op": "pm-tasks.list",
+   "level": "read",
+   "about": "プロジェクトのタスク",
+   "route": "GET /api/pm/projects/:id/tasks",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "tasks[].assignees": {"type":"array","text":"文字の並び","required":true},
+    "tasks[].dueDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].milestoneName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","review","closed"],"text":"`open` `in_progress` `review` `closed`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この条件のタスクはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-task-list"]
+  },
+  {
+   "op": "pm-reminders.show",
+   "level": "read",
+   "about": "納期の知らせの決まり",
+   "route": "GET /api/pm/projects/:id/reminders",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "dailyCheckEnabled": {"type":"boolean","text":"真偽","required":true},
+    "dailyCheckTime": {"type":"string","text":"文字","required":true},
+    "deadlineWarningDays": {"type":"integer","text":"整数","required":true},
+    "overdueCheckEnabled": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-reminders"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "pm-projects.sync",
+   "level": "write",
+   "about": "外のタスクと、いま合わせる",
+   "route": "POST /api/pm/projects/:id/sync",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "confirm": false,
+   "output": {
+    "result.closed": {"type":"integer","text":"整数","required":true},
+    "result.conflicts": {"type":"integer","text":"整数","required":true},
+    "result.created": {"type":"integer","text":"整数","required":true},
+    "result.updated": {"type":"integer","text":"整数","required":true}
+   },
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Project not found": "そのプロジェクトは見つかりません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "PM operation service unavailable": "外のタスクと合わせる仕組みが動いていません。",
+    "Invalid PM operation response": "合わせる動きの答えを読めませんでした。少し待って、もう一度試してください。"
+   },
+   "note": "もう合わせている途中なら「プロジェクト … は同期中です」の文を返す (文の中に ID が入るので、断りの語の一覧には書けない)。",
+   "parts": ["pm-sync"]
+  },
+  {
+   "op": "pm-projects.remove",
+   "level": "human",
+   "about": "プロジェクトを消す",
+   "route": "DELETE /api/pm/projects/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Project not found": "そのプロジェクトは見つかりません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "同期中のため削除できません": "合わせている途中なので消せません。終わってから試してください。",
+    "PM operation service unavailable": "外のタスクと合わせる仕組みが動いていません。"
+   },
+   "parts": ["pm-sync"]
+  },
+  {
+   "op": "pm-reminders.save",
+   "level": "write",
+   "about": "納期の知らせの決まりを保存する",
+   "route": "PUT /api/pm/projects/:id/reminders",
+   "input": {
+    "deadlineWarningDays": {"type":"integer","required":true,"from":["入力欄「納期の何日前から知らせるか」"]},
+    "dailyCheckTime": {"type":"string","maxLength":5,"required":true,"from":["入力欄「毎日知らせる時刻」"]},
+    "overdueCheckEnabled": {"type":"boolean","required":true,"from":["入力欄「納期を過ぎた物も知らせる」","{$input.overdueCheckEnabled}"]},
+    "dailyCheckEnabled": {"type":"boolean","required":true,"from":["入力欄「毎日知らせる」","{$input.dailyCheckEnabled}"]},
+    "id": {"type":"string","required":true,"from":["{$props.project}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Project not found": "そのプロジェクトは見つかりません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid request": "送った中身が正しくありません。入れた値を確かめてください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。"
+   },
+   "parts": ["pm-reminders"]
+  },
+  {
+   "op": "pm-reminders.try",
+   "level": "write",
+   "about": "いま知らせると何が入るかを見る。だれにも送らない",
+   "route": "POST /api/pm/projects/:id/reminders/test",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "confirm": false,
+   "output": {
+    "overdueCount": {"type":"integer","text":"整数","required":true},
+    "overdueTasks": {"type":"array","text":"並び","required":true},
+    "overdueTasks[].dueDate": {"type":"string","text":"文字","required":true},
+    "overdueTasks[].id": {"type":"string","text":"文字","required":true},
+    "overdueTasks[].title": {"type":"string","text":"文字","required":true},
+    "warningCount": {"type":"integer","text":"整数","required":true},
+    "warningTasks": {"type":"array","text":"並び","required":true},
+    "warningTasks[].dueDate": {"type":"string","text":"文字","required":true},
+    "warningTasks[].id": {"type":"string","text":"文字","required":true},
+    "warningTasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {"Authentication required":"ログインしてください。","Project not found":"そのプロジェクトは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-reminders"]
+  }
+ ],
+ "links": ["#pm-conflicts","#pm-progress","#pm-projects","#pm-task"]
+}

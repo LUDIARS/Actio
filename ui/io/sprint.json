@@ -1,0 +1,228 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "sprint",
+ "title": "スプリント 1 つ",
+ "address": "#sprint",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","sprint":""},
+ "needs": [{"part":"sprint-head","why":"目標と期間と、収まる見込みを見ます。"},{"part":"sprint-tasks","why":"この期間にするタスクを決めます。"},{"part":"sprint-change","why":"見込みが外れた時に、日程を直します。"}],
+ "parts": ["backlog-task","sprint-change","sprint-changes","sprint-head","sprint-tasks"],
+ "reads": [
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "sprints[].bufferEndsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].cadenceDays": {"type":"integer","text":"整数","required":true},
+    "sprints[].capacityMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "sprints[].endsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].goal": {"type":"string","text":"文字","required":true},
+    "sprints[].id": {"type":"string","text":"文字","required":true},
+    "sprints[].impact.estimatedMinutes": {"type":"integer","text":"整数","required":true},
+    "sprints[].impact.overdueTaskIds": {"type":"array","text":"文字の並び","required":true},
+    "sprints[].impact.projectedEndsOn": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "sprints[].impact.state": {"type":"string","enum":["unknown","within","buffer","reschedule"],"text":"`unknown` `within` `buffer` `reschedule`","required":true},
+    "sprints[].impact.unknownEstimates": {"type":"integer","text":"整数","required":true},
+    "sprints[].name": {"type":"string","text":"文字","required":true},
+    "sprints[].originalEndsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].revision": {"type":"integer","text":"整数","required":true},
+    "sprints[].startsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].status": {"type":"string","enum":["planning","active","closed"],"text":"`planning` `active` `closed`","required":true},
+    "tasks[].aiExecutor": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].assigneeId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].blockedBy": {"type":"array","text":"文字の並び","required":true},
+    "tasks[].category": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].criticalPathError": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].deadline": {"type":["integer","null"],"text":"時刻 (秒) (空あり)","required":false},
+    "tasks[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].estimatedMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "tasks[].executorType": {"type":"string","enum":["human","ai"],"text":"`human` `ai`","required":true},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].isCriticalPath": {"type":"boolean","text":"真偽","required":true},
+    "tasks[].projectId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].requirements": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].slackDays": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "tasks[].sprintId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["このチームに、このスプリントは見つかりません。","まだ入っていません。","残っているバックログはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["sprint-change","sprint-head","sprint-tasks"]
+  },
+  {
+   "op": "sprints.history",
+   "level": "read",
+   "about": "日程と割り付けを変えた記録",
+   "route": "GET /api/teams/:teamId/planning/sprints/:id/history",
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"sprint":{"type":"string","required":true,"from":["{$props.sprint}"]}},
+   "output": {
+    "changes[].actorId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "changes[].afterJson": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "changes[].beforeJson": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "changes[].createdAt": {"type":["string","null"],"text":"ISO 8601 の時刻 (空あり)","required":false},
+    "changes[].reason": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["まだ変えていません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","スプリントが見つかりません":"スプリントが見つかりません。"},
+   "parts": ["sprint-changes"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "sprints.remove",
+   "level": "write",
+   "about": "タスクをスプリントからバックログへ戻す",
+   "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+   "input": {
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「戻す訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "sprint": {"type":"string","required":true,"from":["{$up.id}"]},
+    "revision": {"type":"integer","required":true,"from":["{$up.revision}"]},
+    "task": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "スプリントが見つかりません": "スプリントが見つかりません。",
+    "計画が変更されています。再読み込みしてください": "計画が変わっています。読み直してください。",
+    "終了したスプリントは変更できません": "終了したスプリントは変えられません。",
+    "このスプリントに所属していません": "このスプリントに所属していません。"
+   },
+   "note": "今の口は 1 つで、action に remove を入れて分ける。画面の口が action を足す。",
+   "parts": ["sprint-tasks"]
+  },
+  {
+   "op": "sprints.assign",
+   "level": "write",
+   "about": "タスクをスプリントに入れる",
+   "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+   "input": {
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「入れる訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "sprint": {"type":"string","required":true,"from":["{$up.id}"]},
+    "revision": {"type":"integer","required":true,"from":["{$up.revision}"]},
+    "task": {"type":"string","required":true,"from":["{id}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "スプリントが見つかりません": "スプリントが見つかりません。",
+    "計画が変更されています。再読み込みしてください": "計画が変わっています。読み直してください。",
+    "終了したスプリントは変更できません": "終了したスプリントは変えられません。",
+    "割付済みのタスクです。先に現在のスプリントから戻してください": "もう別のスプリントに入っています。先にバックログへ戻してください。",
+    "完了済みタスクは割り付けられません": "終わったタスクは入れられません。",
+    "有効なチーム担当者を設定してください": "先に、タスクの担当をこのチームの人にしてください。",
+    "同じチームのバックログを選んでください": "同じチームのタスクを選んでください。"
+   },
+   "note": "今の口は 1 つで、action に assign を入れて分ける。画面の口が action を足す。",
+   "parts": ["sprint-tasks"]
+  },
+  {
+   "op": "sprints.set-goal",
+   "level": "write",
+   "about": "スプリントの目標を書き直す",
+   "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+   "input": {
+    "goal": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「目標」"]},
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「変える訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "sprint": {"type":"string","required":true,"from":["{id}"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "スプリントが見つかりません": "スプリントが見つかりません。",
+    "計画が変更されています。再読み込みしてください": "計画が変わっています。読み直してください。",
+    "終了したスプリントは変更できません": "終了したスプリントは変えられません。",
+    "受入確認以降のゴール変更は、フェーズ画面で差し戻してから行ってください": "受入確認まで進んだので、目標は変えられません。先に「進行と承認」で差し戻してください。"
+   },
+   "note": "今の口は 1 つで、action に update_goal を入れて分ける。画面の口が action を足す。",
+   "parts": ["sprint-change"]
+  },
+  {
+   "op": "sprints.extend",
+   "level": "write",
+   "about": "締め切りをバッファの中で延ばす",
+   "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+   "input": {
+    "endsOn": {"type":"string","required":true,"from":["入力欄「新しい締め切り」"]},
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「変える訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "sprint": {"type":"string","required":true,"from":["{id}"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "スプリントが見つかりません": "スプリントが見つかりません。",
+    "計画が変更されています。再読み込みしてください": "計画が変わっています。読み直してください。",
+    "終了したスプリントは変更できません": "終了したスプリントは変えられません。",
+    "実在する日付を指定してください": "実在する日付を選んでください。",
+    "開始日・締め切り・バッファ上限の順で指定してください": "始める日、締め切り、バッファの終わりの順に、後の日にしてください。",
+    "現在の締め切りより後の日付を指定してください": "現在の締め切りより後の日付を選んでください。",
+    "バッファ上限を超えます。リスケで開始日・締め切り・バッファを見直してください": "バッファの終わりを過ぎます。「日程を組み直す」で直してください。"
+   },
+   "note": "今の口は 1 つで、action に extend を入れて分ける。画面の口が action を足す。",
+   "parts": ["sprint-change"]
+  },
+  {
+   "op": "sprints.reschedule",
+   "level": "write",
+   "about": "スプリントの日程と容量を組み直す",
+   "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+   "input": {
+    "startsOn": {"type":"string","required":true,"from":["入力欄「始める日」"]},
+    "endsOn": {"type":"string","required":true,"from":["入力欄「締め切り」"]},
+    "bufferEndsOn": {"type":"string","required":true,"from":["入力欄「バッファの終わり」"]},
+    "cadenceDays": {"type":"integer","required":true,"from":["入力欄「1 周の日数」"]},
+    "capacityMinutes": {"type":["integer","null"],"required":false,"from":["入力欄「1 周の容量 (分)」"]},
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「変える訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "sprint": {"type":"string","required":true,"from":["{id}"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "スプリントが見つかりません": "スプリントが見つかりません。",
+    "計画が変更されています。再読み込みしてください": "計画が変わっています。読み直してください。",
+    "終了したスプリントは変更できません": "終了したスプリントは変えられません。",
+    "実在する日付を指定してください": "実在する日付を選んでください。",
+    "開始日・締め切り・バッファ上限の順で指定してください": "始める日、締め切り、バッファの終わりの順に、後の日にしてください。",
+    "cadenceDays must be between 1 and 366": "1 周の日数は、1 から 366 にしてください。",
+    "capacityMinutes must be a positive integer or null": "容量は、1 以上の整数にするか、空にしてください。",
+    "開始済みスプリントの開始日は変更できません": "もう始まっているので、始める日は変えられません。"
+   },
+   "note": "今の口は 1 つで、action に reschedule を入れて分ける。画面の口が action を足す。",
+   "parts": ["sprint-change"]
+  }
+ ],
+ "links": ["#sprint-phase","#sprints","#support-plan","/tasks/{$props.task.id}/detail"]
+}

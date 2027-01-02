@@ -1,0 +1,28 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "chat-settings",
+  "title": "チャットのつなぎ先",
+  "needs": [{ "part": "team-pick", "why": "どのチームの物かを決めます。" }, { "part": "chat-connection", "why": "どのチャンネルで頼みを受けるかを決めます。" }],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "受付", "go": "intakes", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "chat-settings", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    { "type": "part", "part": "chat-connection", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } },
+    { "type": "part", "part": "chat-commands", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } },
+    { "type": "part", "part": "chat-project-new", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } },
+    { "type": "part", "part": "chat-team-new" }
+  ]
+}

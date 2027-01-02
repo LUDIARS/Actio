@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "database-table",
+  "title": "表 1 つの中身",
+  "about": "見るだけです。変えられません。",
+  "needs": [{ "part": "database-rows", "why": "入っている値を、そのまま確かめます。" }],
+  "state": { "table": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "表の一覧へ戻る", "go": "database" }] },
+    { "type": "text", "value": "一覧から、表を 1 つ選んでください。", "when": { "path": "$state.table", "empty": true } },
+    { "type": "part", "part": "database-rows", "with": { "table": "{$state.table}" }, "when": { "path": "$state.table", "empty": false } }
+  ]
+}

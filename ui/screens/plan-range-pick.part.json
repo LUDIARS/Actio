@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "plan-range-pick",
+  "title": "支援計画の範囲を選ぶ所",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "emits": { "pick": ["project", "sprint"] },
+  "reads": {
+    "projects": { "op": "team-projects.list", "input": { "team": "{$props.team}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "state": { "project": "{$props.project}", "sprint": "{$props.sprint}" },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.projects", "empty": true }, { "path": "$reads.plan", "empty": true }] }
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "project",
+          "label": "プロジェクト",
+          "as": "select",
+          "all": "チームの全部",
+          "optionsFrom": { "from": "$reads.projects.projects", "value": "{code}", "label": "{name} ({code})" },
+          "emit": { "event": "pick", "with": { "project": "{$state.project}", "sprint": "{$state.sprint}" } }
+        },
+        {
+          "type": "filter",
+          "state": "sprint",
+          "label": "スプリント",
+          "as": "select",
+          "all": "動いている物と計画中の物の全部",
+          "optionsFrom": { "from": "$reads.plan.sprints", "value": "{id}", "label": "{name}" },
+          "emit": { "event": "pick", "with": { "project": "{$state.project}", "sprint": "{$state.sprint}" } }
+        }
+      ]
+    }
+  ]
+}

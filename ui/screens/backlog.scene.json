@@ -1,0 +1,34 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "backlog",
+  "title": "バックログ",
+  "about": "チームのタスクを、スプリントごとと、まだ入れていない物に分けて見ます。",
+  "needs": [{ "part": "team-pick", "why": "どのチームの物かを決めます。" }, { "part": "backlog-list", "why": "何が残っていて、どれがどの期間に入っているかを見ます。" }],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "タスクを足す", "go": "backlog-new", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "まとめる", "go": "backlog-groups", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "スプリント", "go": "sprints", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "backlog", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "backlog-list",
+      "with": { "team": "{$state.team}" },
+      "on": { "open": { "go": "sprint", "with": { "team": "{$state.team}", "sprint": "{$event.sprint}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    }
+  ]
+}

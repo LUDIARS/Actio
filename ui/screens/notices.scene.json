@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "notices",
+  "title": "通知",
+  "needs": [{ "part": "notice-list", "why": "まだ読んでいない知らせを見つけます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "届いた通知", "go": "notices" },
+        { "type": "link", "label": "通知を送る先", "go": "webhooks" },
+        { "type": "link", "label": "通知の文のひな型", "go": "notice-templates" }
+      ]
+    },
+    { "type": "part", "part": "notice-list" }
+  ]
+}

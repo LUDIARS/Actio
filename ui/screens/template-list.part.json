@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "template-list",
+  "title": "通知の文のひな型の一覧",
+  "emits": { "open": ["id"] },
+  "reads": { "templates": { "op": "notice-templates.list" } },
+  "state": { "platform": "" },
+  "words": {
+    "event": {
+      "*": "全部の知らせ",
+      "schedule.confirmed": "時間割の確定",
+      "schedule.changed": "授業の予定の変更",
+      "reservation.created": "予約の作成",
+      "reservation.updated": "予約の変更",
+      "reservation.cancelled": "予約の取り消し",
+      "reservation.reminder": "予約の前の知らせ",
+      "sync.conflict": "予定のぶつかり"
+    },
+    "platform": { "all": "全部", "generic": "ふつうの Webhook", "slack": "Slack", "discord": "Discord", "line": "LINE" }
+  },
+  "body": [
+    {
+      "type": "filter",
+      "state": "platform",
+      "label": "送る先",
+      "all": "すべて",
+      "options": [
+        { "value": "all", "label": "全部" },
+        { "value": "generic", "label": "ふつうの Webhook" },
+        { "value": "slack", "label": "Slack" },
+        { "value": "discord", "label": "Discord" },
+        { "value": "line", "label": "LINE" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.templates.templates",
+      "key": "id",
+      "where": { "path": "platform", "is": "{$state.platform}" },
+      "empty": "ひな型はまだありません。決まった文で送ります。",
+      "title": "{title}",
+      "badges": [
+        { "value": "{event|words:event}" },
+        { "value": "{platform|words:platform}" },
+        { "value": "はじめからある物", "tone": "soft", "when": { "path": "isDefault", "is": true } },
+        { "value": "コードの枠で囲む", "tone": "soft", "when": { "path": "useCodeBlock", "is": true } }
+      ],
+      "lines": ["{body|truncate:160}"],
+      "body": [{ "type": "link", "label": "直す", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

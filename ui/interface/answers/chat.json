@@ -1,0 +1,277 @@
+{
+  "chat.show": {
+    "level": "read",
+    "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+    "route": "GET /api/teams/:teamId/chat/state",
+    "at": "cpp/areas/chat/routes.cpp",
+    "find": "/state",
+    "input": { "team": "text:200" },
+    "output": {
+      "mode": "=discord|concordia",
+      "connections": [
+        {
+          "platform": "=discord|slack",
+          "workspaceId": "text",
+          "backlogChannelId": "text",
+          "categoryId?": "text?",
+          "archiveCategoryId?": "text?",
+          "tokenRef?": "text?",
+          "dailyAt": "text",
+          "timezone": "text",
+          "enabled": "flag",
+          "joinDiscussion": "flag",
+          "teamId": "text",
+          "revision": "integer",
+          "enabledAt?": "iso?"
+        }
+      ],
+      "intakes": [
+        {
+          "id": "text",
+          "teamId": "text",
+          "channelId": "text",
+          "messageId": "text",
+          "threadId?": "text?",
+          "revision": "integer",
+          "content": "text",
+          "sourceMessageId?": "text?",
+          "sourceDeleted": "flag",
+          "state": "=checking|needs_review|needs_information|registered",
+          "review": { "?": true, "title": "text", "purpose": "text", "change": "text", "acceptance": ["text"], "questions": ["text"], "concerns": ["text"] },
+          "reviewedRevision?": "integer?",
+          "reviewError?": "text?",
+          "taskId?": "text?",
+          "confirmedBy?": "text?"
+        }
+      ],
+      "surfaces": [
+        {
+          "teamId": "text",
+          "sprintId": "text",
+          "channelId?": "text?",
+          "state": "=pending|active|archive_pending|archived",
+          "lastRevision": "integer",
+          "lastError?": "text?",
+          "logCaughtUp": "flag"
+        }
+      ],
+      "channels": [{ "id": "text", "parentId?": "text?" }],
+      "discussionSettings": [{ "channelId": "text", "enabled": "flag", "revision": "integer", "enabledAt": "text" }],
+      "health": [{ "error?": "text?", "at": "iso", "visibilityBlocked?": "flag" }],
+      "discussionHealth": [{ "error?": "text?", "at": "iso" }],
+      "outbox": [{ "id": "text", "state": "=queued|sending|unknown|failed", "kind": "text", "error?": "text?" }],
+      "canManage": "flag",
+      "diConfigured": "flag"
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "人間のログインで操作してください", "入力内容を確認してください", "チャット処理を完了できませんでした"]
+  },
+  "chat.log": {
+    "level": "read",
+    "about": "チャンネルの会話の記録を 50 件ずつ",
+    "route": "GET /api/teams/:teamId/chat/logs/:channel",
+    "at": "cpp/areas/chat/routes.cpp",
+    "find": "/logs/{channel}",
+    "input": { "team": "text", "channel": "text", "q?": "text:200", "offset?": "integer" },
+    "output": {
+      "messages": [
+        {
+          "id": "text",
+          "channelId": "text",
+          "parentId?": "text?",
+          "content": "text",
+          "bot": "flag",
+          "deleted": "flag",
+          "occurredAt": "iso",
+          "editedAt?": "iso?",
+          "url": "text",
+          "attachments": [{ "name": "text", "url": "text" }]
+        }
+      ],
+      "total": "integer",
+      "cursor": { "?": true, "value": "text", "complete": "flag", "at": "iso", "deletionOffset": "integer" }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "接続先の閲覧権限を再確認するまでログを表示できません",
+      "ログがありません"
+    ]
+  },
+  "chat.save-connection": {
+    "level": "human",
+    "about": "チームのチャットのつなぎ先を保存する",
+    "route": "PUT /api/teams/:teamId/chat/connection",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": {
+      "team": "text",
+      "revision": "integer",
+      "platform": "=discord|slack",
+      "workspaceId": "text:200",
+      "backlogChannelId": "text:200",
+      "categoryId?": "text:200",
+      "archiveCategoryId?": "text:200",
+      "tokenRef?": "text:200",
+      "dailyAt": "text:5",
+      "timezone": "text:64",
+      "enabled": "flag"
+    },
+    "output": {
+      "connection": {
+        "platform": "=discord|slack",
+        "workspaceId": "text",
+        "backlogChannelId": "text",
+        "categoryId?": "text?",
+        "archiveCategoryId?": "text?",
+        "tokenRef?": "text?",
+        "dailyAt": "text",
+        "timezone": "text",
+        "enabled": "flag",
+        "joinDiscussion": "flag",
+        "teamId": "text",
+        "revision": "integer",
+        "enabledAt?": "iso?"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "Invalid JSON body",
+      "内容が更新されています。再読み込みして確認してください",
+      "初回接続とBot・接続先の設定は管理者が行ってください",
+      "チームの接続先はDiscordまたはSlackの一方です。履歴を維持する移行が必要です",
+      "このチャンネルは別チームへ接続済みです",
+      "履歴を保護するため通常の設定保存では接続先を変更できません。停止して投稿先変更を使用してください"
+    ],
+    "note": "画面の口は、平らな入力を受けて、今の口の形に組み直す。 今の口は { revision, connection: { … } } を受ける。tokenRef は鍵の値ではなく、鍵を置いた所の名前。joinDiscussion は、いつも false で渡す (今の画面と同じ)。"
+  },
+  "chat.register-commands": {
+    "level": "human",
+    "about": "Discord にコマンドを登録する",
+    "route": "POST /api/teams/:teamId/chat/commands",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "registered": "flag", "interactionPath": "text" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "独立Discord Botの管理者が登録してください",
+      "BotのPUBLIC_KEYとInteractions Endpointを設定してください",
+      "Developer PortalのInteractions Endpointをこのチーム用に設定してください"
+    ]
+  },
+  "chat.join-discussion": {
+    "level": "human",
+    "about": "チャンネルの議論に AI を加えるか、外す",
+    "route": "PUT /api/teams/:teamId/chat/discussion/:channel",
+    "at": "cpp/areas/chat/routes.cpp",
+    "find": "/discussion/{channel}",
+    "input": { "team": "text", "channel": "text", "enabled": "flag", "revision": "integer" },
+    "output": { "enabled": "flag", "revision": "integer" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "Invalid JSON body",
+      "内容が更新されています。再読み込みして確認してください",
+      "管理対象のチャンネルを選択してください",
+      "Diが未設定です。議論参加を有効にできません"
+    ]
+  },
+  "chat.confirm-intake": {
+    "level": "human",
+    "about": "受付の中身を確かめて、バックログに登録する",
+    "route": "POST /api/teams/:teamId/chat/intakes/:id/confirm",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": {
+      "team": "text",
+      "intake": "text",
+      "revision": "integer",
+      "title": "text:200",
+      "purpose": "text:4000",
+      "change": "text:12000",
+      "acceptance?": ["text"],
+      "moreAcceptance?": "text:10000",
+      "reviewNote": "text:4000",
+      "projectId?": "text",
+      "assigneeId?": "text",
+      "deadline?": "iso"
+    },
+    "output": { "taskId": "text" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "Invalid JSON body",
+      "内容が更新されています。再読み込みして確認してください",
+      "受付が見つかりません",
+      "確定にはチームリーダー権限が必要です",
+      "元投稿が削除されています。新しい投稿から登録してください"
+    ],
+    "note": "今の口の acceptance は文字の並び (1 から 30 個)。画面の口が、選んだ物に、moreAcceptance (1 行に 1 つの文) を分けて足し、1 つの並びにして渡す。登録すると、元のチャットに知らせが出る。"
+  },
+  "chat.retry-delivery": {
+    "level": "human",
+    "about": "届いたか分からない投稿を、もう一度送ってよいと決める",
+    "route": "POST /api/teams/:teamId/chat/outbox/:id/retry",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": { "team": "text", "delivery": "text", "expectedState": "=unknown|failed", "checkedExternalState": "flag", "reason": "text:2000" },
+    "output": { "queued": "flag" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "人間のログインで操作してください",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "Invalid JSON body",
+      "配送状態が変わりました。再読み込みしてください",
+      "議論の発言案は再送しません。新しい会話で再判断します"
+    ]
+  },
+  "chat.create-team": {
+    "level": "human",
+    "about": "Actio だけで持つチームを作る",
+    "route": "POST /api/teams/chat/local-team",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": { "name": "text:200" },
+    "output": { "id": "text" },
+    "errors": ["Authentication required", "人間のログインが必要です", "入力内容を確認してください", "チャット処理を完了できませんでした", "Invalid JSON body", "Database unavailable"]
+  },
+  "chat.create-project": {
+    "level": "human",
+    "about": "このチームのプロジェクトを作る",
+    "route": "POST /api/teams/chat/local-project",
+    "at": "cpp/areas/chat/routes.cpp",
+    "input": { "team": "text", "code": "text:64", "name": "text:200" },
+    "output": { "code": "text" },
+    "errors": [
+      "Authentication required",
+      "人間のログインが必要です",
+      "入力内容を確認してください",
+      "チャット処理を完了できませんでした",
+      "同じコードのプロジェクトが存在します",
+      "所属先すべてのチームのリーダー権限が必要です",
+      "Invalid JSON body",
+      "Database unavailable"
+    ],
+    "note": "今の口は teamIds (並び) を受ける。画面の口が、いまのチーム 1 つを並びにして渡す。"
+  }
+}

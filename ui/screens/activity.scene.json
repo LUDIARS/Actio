@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "activity",
+  "title": "操作の記録",
+  "needs": [{ "part": "activity-list", "why": "だれがいつデータを変えたかを調べます。" }],
+  "body": [{ "type": "row", "body": [{ "type": "link", "label": "管理の入口へ戻る", "go": "hub-admin" }] }, { "type": "part", "part": "activity-list" }]
+}

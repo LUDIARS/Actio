@@ -1,0 +1,53 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "notice-list",
+  "title": "届いた通知",
+  "reads": { "notices": { "op": "notices.list" } },
+  "state": { "unread": "" },
+  "words": {
+    "event": {
+      "*": "全部の知らせ",
+      "schedule.confirmed": "時間割の確定",
+      "schedule.changed": "授業の予定の変更",
+      "reservation.created": "予約の作成",
+      "reservation.updated": "予約の変更",
+      "reservation.cancelled": "予約の取り消し",
+      "reservation.reminder": "予約の前の知らせ",
+      "sync.conflict": "予定のぶつかり"
+    }
+  },
+  "body": [
+    { "type": "filter", "state": "unread", "label": "見せる物", "all": "すべて", "options": [{ "value": "false", "label": "読んでいない物" }] },
+    {
+      "type": "list",
+      "from": "$reads.notices.notifications",
+      "key": "id",
+      "where": { "path": "isRead", "is": "{$state.unread}" },
+      "sort": [{ "by": "createdAt", "down": true }],
+      "limit": 100,
+      "empty": "通知はありません。",
+      "title": "{title}",
+      "badges": [{ "value": "まだ読んでいない", "tone": "accent", "when": { "path": "isRead", "is": false } }, { "value": "{event|words:event}" }],
+      "lines": ["{body}", "{createdAt|datetime}、{channel}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "action", "label": "読んだ", "op": "notices.read", "input": { "id": "{id}" }, "when": { "path": "isRead", "is": false } },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "notices.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "通知「{title}」を消します。戻せません。",
+              "done": "消しました。",
+              "screen": "/notifications"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

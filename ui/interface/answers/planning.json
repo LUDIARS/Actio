@@ -1,0 +1,394 @@
+{
+  "planning.show": {
+    "level": "read",
+    "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+    "route": "GET /api/teams/:teamId/planning",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": {
+      "tasks": [
+        {
+          "id": "text",
+          "title": "text",
+          "description?": "text?",
+          "requirements?": "text?",
+          "status": "=open|in_progress|blocked|done|cancelled",
+          "priority": "text",
+          "assigneeId?": "text?",
+          "projectId?": "text?",
+          "deadline?": "sec?",
+          "estimatedMinutes?": "integer?",
+          "sprintId?": "text?",
+          "category?": "text?",
+          "groupId?": "text?",
+          "position": "integer",
+          "executorType": "=human|ai",
+          "aiExecutor?": "text?",
+          "isCriticalPath": "flag",
+          "slackDays?": "number?",
+          "criticalPathError?": "text?",
+          "blockedBy": ["text"],
+          "durationDays?": "number?",
+          "updatedAt": "sec",
+          "fingerprint": "text"
+        }
+      ],
+      "groups": [{ "id": "text", "name": "text", "reason": "text" }],
+      "suggestions": [{ "ids": ["text"], "reason": "text" }],
+      "sprints": [
+        {
+          "id": "text",
+          "teamId": "text",
+          "name": "text",
+          "goal": "text",
+          "startsOn": "text",
+          "endsOn": "text",
+          "originalEndsOn": "text",
+          "cadenceDays": "integer",
+          "bufferEndsOn": "text",
+          "status": "=planning|active|closed",
+          "capacityMinutes?": "integer?",
+          "revision": "integer",
+          "impact": {
+            "estimatedMinutes": "integer",
+            "unknownEstimates": "integer",
+            "projectedEndsOn?": "text?",
+            "state": "=unknown|within|buffer|reschedule",
+            "overdueTaskIds": ["text"]
+          }
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"],
+    "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。"
+  },
+  "team-members.list": {
+    "level": "read",
+    "about": "チームのメンバー (人と AI)",
+    "route": "GET /api/teams/:teamId/members",
+    "at": "cpp/src/http/team_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "members": [{ "userId": "text", "role": "=leader|member|admin", "kind": "=ai|human", "callName?": "text?" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"],
+    "note": "人の名前は返らない。"
+  },
+  "team-projects.list": {
+    "level": "read",
+    "about": "チームのプロジェクト",
+    "route": "GET /api/teams/:teamId/projects",
+    "at": "cpp/src/http/team_routes.cpp",
+    "input": { "team": "text:200" },
+    "output": { "projects": [{ "code": "text", "name": "text" }] },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable"]
+  },
+  "ai-members.add": {
+    "level": "human",
+    "about": "AI をチームのメンバーにする",
+    "route": "PUT /api/teams/:teamId/ai-members/:identifier",
+    "at": "cpp/areas/team/ai_member_routes.cpp",
+    "find": "/ai-members/{identifier}",
+    "input": { "team": "text", "callName": "text:128" },
+    "output": { "member": { "userId": "text", "role": "text" } },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "identifier must be a delegation template call_name",
+      "delegation template not found in Concordia",
+      "Concordia で delegation template を確認できません。接続を確認して再度登録してください",
+      "Team not found"
+    ],
+    "note": "役割はいつも一般 (member)。"
+  },
+  "ai-members.remove": {
+    "level": "human",
+    "about": "AI をチームから外す",
+    "route": "DELETE /api/teams/:teamId/ai-members/:callName",
+    "at": "cpp/areas/team/ai_member_routes.cpp",
+    "find": "/ai-members/{callName}",
+    "input": { "team": "text", "callName": "text:128" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "callName must be a delegation template call_name", "AI member not found"]
+  },
+  "backlog-groups.make": {
+    "level": "write",
+    "about": "同じ系統のタスクを 1 つのまとまりにする",
+    "route": "POST /api/teams/:teamId/planning/groups",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "input": { "team": "text", "name": "text:200", "reason": "text:2000", "tasks": ["text"] },
+    "output": { "id": "text" },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "対象タスクが変更されています。再読み込みしてください",
+      "同じプロジェクトのタスクを選んでください",
+      "タスクが重複しています",
+      "name, reason and 2 to 200 task snapshots are required",
+      "name has invalid length",
+      "reason has invalid length"
+    ],
+    "note": "tasks の 1 つは「印 空白 タスクの ID」。画面の口が { id, fingerprint } に分けて渡す (今の画面の選ぶ欄と同じ値)。2 件から 200 件まで。"
+  },
+  "backlog-groups.dissolve": {
+    "level": "write",
+    "about": "まとまりを解く。タスクは残る",
+    "route": "DELETE /api/teams/:teamId/planning/groups/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/groups/{id}",
+    "input": { "team": "text", "id": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "グループが見つかりません"]
+  },
+  "sprints.create": {
+    "level": "write",
+    "about": "スプリントを計画する。まだ始まらない",
+    "route": "POST /api/teams/:teamId/planning/sprints",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "input": {
+      "team": "text",
+      "name": "text:200",
+      "goal": "text:5000",
+      "cadenceDays": "integer",
+      "startsOn": "text",
+      "endsOn": "text",
+      "bufferEndsOn": "text",
+      "capacityMinutes?": "integer?"
+    },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "実在する日付を指定してください",
+      "開始日・締め切り・バッファ上限の順で指定してください",
+      "cadenceDays must be between 1 and 366",
+      "capacityMinutes must be a positive integer or null"
+    ],
+    "note": "ほかのスプリントと期間が重なる時は、「「名前」と期間が重なります…」の文を返す (文の中に名前が入るので、断りの語の一覧には書けない)。"
+  },
+  "sprints.set-goal": {
+    "level": "write",
+    "about": "スプリントの目標を書き直す",
+    "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/sprints/{id}",
+    "input": { "team": "text", "sprint": "text", "revision": "integer", "reason": "text:2000", "goal": "text:5000" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "計画が変更されています。再読み込みしてください",
+      "終了したスプリントは変更できません",
+      "受入確認以降のゴール変更は、フェーズ画面で差し戻してから行ってください"
+    ],
+    "note": "今の口は 1 つで、action に update_goal を入れて分ける。画面の口が action を足す。"
+  },
+  "sprints.extend": {
+    "level": "write",
+    "about": "締め切りをバッファの中で延ばす",
+    "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/sprints/{id}",
+    "input": { "team": "text", "sprint": "text", "revision": "integer", "reason": "text:2000", "endsOn": "text" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "計画が変更されています。再読み込みしてください",
+      "終了したスプリントは変更できません",
+      "実在する日付を指定してください",
+      "開始日・締め切り・バッファ上限の順で指定してください",
+      "現在の締め切りより後の日付を指定してください",
+      "バッファ上限を超えます。リスケで開始日・締め切り・バッファを見直してください"
+    ],
+    "note": "今の口は 1 つで、action に extend を入れて分ける。画面の口が action を足す。"
+  },
+  "sprints.reschedule": {
+    "level": "write",
+    "about": "スプリントの日程と容量を組み直す",
+    "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/sprints/{id}",
+    "input": {
+      "team": "text",
+      "sprint": "text",
+      "revision": "integer",
+      "reason": "text:2000",
+      "startsOn": "text",
+      "endsOn": "text",
+      "bufferEndsOn": "text",
+      "cadenceDays": "integer",
+      "capacityMinutes?": "integer?"
+    },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "計画が変更されています。再読み込みしてください",
+      "終了したスプリントは変更できません",
+      "実在する日付を指定してください",
+      "開始日・締め切り・バッファ上限の順で指定してください",
+      "cadenceDays must be between 1 and 366",
+      "capacityMinutes must be a positive integer or null",
+      "開始済みスプリントの開始日は変更できません"
+    ],
+    "note": "今の口は 1 つで、action に reschedule を入れて分ける。画面の口が action を足す。"
+  },
+  "sprints.assign": {
+    "level": "write",
+    "about": "タスクをスプリントに入れる",
+    "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/sprints/{id}",
+    "input": { "team": "text", "sprint": "text", "revision": "integer", "reason": "text:2000", "task": "text" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "計画が変更されています。再読み込みしてください",
+      "終了したスプリントは変更できません",
+      "割付済みのタスクです。先に現在のスプリントから戻してください",
+      "完了済みタスクは割り付けられません",
+      "有効なチーム担当者を設定してください",
+      "同じチームのバックログを選んでください"
+    ],
+    "note": "今の口は 1 つで、action に assign を入れて分ける。画面の口が action を足す。"
+  },
+  "sprints.remove": {
+    "level": "write",
+    "about": "タスクをスプリントからバックログへ戻す",
+    "route": "PATCH /api/teams/:teamId/planning/sprints/:id",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "find": "/planning/sprints/{id}",
+    "input": { "team": "text", "sprint": "text", "revision": "integer", "reason": "text:2000", "task": "text" },
+    "output": {
+      "sprint": {
+        "id": "text",
+        "teamId": "text",
+        "name": "text",
+        "goal": "text",
+        "startsOn": "text",
+        "endsOn": "text",
+        "originalEndsOn": "text",
+        "cadenceDays": "integer",
+        "bufferEndsOn": "text",
+        "status": "=planning|active|closed",
+        "capacityMinutes?": "integer?",
+        "revision": "integer"
+      }
+    },
+    "errors": [
+      "Authentication required",
+      "Forbidden",
+      "Database unavailable",
+      "Invalid JSON body",
+      "スプリントが見つかりません",
+      "計画が変更されています。再読み込みしてください",
+      "終了したスプリントは変更できません",
+      "このスプリントに所属していません"
+    ],
+    "note": "今の口は 1 つで、action に remove を入れて分ける。画面の口が action を足す。"
+  },
+  "sprints.history": {
+    "level": "read",
+    "about": "日程と割り付けを変えた記録",
+    "route": "GET /api/teams/:teamId/planning/sprints/:id/history",
+    "at": "cpp/src/http/sprint_plan_routes.cpp",
+    "input": { "team": "text", "sprint": "text" },
+    "output": {
+      "changes": [{ "kind?": "text?", "actorId?": "text?", "reason?": "text?", "beforeJson?": "text?", "afterJson?": "text?", "createdAt?": "iso?" }]
+    },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "スプリントが見つかりません"]
+  }
+}

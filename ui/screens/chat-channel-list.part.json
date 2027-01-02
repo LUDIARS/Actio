@@ -1,0 +1,74 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "chat-channel-list",
+  "title": "会話を読むチャンネルと、議論への参加",
+  "props": { "team": { "type": "text" } },
+  "emits": { "open": ["channel"] },
+  "reads": { "chat": { "op": "chat.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    {
+      "type": "section",
+      "title": "チャンネルとスレッド",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.chat.channels",
+          "key": "id",
+          "empty": "つないだチャンネルはありません。",
+          "title": "{id}",
+          "badges": [{ "value": "スレッド", "tone": "soft", "when": { "path": "parentId", "empty": false } }],
+          "body": [
+            { "type": "link", "label": "会話を読む", "emit": { "event": "open", "with": { "channel": "{id}" } } },
+            {
+              "type": "list",
+              "from": "$reads.chat.discussionSettings",
+              "key": "channelId",
+              "where": { "path": "channelId", "is": "{$up.id}" },
+              "title": [{ "when": { "path": "enabled", "is": true }, "value": "AI が議論に加わっています。" }, "AI は議論に加わっていません。"],
+              "body": [
+                {
+                  "type": "action",
+                  "label": "議論から外す",
+                  "op": "chat.join-discussion",
+                  "input": { "team": "{$props.team}", "channel": "{channelId}", "enabled": false, "revision": "{revision}" },
+                  "confirm": "AI を {channelId} の議論から外します。",
+                  "done": "外しました。",
+                  "screen": "/tasks/chat?teamId={$props.team}",
+                  "when": [{ "path": "enabled", "is": true }, { "path": "$reads.chat.canManage", "is": true }]
+                },
+                {
+                  "type": "action",
+                  "label": "議論に加える",
+                  "op": "chat.join-discussion",
+                  "input": { "team": "{$props.team}", "channel": "{channelId}", "enabled": true, "revision": "{revision}" },
+                  "confirm": "{channelId} の議論に AI を加えます。AI が、このチャンネルの新しい人の投稿を読み、要る時だけ発言します。",
+                  "done": "加えました。",
+                  "screen": "/tasks/chat?teamId={$props.team}",
+                  "when": [{ "path": "enabled", "is": false }, { "path": "$reads.chat.canManage", "is": true }]
+                }
+              ]
+            },
+            {
+              "type": "fold",
+              "title": "まだ 1 度も決めていないチャンネルの時",
+              "body": [
+                {
+                  "type": "action",
+                  "label": "議論に加える",
+                  "op": "chat.join-discussion",
+                  "input": { "team": "{$props.team}", "channel": "{id}", "enabled": true, "revision": 0 },
+                  "confirm": "{id} の議論に AI を加えます。AI が、このチャンネルの新しい人の投稿を読み、要る時だけ発言します。",
+                  "done": "加えました。",
+                  "screen": "/tasks/chat?teamId={$props.team}"
+                }
+              ],
+              "when": { "path": "$reads.chat.canManage", "is": true }
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "はじめは加わっていません。加えると、AI が新しい人の投稿を読み、要る時だけ発言します。", "tone": "soft" }
+  ]
+}

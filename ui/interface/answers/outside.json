@@ -1,0 +1,98 @@
+{
+  "api-clients.list": {
+    "level": "read",
+    "about": "外のアプリに出した鍵",
+    "route": "GET /api/external/clients",
+    "at": "cpp/areas/collab/external_area.cpp",
+    "find": "route(\"GET\", base,",
+    "output": {
+      "clients": [{ "id": "text", "clientId": "text", "name": "text", "scopes": ["text"], "isActive": "flag", "lastUsedAt?": "iso?", "createdAt": "iso" }]
+    },
+    "errors": ["Authentication required", "Database unavailable"],
+    "note": "鍵の値は返らない。"
+  },
+  "api-clients.switch": {
+    "level": "human",
+    "about": "鍵を使えるようにするか、止める",
+    "route": "PUT /api/external/clients/:id",
+    "at": "cpp/areas/collab/external_area.cpp",
+    "find": "route(\"PUT\", base + \"/{id}\"",
+    "input": { "id": "text", "isActive": "flag" },
+    "output": {
+      "client": { "id": "text", "clientId": "text", "name": "text", "scopes": ["text"], "isActive": "flag", "lastUsedAt?": "iso?", "createdAt": "iso" }
+    },
+    "errors": ["Authentication required", "API client not found", "Invalid JSON body", "Database unavailable"]
+  },
+  "api-clients.remove": {
+    "level": "human",
+    "about": "鍵を消す",
+    "route": "DELETE /api/external/clients/:id",
+    "at": "cpp/areas/collab/external_area.cpp",
+    "find": "route(\"DELETE\", base + \"/{id}\"",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "API client not found", "Database unavailable"]
+  },
+  "api-guide.show": {
+    "level": "read",
+    "about": "外のアプリから使える口の説明",
+    "route": "GET /api/external/docs",
+    "at": "cpp/areas/collab/external_area.cpp",
+    "output": {
+      "title": "text",
+      "description": "text",
+      "modules": {
+        "tasks": { "description": "text", "basePath": "text", "endpoints": [{ "method": "text", "path": "text", "description": "text" }] },
+        "calendar": { "description": "text", "basePath": "text", "endpoints": [{ "method": "text", "path": "text", "description": "text" }] },
+        "reminders": { "description": "text", "basePath": "text", "endpoints": [{ "method": "text", "path": "text", "description": "text" }] },
+        "schedules": { "description": "text", "basePath": "text", "endpoints": [{ "method": "text", "path": "text", "description": "text" }] }
+      }
+    },
+    "note": "答えには、認証の書き方など、ほかの欄もある。"
+  },
+  "public-issues.list": {
+    "level": "read",
+    "about": "だれでも見られるイシューと、賞金の付いた不具合",
+    "route": "GET /api/public/issues",
+    "at": "cpp/src/http/public_issue_routes.cpp",
+    "find": "publicPath",
+    "input": { "project?": "text:64" },
+    "output": {
+      "projects": [
+        {
+          "project": "text",
+          "issues": [
+            {
+              "id": "text",
+              "title": "text",
+              "summary?": "text?",
+              "status": "=open|in_progress|blocked|done|cancelled",
+              "priority": "=low|medium|high|critical",
+              "createdAt": "iso",
+              "completedAt?": "iso?"
+            }
+          ],
+          "bounty": {
+            "available": "flag",
+            "issues?": [
+              {
+                "reportId": "text",
+                "title": "text",
+                "summary?": "text?",
+                "severity?": "=s1|s2|s3|s4?",
+                "status?": "text?",
+                "publicName?": "text?",
+                "rewardTokens?": "number?",
+                "receivedAt?": "iso?",
+                "deployedAt?": "iso?",
+                "taskStatus?": "text?"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "errors": ["project must be a project code", "Database unavailable"],
+    "note": "ログインが無くても読める。"
+  }
+}

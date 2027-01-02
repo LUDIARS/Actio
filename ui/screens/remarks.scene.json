@@ -1,0 +1,43 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "remarks",
+  "title": "仕様を直す指摘",
+  "about": "動かしながらのレビューで付いた指摘です。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "spec-project-pick", "why": "どのプロジェクトの仕様かを決めます。" },
+    { "part": "remark-list", "why": "まだ手を付けていない指摘を見つけます。" }
+  ],
+  "state": { "team": "", "project": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } }] },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "remarks", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "spec-project-pick",
+      "with": { "team": "{$state.team}", "now": "{$state.project}" },
+      "on": { "pick": { "go": "remarks", "with": { "team": "{$state.team}", "project": "{$event.id}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "プロジェクトを選ぶと、中身が出ます。",
+      "tone": "soft",
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": true }]
+    },
+    {
+      "type": "part",
+      "part": "remark-list",
+      "with": { "team": "{$state.team}", "project": "{$state.project}" },
+      "on": { "open": { "go": "remark", "with": { "team": "{$state.team}", "project": "{$state.project}", "remark": "{$event.remark}" } } },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }]
+    }
+  ]
+}

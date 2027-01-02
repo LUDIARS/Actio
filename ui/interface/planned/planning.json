@@ -1,0 +1,12 @@
+{
+  "backlog.move-up": {
+    "level": "write",
+    "about": "バックログのタスクを 1 つ上へ動かす",
+    "route": "PUT /api/teams/:teamId/planning/order",
+    "why": "今の口は、チームの全部のタスクの ID を並べ直した物を 1 度に受ける。画面は並びを作れないので、1 件を動かす操作が要る。",
+    "input": { "team": "text", "task": "text" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Database unavailable", "バックログが変更されています。再読み込みしてください"],
+    "note": "画面の口が今の並びを読んで 1 つ入れ替え、今の口へ渡せば足りる。今の画面もそうしている (`cpp/areas/screens/planning.cpp` の moveUp)。"
+  }
+}

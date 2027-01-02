@@ -1,0 +1,52 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "settings-base",
+  "title": "Actio の全体の設定",
+  "reads": { "settings": { "op": "settings.show" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "path": "$reads.settings", "empty": true }
+    },
+    {
+      "type": "section",
+      "title": "全体の設定",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "appName", "label": "アプリの名前", "input": "text", "required": true, "max": 200, "value": "{$reads.settings.appName}" },
+            {
+              "name": "refreshTokenDays",
+              "label": "ログインしたままにする日数",
+              "input": "number",
+              "required": true,
+              "value": "{$reads.settings.refreshTokenDays}",
+              "hint": "1 日から 365 日"
+            },
+            {
+              "name": "accessTokenMinutes",
+              "label": "ログインの確かめ直しの間 (分)",
+              "input": "number",
+              "required": true,
+              "value": "{$reads.settings.accessTokenMinutes}",
+              "hint": "5 分から 1440 分。自分で延びるので、短くてかまいません。"
+            }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "settings.save",
+            "look": "main",
+            "confirm": "全員の設定を変えます。ログインしたままの日数は {$input.refreshTokenDays} 日になります。",
+            "done": "保存しました。",
+            "screen": "/admin/settings"
+          },
+          "when": { "path": "$reads.settings", "empty": false }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "user-teams",
+  "title": "1 人が入るチーム",
+  "needs": [{ "part": "user-teams", "why": "チームに入れるか外すかを決めます。" }],
+  "state": { "user": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "登録している人へ戻る", "go": "users" }] },
+    { "type": "text", "value": "一覧から、人を 1 人選んでください。", "when": { "path": "$state.user", "empty": true } },
+    { "type": "part", "part": "user-teams", "with": { "user": "{$state.user}" }, "when": { "path": "$state.user", "empty": false } }
+  ]
+}

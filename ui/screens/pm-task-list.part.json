@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-task-list",
+  "title": "外から取り込んだタスクの一覧",
+  "props": { "project": { "type": "text" } },
+  "emits": { "open": ["task"] },
+  "reads": { "tasks": { "op": "pm-tasks.list", "input": { "id": "{$props.project}" } } },
+  "state": { "status": "", "find": "" },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "review": "レビュー中", "closed": "完了" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "review": "warn", "closed": "good" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "緊急" },
+    "priorityTone": { "low": "soft", "medium": "plain", "high": "warn", "critical": "bad" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "status",
+          "label": "状態",
+          "all": "すべて",
+          "options": [
+            { "value": "open", "label": "未着手" },
+            { "value": "in_progress", "label": "進行中" },
+            { "value": "review", "label": "レビュー中" },
+            { "value": "closed", "label": "完了" }
+          ]
+        },
+        { "type": "filter", "state": "find", "label": "題名で探す", "as": "text" }
+      ]
+    },
+    {
+      "type": "list",
+      "from": "$reads.tasks.tasks",
+      "key": "id",
+      "where": [{ "path": "status", "is": "{$state.status}" }, { "path": "title", "has": "{$state.find}" }],
+      "empty": "この条件のタスクはありません。",
+      "title": "{title}",
+      "badges": [
+        { "value": "{status|words:status}", "tone": "{status|words:statusTone}" },
+        { "value": "{priority|words:priority}", "tone": "{priority|words:priorityTone}" }
+      ],
+      "lines": ["担当 {assignees|join|or:なし}、納期 {dueDate|or:なし}", { "value": "マイルストーン {milestoneName}", "when": { "path": "milestoneName", "empty": false } }],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "task": "{id}" } } }]
+    }
+  ]
+}

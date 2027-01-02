@@ -1,0 +1,87 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "ai-members",
+ "title": "AI のメンバー",
+ "address": "#ai-members",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"ai-member-list","why":"担当にできる AI を決めます。"}],
+ "parts": ["ai-member-list","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "team-members.list",
+   "level": "read",
+   "about": "チームのメンバー (人と AI)",
+   "route": "GET /api/teams/:teamId/members",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "members[].callName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "members[].kind": {"type":"string","enum":["ai","human"],"text":"`ai` `human`","required":true},
+    "members[].role": {"type":"string","enum":["leader","member","admin"],"text":"`leader` `member` `admin`","required":true},
+    "members[].userId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["AI のメンバーはいません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "人の名前は返らない。",
+   "parts": ["ai-member-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "ai-members.remove",
+   "level": "human",
+   "about": "AI をチームから外す",
+   "route": "DELETE /api/teams/:teamId/ai-members/:callName",
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"callName":{"type":"string","maxLength":128,"required":true,"from":["{callName}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "callName must be a delegation template call_name": "AI の呼び名が正しくありません。",
+    "AI member not found": "その AI は、このチームのメンバーではありません。"
+   },
+   "parts": ["ai-member-list"]
+  },
+  {
+   "op": "ai-members.add",
+   "level": "human",
+   "about": "AI をチームのメンバーにする",
+   "route": "PUT /api/teams/:teamId/ai-members/:identifier",
+   "input": {"callName":{"type":"string","maxLength":128,"required":true,"from":["入力欄「AI の呼び名」"]},"team":{"type":"string","required":true,"from":["{$props.team}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "identifier must be a delegation template call_name": "AI の呼び名が正しくありません。",
+    "delegation template not found in Concordia": "その呼び名の AI は、Cc に登録されていません。",
+    "Concordia で delegation template を確認できません。接続を確認して再度登録してください": "Cc につながらず、AI の呼び名を確かめられません。つながってから、もう一度足してください。",
+    "Team not found": "そのチームは見つかりません。"
+   },
+   "note": "役割はいつも一般 (member)。",
+   "parts": ["ai-member-list"]
+  }
+ ],
+ "links": ["#ai-members","#hub-plan"]
+}

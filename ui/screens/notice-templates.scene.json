@@ -1,0 +1,19 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "notice-templates",
+  "title": "通知の文のひな型",
+  "needs": [{ "part": "template-list", "why": "どの知らせが、どんな文で届くかを見ます。" }],
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "届いた通知", "go": "notices" },
+        { "type": "link", "label": "通知を送る先", "go": "webhooks" },
+        { "type": "link", "label": "通知の文のひな型", "go": "notice-templates" }
+      ]
+    },
+    { "type": "part", "part": "template-list", "on": { "open": { "go": "notice-template", "with": { "template": "{$event.id}" } } } },
+    { "type": "part", "part": "template-new" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "chat-deliveries",
+  "title": "送る物の様子",
+  "about": "チャットへの投稿と、スプリントごとの会話の場所の様子です。",
+  "needs": [{ "part": "team-pick", "why": "どのチームの物かを決めます。" }, { "part": "chat-delivery-list", "why": "届かなかった投稿を、確かめてから送り直します。" }],
+  "state": { "team": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } }] },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "chat-deliveries", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    { "type": "part", "part": "chat-delivery-list", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } },
+    { "type": "part", "part": "chat-surface-list", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-new",
+  "title": "スプリントを計画する所",
+  "props": { "team": { "type": "text" } },
+  "body": [
+    {
+      "type": "form",
+      "fields": [
+        { "name": "name", "label": "名前", "input": "text", "required": true, "max": 200 },
+        { "name": "goal", "label": "目標", "input": "textarea", "max": 5000, "blank": "" },
+        { "name": "startsOn", "label": "始める日", "input": "date", "required": true },
+        { "name": "endsOn", "label": "締め切り", "input": "date", "required": true },
+        { "name": "bufferEndsOn", "label": "バッファの終わり", "input": "date", "required": true, "hint": "締め切りを延ばせる、いちばん後の日です。" },
+        { "name": "cadenceDays", "label": "1 周の日数", "input": "number", "required": true, "hint": "1 日から 366 日" },
+        { "name": "capacityMinutes", "label": "1 周の容量 (分)", "input": "number", "hint": "空でも保存できます。" }
+      ],
+      "submit": { "label": "計画を保存する", "op": "sprints.create", "input": { "team": "{$props.team}" }, "look": "main", "done": "保存しました。タスクを入れて、始める承認を受けてください。" }
+    },
+    { "type": "text", "value": "作れるのは、チームのリーダーです。保存しただけでは始まりません。", "tone": "soft" }
+  ]
+}

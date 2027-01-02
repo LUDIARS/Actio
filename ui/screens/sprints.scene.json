@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sprints",
+  "title": "スプリント",
+  "needs": [{ "part": "team-pick", "why": "どのチームの物かを決めます。" }, { "part": "sprint-list", "why": "期間ごとに、見積りが締め切りに収まるかを見ます。" }],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "計画する", "go": "sprint-new", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "バックログ", "go": "backlog", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "sprints", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "sprint-list",
+      "with": { "team": "{$state.team}" },
+      "on": {
+        "open": { "go": "sprint", "with": { "team": "{$state.team}", "sprint": "{$event.sprint}" } },
+        "phase": { "go": "sprint-phase", "with": { "team": "{$state.team}", "sprint": "{$event.sprint}" } }
+      },
+      "when": { "path": "$state.team", "empty": false }
+    }
+  ]
+}

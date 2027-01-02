@@ -1,0 +1,90 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-tasks",
+  "title": "スプリントに入れるタスクを決める所",
+  "about": "動いているスプリントに入れると、差し込みになる。",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.plan.sprints",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.sprint}" },
+      "empty": "このチームに、このスプリントは見つかりません。",
+      "title": "{name}",
+      "body": [
+        {
+          "type": "section",
+          "title": "入っているタスク",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.plan.tasks",
+              "key": "id",
+              "where": { "path": "sprintId", "is": "{$up.id}" },
+              "empty": "まだ入っていません。",
+              "title": "{title}",
+              "body": [
+                { "type": "part", "part": "backlog-task", "with": { "task": "{$item}" } },
+                {
+                  "type": "fold",
+                  "title": "バックログへ戻す",
+                  "body": [
+                    {
+                      "type": "form",
+                      "fields": [{ "name": "reason", "label": "戻す訳", "input": "text", "required": true, "max": 2000 }],
+                      "submit": {
+                        "label": "戻す",
+                        "op": "sprints.remove",
+                        "input": { "team": "{$props.team}", "sprint": "{$up.id}", "revision": "{$up.revision}", "task": "{id}" },
+                        "confirm": "「{title}」を「{$up.name}」から外し、バックログへ戻します。",
+                        "done": "戻しました。"
+                      }
+                    }
+                  ],
+                  "when": { "path": "$up.status", "not": "closed" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "入れられるタスク",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.plan.tasks",
+              "key": "id",
+              "where": [{ "path": "sprintId", "empty": true }, { "path": "status", "notIn": ["done", "cancelled"] }],
+              "empty": "残っているバックログはありません。",
+              "title": "{title}",
+              "body": [
+                { "type": "part", "part": "backlog-task", "with": { "task": "{$item}" } },
+                {
+                  "type": "fold",
+                  "title": "スプリントに入れる",
+                  "body": [
+                    {
+                      "type": "form",
+                      "fields": [{ "name": "reason", "label": "入れる訳", "input": "text", "required": true, "max": 2000 }],
+                      "submit": {
+                        "label": "入れる",
+                        "op": "sprints.assign",
+                        "input": { "team": "{$props.team}", "sprint": "{$up.id}", "revision": "{$up.revision}", "task": "{id}" },
+                        "done": "入れました。"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "when": { "path": "status", "not": "closed" }
+        }
+      ]
+    }
+  ]
+}

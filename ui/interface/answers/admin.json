@@ -1,0 +1,36 @@
+{
+  "activity.list": {
+    "level": "read",
+    "about": "だれがデータを変えたかの記録",
+    "route": "GET /api/admin/activity-logs",
+    "at": "cpp/areas/platform/app_settings.cpp",
+    "input": { "limit?": "integer" },
+    "output": { "logs": [{ "timestamp": "iso", "userId": "text", "userName": "text", "action": "text", "detail": "text" }] },
+    "errors": ["Authentication required", "Forbidden"],
+    "note": "新しい順。1 件を見分ける ID は無い。"
+  },
+  "secrets.status": {
+    "level": "read",
+    "about": "鍵の取得元につながっているか",
+    "route": "GET /api/secrets/status",
+    "at": "cpp/areas/platform/secret_routes.cpp",
+    "output": { "infisicalEnabled": "flag", "externalProviderEnabled": "flag", "ssmEnabled": "flag", "providerType": "text", "cachedSecretCount": "integer" },
+    "errors": ["Authentication required", "Forbidden"]
+  },
+  "secrets.list": {
+    "level": "read",
+    "about": "受け取った鍵の名前。値は返らない",
+    "route": "GET /api/secrets/keys",
+    "at": "cpp/areas/platform/secret_routes.cpp",
+    "output": { "keys": [{ "key": "text", "scope": "text", "hasValue": "flag" }] },
+    "errors": ["Authentication required", "Forbidden"]
+  },
+  "secrets.refresh": {
+    "level": "human",
+    "about": "取得元から鍵を受け取り直す",
+    "route": "POST /api/secrets/refresh",
+    "at": "cpp/areas/platform/secret_routes.cpp",
+    "output": { "message": "text", "cachedSecretCount": "integer" },
+    "errors": ["Authentication required", "Forbidden", "外部シークレットプロバイダーが設定されていません"]
+  }
+}

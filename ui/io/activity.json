@@ -1,0 +1,32 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "activity",
+ "title": "操作の記録",
+ "address": "#activity",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"activity-list","why":"だれがいつデータを変えたかを調べます。"}],
+ "parts": ["activity-list"],
+ "reads": [
+  {
+   "op": "activity.list",
+   "level": "read",
+   "about": "だれがデータを変えたかの記録",
+   "route": "GET /api/admin/activity-logs",
+   "input": {"limit":{"type":"integer","required":false,"from":["50"]}},
+   "output": {
+    "logs[].action": {"type":"string","text":"文字","required":true},
+    "logs[].detail": {"type":"string","text":"文字","required":true},
+    "logs[].timestamp": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "logs[].userName": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["記録はまだありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。"},
+   "note": "新しい順。1 件を見分ける ID は無い。",
+   "parts": ["activity-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-admin"]
+}

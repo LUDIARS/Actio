@@ -1,0 +1,14 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "pm-conflicts",
+  "title": "ぶつかりを決める",
+  "about": "Actio と外の両方で、同じ所が変わった物です。",
+  "needs": [{ "part": "pm-conflict-list", "why": "2 つの中身を比べて、どちらを採るかを決めます。" }],
+  "state": { "project": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "プロジェクトへ戻る", "go": "pm-project", "with": { "project": "{$state.project}" } }] },
+    { "type": "text", "value": "一覧から、プロジェクトを 1 つ選んでください。", "when": { "path": "$state.project", "empty": true } },
+    { "type": "part", "part": "pm-conflict-list", "with": { "project": "{$state.project}" }, "when": { "path": "$state.project", "empty": false } }
+  ]
+}

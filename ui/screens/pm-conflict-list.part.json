@@ -1,0 +1,98 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-conflict-list",
+  "title": "ぶつかりを決める所",
+  "props": { "project": { "type": "text" } },
+  "reads": { "conflicts": { "op": "pm-conflicts.list", "input": { "id": "{$props.project}" } } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "review": "レビュー中", "closed": "完了" },
+    "priority": { "low": "優先度 低", "medium": "優先度 中", "high": "優先度 高", "critical": "緊急" }
+  },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.conflicts.conflicts",
+      "key": "id",
+      "empty": "ぶつかっている物はありません。",
+      "title": "{localVersion.title}",
+      "lines": ["{createdAt|datetime} に見つかりました。"],
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            {
+              "label": "題名",
+              "value": "Actio: {localVersion.title} ／ 外: {externalVersion.title}",
+              "when": { "path": "localVersion.title", "not": "{externalVersion.title}" }
+            },
+            {
+              "label": "中身",
+              "value": "Actio: {localVersion.description} ／ 外: {externalVersion.description}",
+              "when": { "path": "localVersion.description", "not": "{externalVersion.description}" }
+            },
+            {
+              "label": "状態",
+              "value": "Actio: {localVersion.status|words:status} ／ 外: {externalVersion.status|words:status}",
+              "when": { "path": "localVersion.status", "not": "{externalVersion.status}" }
+            },
+            {
+              "label": "優先度",
+              "value": "Actio: {localVersion.priority|words:priority} ／ 外: {externalVersion.priority|words:priority}",
+              "when": { "path": "localVersion.priority", "not": "{externalVersion.priority}" }
+            },
+            {
+              "label": "担当",
+              "value": "Actio: {localVersion.assignees|join|or:なし} ／ 外: {externalVersion.assignees|join|or:なし}",
+              "when": { "path": "localVersion.assignees", "not": "{externalVersion.assignees|join:,}" }
+            },
+            {
+              "label": "ラベル",
+              "value": "Actio: {localVersion.labels|join|or:なし} ／ 外: {externalVersion.labels|join|or:なし}",
+              "when": { "path": "localVersion.labels", "not": "{externalVersion.labels|join:,}" }
+            },
+            {
+              "label": "納期",
+              "value": "Actio: {localVersion.dueDate|or:なし} ／ 外: {externalVersion.dueDate|or:なし}",
+              "when": { "path": "localVersion.dueDate", "not": "{externalVersion.dueDate}" }
+            },
+            {
+              "label": "マイルストーン",
+              "value": "Actio: {localVersion.milestoneName|or:なし} ／ 外: {externalVersion.milestoneName|or:なし}",
+              "when": { "path": "localVersion.milestoneName", "not": "{externalVersion.milestoneName}" }
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "外を採る",
+              "op": "pm-conflicts.resolve",
+              "input": { "id": "{id}", "resolution": "force_external" },
+              "confirm": "「{localVersion.title}」を、外の中身で書き直します。Actio で変えた分は無くなります。",
+              "done": "外を採りました。"
+            },
+            {
+              "type": "action",
+              "label": "Actio を採る",
+              "op": "pm-conflicts.resolve",
+              "input": { "id": "{id}", "resolution": "keep_local" },
+              "confirm": "「{localVersion.title}」は、Actio の中身を残します。次に合わせる時、外の側が書き直されます。",
+              "done": "Actio を採りました。"
+            },
+            {
+              "type": "action",
+              "label": "AI に合わせさせる",
+              "op": "pm-conflicts.merge",
+              "input": { "id": "{id}" },
+              "confirm": "「{localVersion.title}」の 2 つの中身を AI に送り、1 つに合わせます。結果はそのまま入ります。",
+              "done": "合わせました。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

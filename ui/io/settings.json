@@ -1,0 +1,63 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "settings",
+ "title": "設定",
+ "address": "#settings",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"settings-base","why":"全員のログインの長さと、アプリの名前を決めます。"}],
+ "parts": ["group-new","settings-base","settings-export"],
+ "reads": [
+  {
+   "op": "settings.show",
+   "level": "read",
+   "about": "Actio の全体の設定",
+   "route": "GET /api/settings",
+   "planned": {"route":"GET /api/settings","why":"今の口は「app.name」のように点の入った名前で返す。宣言の道は点で奥へ進むので、指せない。"},
+   "input": {},
+   "output": {"accessTokenMinutes":{"type":"integer","text":"整数","required":true},"appName":{"type":"string","text":"文字","required":true},"refreshTokenDays":{"type":"integer","text":"整数","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","設定の取得に失敗しました":"設定の取得に失敗しました。"},
+   "note": "画面の口が、今の口の app.name、session.refreshTokenDays、session.accessTokenMinutes を、点の無い名前に直して渡せば足りる。値の無い時は、今の画面と同じ初めの値を入れる。",
+   "parts": ["settings-base"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "settings.save",
+   "level": "human",
+   "about": "Actio の全体の設定を保存する",
+   "route": "PUT /api/settings",
+   "planned": {"route":"PUT /api/settings","why":"読む方と同じで、今の口は点の入った名前で受ける。"},
+   "input": {
+    "appName": {"type":"string","maxLength":200,"required":true,"from":["入力欄「アプリの名前」"]},
+    "refreshTokenDays": {"type":"integer","required":true,"from":["入力欄「ログインしたままにする日数」"]},
+    "accessTokenMinutes": {"type":"integer","required":true,"from":["入力欄「ログインの確かめ直しの間 (分)」"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "設定の保存に失敗しました": "設定の保存に失敗しました。",
+    "settings オブジェクトが必要です": "設定の中身が届きませんでした。もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。"
+   },
+   "note": "日は 1 から 365、分は 5 から 1440。全員のログインの長さが変わる。",
+   "parts": ["settings-base"]
+  },
+  {
+   "op": "groups.create",
+   "level": "write",
+   "about": "グループを作る。作った人がオーナーになる",
+   "route": "POST /api/groups",
+   "input": {"name":{"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},"description":{"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","name is required":"名前を入れてください。","Invalid JSON body":"送った中身を読めませんでした。もう一度試してください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-new"]
+  }
+ ],
+ "links": ["#hub-admin","#profile","/api/settings/export"]
+}

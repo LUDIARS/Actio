@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "group-invite",
+  "title": "グループに人を入れる",
+  "needs": [{ "part": "group-invite", "why": "一緒に予定を見る人を足します。" }],
+  "state": { "group": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "グループへ戻る", "go": "group", "with": { "group": "{$state.group}" } }] },
+    { "type": "text", "value": "一覧から、グループを 1 つ選んでください。", "when": { "path": "$state.group", "empty": true } },
+    { "type": "part", "part": "group-invite", "with": { "group": "{$state.group}" }, "when": { "path": "$state.group", "empty": false } }
+  ]
+}

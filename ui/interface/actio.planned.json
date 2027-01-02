@@ -1,0 +1,138 @@
+{
+ "format": "ludiars-ui/1",
+ "kind": "operations",
+ "name": "actio",
+ "contract": "actio-front/1",
+ "operations": {
+  "backlog.move-up": {"level":"write","about":"バックログのタスクを 1 つ上へ動かす","input":{"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"task":{"type":"string"}},"required":["team","task"]}},
+  "database.rows": {"level":"read","about":"表の中身を 1 ページずつ","input":{"type":"object","additionalProperties":false,"properties":{"table":{"type":"string"},"offset":{"type":"integer"}},"required":["table"]}},
+  "database.tables": {"level":"read","about":"データベースの表の名前","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "home.schedule": {"level":"read","about":"自分の全部のグループの予定を、今日の分と、1 か月の日ごとの分にまとめた物","input":{"type":"object","additionalProperties":false,"properties":{"month":{"type":"string","maxLength":7}}}},
+  "menu.list": {"level":"read","about":"メニューに出す画面の一覧と、出しているか","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "menu.switch": {"level":"write","about":"画面をメニューに出すか、隠す","input":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"shown":{"type":"boolean"}},"required":["id","shown"]}},
+  "settings.save": {
+   "level": "human",
+   "about": "Actio の全体の設定を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"appName":{"type":"string","maxLength":200},"refreshTokenDays":{"type":"integer"},"accessTokenMinutes":{"type":"integer"}},
+    "required": ["appName","refreshTokenDays","accessTokenMinutes"]
+   }
+  },
+  "settings.show": {"level":"read","about":"Actio の全体の設定","input":{"type":"object","additionalProperties":false,"properties":{}}},
+  "support-plan.form": {
+   "level": "read",
+   "about": "支援計画を、直す欄に入れられる形で読む",
+   "input": {"type":"object","additionalProperties":false,"properties":{"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"}},"required":["team"]}
+  },
+  "support-plan.remove-checkpoint": {
+   "level": "human",
+   "about": "到達点を消す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"checkpoint":{"type":"string"}},
+    "required": ["team","revision","checkpoint"]
+   }
+  },
+  "support-plan.remove-definition": {
+   "level": "human",
+   "about": "タスクの案を計画から外す。タスクは変わらない",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"task":{"type":"string"}},
+    "required": ["team","revision","task"]
+   }
+  },
+  "support-plan.save-checkpoint": {
+   "level": "write",
+   "about": "到達点を足すか、書き直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "sprint": {"type":"string"},
+     "revision": {"type":"integer"},
+     "checkpoint": {"type":"string"},
+     "title": {"type":"string","maxLength":200},
+     "phase": {"type":"string","enum":["provisional","ux"]},
+     "taskIds": {"type":"array","items":{"type":"string"}},
+     "dependsOn": {"type":"array","items":{"type":"string"}}
+    },
+    "required": ["team","revision","title","phase"]
+   }
+  },
+  "support-plan.save-criteria": {
+   "level": "write",
+   "about": "到達点の確認の条件を書き直す",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {"team":{"type":"string"},"project":{"type":"string"},"sprint":{"type":"string"},"revision":{"type":"integer"},"checkpoint":{"type":"string"},"criteria":{"type":"string","maxLength":10000}},
+    "required": ["team","revision","checkpoint","criteria"]
+   }
+  },
+  "support-plan.save-definition": {
+   "level": "write",
+   "about": "タスクの目的と受け入れの条件の案を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "sprint": {"type":"string"},
+     "revision": {"type":"integer"},
+     "task": {"type":"string"},
+     "outcome": {"type":"string","maxLength":5000},
+     "acceptance": {"type":"string","maxLength":10000},
+     "outOfScope": {"type":"string","maxLength":10000}
+    },
+    "required": ["team","revision","task","outcome","acceptance"]
+   }
+  },
+  "support-plan.save-goal": {
+   "level": "write",
+   "about": "届けたい相手と変化、今回残す課題を保存する",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "sprint": {"type":"string"},
+     "revision": {"type":"integer"},
+     "audience": {"type":"string","maxLength":2000},
+     "outcome": {"type":"string","maxLength":5000},
+     "successSignal": {"type":"string","maxLength":5000},
+     "deferred": {"type":"string","maxLength":10000},
+     "staleDays": {"type":["integer","null"]}
+    },
+    "required": ["team","revision","audience","outcome","successSignal","deferred"]
+   }
+  },
+  "support-plan.verify-criterion": {
+   "level": "write",
+   "about": "条件を、いまの成果物で確かめたと書く",
+   "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "team": {"type":"string"},
+     "project": {"type":"string"},
+     "sprint": {"type":"string"},
+     "revision": {"type":"integer"},
+     "checkpoint": {"type":"string"},
+     "text": {"type":"string","maxLength":2000},
+     "verified": {"type":"boolean"},
+     "evidence": {"type":"string","maxLength":5000}
+    },
+    "required": ["team","revision","checkpoint","text","verified","evidence"]
+   }
+  }
+ }
+}

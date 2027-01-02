@@ -1,0 +1,116 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-definitions-edit",
+  "title": "タスクの目的と条件の案を直す所",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "reads": {
+    "form": { "op": "support-plan.form", "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.plan", "empty": true } },
+    {
+      "type": "section",
+      "title": "タスクの目的と条件の案",
+      "body": [
+        { "type": "text", "value": "計画の中の案として保存します。タスクの中身は変わりません。", "tone": "soft" },
+        {
+          "type": "list",
+          "from": "$reads.form.definitions",
+          "key": "taskId",
+          "empty": "案はまだありません。",
+          "title": "{title}",
+          "body": [
+            {
+              "type": "fold",
+              "title": "直す",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    { "name": "outcome", "label": "届けたい変化や目的", "input": "textarea", "required": true, "max": 5000, "value": "{outcome}" },
+                    {
+                      "name": "acceptance",
+                      "label": "受け入れの条件",
+                      "input": "textarea",
+                      "required": true,
+                      "max": 10000,
+                      "value": "{acceptance}",
+                      "hint": "1 行に 1 つ書きます。"
+                    },
+                    {
+                      "name": "outOfScope",
+                      "label": "今回しない事",
+                      "input": "textarea",
+                      "max": 10000,
+                      "value": "{outOfScope}",
+                      "hint": "1 行に 1 つ書きます。",
+                      "blank": ""
+                    }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "support-plan.save-definition",
+                    "input": {
+                      "team": "{$props.team}",
+                      "project": "{$props.project}",
+                      "sprint": "{$props.sprint}",
+                      "revision": "{$reads.form.revision}",
+                      "task": "{taskId}"
+                    },
+                    "done": "保存しました。"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "label": "案を計画から外す",
+              "op": "support-plan.remove-definition",
+              "input": {
+                "team": "{$props.team}",
+                "project": "{$props.project}",
+                "sprint": "{$props.sprint}",
+                "revision": "{$reads.form.revision}",
+                "task": "{taskId}"
+              },
+              "look": "danger",
+              "confirm": "「{title}」の案を計画から外します。タスクは残ります。",
+              "done": "外しました。",
+              "screen": "/tasks/planning?teamId={$props.team}"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "案を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "task",
+                  "label": "タスク",
+                  "input": "select",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.plan.tasks", "value": "{id}", "label": "{title}" }
+                },
+                { "name": "outcome", "label": "届けたい変化や目的", "input": "textarea", "required": true, "max": 5000 },
+                { "name": "acceptance", "label": "受け入れの条件", "input": "textarea", "required": true, "max": 10000, "hint": "1 行に 1 つ書きます。" },
+                { "name": "outOfScope", "label": "今回しない事", "input": "textarea", "max": 10000, "hint": "1 行に 1 つ書きます。", "blank": "" }
+              ],
+              "submit": {
+                "label": "足す",
+                "op": "support-plan.save-definition",
+                "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}", "revision": "{$reads.form.revision}" },
+                "done": "足しました。"
+              },
+              "when": { "path": "$reads.form", "empty": false }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

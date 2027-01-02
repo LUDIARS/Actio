@@ -1,0 +1,68 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "template-new",
+  "title": "ひな型を作る所",
+  "body": [
+    {
+      "type": "fold",
+      "title": "ひな型を作る",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            {
+              "name": "event",
+              "label": "知らせの種類",
+              "input": "select",
+              "required": true,
+              "options": [
+                { "value": "*", "label": "全部の知らせ" },
+                { "value": "schedule.confirmed", "label": "時間割の確定" },
+                { "value": "schedule.changed", "label": "授業の予定の変更" },
+                { "value": "reservation.created", "label": "予約の作成" },
+                { "value": "reservation.updated", "label": "予約の変更" },
+                { "value": "reservation.cancelled", "label": "予約の取り消し" },
+                { "value": "reservation.reminder", "label": "予約の前の知らせ" },
+                { "value": "sync.conflict", "label": "予定のぶつかり" }
+              ]
+            },
+            {
+              "name": "platform",
+              "label": "送る先",
+              "input": "select",
+              "required": true,
+              "value": "all",
+              "options": [
+                { "value": "all", "label": "全部" },
+                { "value": "generic", "label": "ふつうの Webhook" },
+                { "value": "slack", "label": "Slack" },
+                { "value": "discord", "label": "Discord" },
+                { "value": "line", "label": "LINE" }
+              ]
+            },
+            {
+              "name": "title",
+              "label": "題名",
+              "input": "text",
+              "required": true,
+              "max": 500,
+              "hint": "波かっこで囲んだ title、day、period、room は、送る時に中身へ替わります。"
+            },
+            { "name": "body", "label": "本文", "input": "textarea", "required": true, "max": 5000, "hint": "題名と同じ語を使えます。" },
+            { "name": "useCodeBlock", "label": "コードの枠で囲む", "input": "checkbox" },
+            {
+              "name": "codeBlockLang",
+              "label": "枠の言語",
+              "input": "text",
+              "hint": "例: json、text",
+              "when": { "path": "$input.useCodeBlock", "is": true },
+              "blank": null
+            }
+          ],
+          "submit": { "label": "作る", "op": "notice-templates.create", "input": { "useCodeBlock": "{$input.useCodeBlock}" }, "done": "作りました。" }
+        }
+      ]
+    }
+  ]
+}

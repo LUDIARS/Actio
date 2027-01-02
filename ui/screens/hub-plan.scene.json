@@ -1,0 +1,84 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hub-plan",
+  "title": "バックログとスプリント",
+  "about": "チームの仕事を積み、期間に分けて進める画面の入口です。",
+  "needs": [{ "part": "team-pick", "why": "先にチームを選んでおくと、どの画面もそのチームで開きます。" }],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "hub-plan", "with": { "team": "{$event.id}" } } }
+    },
+    {
+      "type": "grid",
+      "columns": 3,
+      "body": [
+        {
+          "type": "section",
+          "title": "積む",
+          "body": [
+            { "type": "link", "label": "バックログ", "go": "backlog", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "チームのタスクを、スプリントごとに見ます。", "tone": "soft" },
+            { "type": "link", "label": "タスクを足す", "go": "backlog-new", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "担当と締め切りを決めて足します。", "tone": "soft" },
+            { "type": "link", "label": "同じ系統をまとめる", "go": "backlog-groups", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "似たタスクを 1 つのまとまりにします。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "スプリント",
+          "body": [
+            { "type": "link", "label": "スプリントの一覧", "go": "sprints", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "期間と、見積りが収まるかを見ます。", "tone": "soft" },
+            { "type": "link", "label": "スプリントを計画する", "go": "sprint-new", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "新しい期間を作ります。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "進め方を助ける",
+          "body": [
+            { "type": "link", "label": "支援計画", "go": "support-plan", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "目標に何が足りないかと、次にする事を見ます。", "tone": "soft" },
+            { "type": "link", "label": "AI に実装を任せる", "go": "hand-over", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "そろったタスクを AI に任せ、様子を見ます。", "tone": "soft" },
+            { "type": "link", "label": "AI のメンバー", "go": "ai-members", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "担当にできる AI を足します。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "仕様から",
+          "body": [
+            { "type": "link", "label": "仕様を読み合わせる", "go": "specs", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "仕様を読んで、タスクにします。", "tone": "soft" },
+            { "type": "link", "label": "作った物を確かめる", "go": "implementations", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "仕様ごとに、できたかを確かめます。", "tone": "soft" },
+            { "type": "link", "label": "仕様を直す指摘", "go": "remarks", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "レビューの指摘を、タスクにします。", "tone": "soft" }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "チャットから",
+          "body": [
+            { "type": "link", "label": "受付", "go": "intakes", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "チャットで頼まれた事を確かめ、タスクにします。", "tone": "soft" },
+            { "type": "link", "label": "会話の記録", "go": "chat-logs", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "チャンネルの会話を読みます。", "tone": "soft" },
+            { "type": "link", "label": "送る物の様子", "go": "chat-deliveries", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "届かなかった投稿を見ます。", "tone": "soft" },
+            { "type": "link", "label": "つなぎ先", "go": "chat-settings", "with": { "team": "{$state.team}" } },
+            { "type": "text", "value": "Discord か Slack とつなぎます。", "tone": "soft" }
+          ]
+        }
+      ]
+    },
+    { "type": "link", "label": "タスクの一覧 (今の画面)", "screen": "/tasks" }
+  ]
+}

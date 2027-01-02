@@ -1,0 +1,122 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "autonomous-sprint",
+  "title": "スプリントを自動で回す所",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "auto": { "op": "autonomous-sprint.show", "input": { "team": "{$props.team}" } } },
+  "words": {
+    "run": { "running": "自動で進んでいます", "paused": "止めています" },
+    "warning": {
+      "breaker_unavailable": "着手の許しを確かめられないので、新しい着手と次の周を止めています。",
+      "breaker_open": "新しい着手と次の周が止められています。",
+      "phase_blocked": "スプリントの対象か、次の計画を確かめてください。",
+      "task_stalled": "着手したタスクの更新が止まっています。",
+      "scope_changed": "着手したタスクが、取り消されたか移されました。",
+      "client_disabled": "使っている API クライアントが無効になりました。"
+    }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.auto", "empty": true } },
+    {
+      "type": "fold",
+      "title": "自動で回す",
+      "body": [
+        {
+          "type": "text",
+          "value": "このチームは、自動で回していません。",
+          "when": [{ "path": "$reads.auto.run", "empty": true }, { "path": "$reads.auto", "empty": false }]
+        },
+        {
+          "type": "text",
+          "value": "このチームは、別のスプリントを自動で回しています。",
+          "tone": "soft",
+          "when": [{ "path": "$reads.auto.run", "empty": false }, { "path": "$reads.auto.run.sprintId", "not": "{$props.sprint}" }]
+        },
+        {
+          "type": "section",
+          "title": "いまの様子",
+          "body": [
+            { "type": "text", "value": "{$reads.auto.run.status|words:run}、{$reads.auto.run.cycle} 周目" },
+            {
+              "type": "detail",
+              "rows": [
+                { "label": "できあがり", "value": "{$reads.auto.run.progress.done} / {$reads.auto.run.progress.total} 件" },
+                { "label": "止まっている", "value": "{$reads.auto.run.progress.stalledTaskIds|count} 件" },
+                { "label": "ブロック", "value": "{$reads.auto.run.progress.blocked} 件" },
+                { "label": "取り消し", "value": "{$reads.auto.run.progress.cancelled} 件" }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{$reads.auto.run.warning|words:warning}",
+              "tone": "bad",
+              "when": { "path": "$reads.auto.run.warning", "empty": false }
+            },
+            {
+              "type": "form",
+              "fields": [{ "name": "reason", "label": "訳", "input": "textarea", "required": true, "max": 2000 }],
+              "submit": {
+                "label": "自動の進行を止める",
+                "op": "autonomous-sprint.pause",
+                "input": { "team": "{$props.team}", "sprint": "{$props.sprint}", "expectedRevision": "{$reads.auto.run.revision}" },
+                "confirm": "新しい着手と次の周を止めます。",
+                "done": "止めました。",
+                "screen": "/tasks/planning?teamId={$props.team}&sprintId={$props.sprint}"
+              },
+              "when": [{ "path": "$reads.auto.canManage", "is": true }, { "path": "$reads.auto.run.status", "is": "running" }]
+            },
+            {
+              "type": "form",
+              "fields": [{ "name": "reason", "label": "訳", "input": "textarea", "required": true, "max": 2000 }],
+              "submit": {
+                "label": "着手の許しを照らし終えたと記録する",
+                "op": "autonomous-sprint.reconcile",
+                "input": { "team": "{$props.team}", "sprint": "{$props.sprint}", "expectedRevision": "{$reads.auto.run.revision}" },
+                "confirm": "作業する AI が着手の許しを処理し終え、動いている作業が無い事を確かめましたか。その記録を残します。",
+                "done": "記録しました。",
+                "screen": "/tasks/planning?teamId={$props.team}&sprintId={$props.sprint}"
+              },
+              "when": [
+                { "path": "$reads.auto.canManage", "is": true },
+                { "path": "$reads.auto.run.status", "is": "paused" },
+                { "path": "$reads.auto.run.claimId", "empty": false }
+              ]
+            },
+            {
+              "type": "form",
+              "fields": [{ "name": "reason", "label": "訳", "input": "textarea", "required": true, "max": 2000 }],
+              "submit": {
+                "label": "手で回すのに戻す",
+                "op": "autonomous-sprint.release",
+                "input": { "team": "{$props.team}", "sprint": "{$props.sprint}", "expectedRevision": "{$reads.auto.run.revision}" },
+                "confirm": "自動で回すのをやめます。これからは人が段を進めます。",
+                "done": "手で回すのに戻しました。",
+                "screen": "/tasks/planning?teamId={$props.team}&sprintId={$props.sprint}"
+              },
+              "when": [
+                { "path": "$reads.auto.canManage", "is": true },
+                { "path": "$reads.auto.run.status", "is": "paused" },
+                { "path": "$reads.auto.run.claimId", "empty": true }
+              ]
+            }
+          ],
+          "when": { "path": "$reads.auto.run.sprintId", "is": "{$props.sprint}" }
+        },
+        {
+          "type": "form",
+          "fields": [{ "name": "clientId", "label": "API クライアントの ID", "input": "text", "required": true, "max": 200 }],
+          "submit": {
+            "label": "自動で回し始める",
+            "op": "autonomous-sprint.start",
+            "input": { "team": "{$props.team}", "sprint": "{$props.sprint}" },
+            "confirm": "このスプリントを、AI が自動で回し始めます。手での判断はできなくなります。\n相手: {$input.clientId}",
+            "done": "始めました。",
+            "screen": "/tasks/planning?teamId={$props.team}&sprintId={$props.sprint}"
+          },
+          "when": [{ "path": "$reads.auto.canManage", "is": true }, { "path": "$reads.auto.run", "empty": true }]
+        }
+      ]
+    }
+  ]
+}

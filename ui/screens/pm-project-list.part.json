@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-project-list",
+  "title": "外とつないだプロジェクトの一覧",
+  "emits": { "open": ["project"], "report": ["project"] },
+  "reads": { "projects": { "op": "pm-projects.list" } },
+  "words": { "source": { "github": "GitHub", "notion": "Notion" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.projects.projects",
+      "key": "id",
+      "empty": "プロジェクトはまだありません。GitHub か Notion とつないで始めます。",
+      "title": "{name}",
+      "badges": [{ "value": "{source|words:source}" }],
+      "lines": ["{syncIntervalMinutes} 分ごとに合わせる。最後に合わせた日時 {lastSyncedAt|datetime|or:まだ無い}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "開く", "emit": { "event": "open", "with": { "project": "{id}" } } },
+            { "type": "link", "label": "分析", "emit": { "event": "report", "with": { "project": "{id}" } } }
+          ]
+        }
+      ]
+    },
+    { "type": "link", "label": "今の画面でプロジェクトを足す", "screen": "/pm?new=1" },
+    { "type": "text", "value": "足す時は、GitHub か Notion の鍵が要ります。鍵はこの画面に入れず、今の画面で入れてください。", "tone": "soft" }
+  ]
+}

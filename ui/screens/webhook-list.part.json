@@ -1,0 +1,45 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "webhook-list",
+  "title": "通知を送る先",
+  "reads": { "hooks": { "op": "webhooks.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.hooks.webhooks",
+      "key": "id",
+      "empty": "送る先はまだありません。",
+      "title": "{url}",
+      "badges": [
+        { "value": "使っている", "tone": "good", "when": { "path": "isActive", "is": true } },
+        { "value": "止まっている", "tone": "bad", "when": { "path": "isActive", "is": false } }
+      ],
+      "lines": [
+        "送る知らせ: {events|join}",
+        { "value": "続けて失敗した回数 {failCount}", "tone": "warn", "when": { "path": "failCount", "not": "0" } },
+        "最後に届いた日時 {lastDeliveredAt|datetime|or:まだ無い}"
+      ],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "今の画面で鍵を作り直す", "screen": "/notifications?tab=webhooks" },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "webhooks.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "{url} へ送るのをやめ、この送り先を消します。戻せません。",
+              "done": "消しました。",
+              "screen": "/notifications?tab=webhooks"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "link", "label": "今の画面で送る先を足す", "screen": "/notifications?tab=webhooks&open=new" },
+    { "type": "text", "value": "足す時と作り直す時は、1 度だけ鍵が見えます。鍵はこの画面に出さないので、今の画面で行ってください。Actio からの試しの送信はありません。", "tone": "soft" }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-head",
+  "title": "グループのあらまし",
+  "props": { "group": { "type": "text" } },
+  "emits": { "left": [] },
+  "reads": { "group": { "op": "groups.show", "input": { "id": "{$props.group}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.group", "empty": true } },
+    { "type": "text", "value": "{$reads.group.group.description}", "when": { "path": "$reads.group.group.description", "empty": false } },
+    {
+      "type": "detail",
+      "rows": [
+        { "label": "名前", "value": "{$reads.group.group.name}" },
+        { "label": "ID", "value": "{$reads.group.group.id}" },
+        { "label": "人数", "value": "{$reads.group.group.members|count} 人" }
+      ],
+      "when": { "path": "$reads.group", "empty": false }
+    },
+    {
+      "type": "action",
+      "label": "抜ける",
+      "op": "groups.leave",
+      "input": { "id": "{$props.group}" },
+      "look": "danger",
+      "confirm": "グループ「{$reads.group.group.name}」から抜けます。予定は見られなくなります。オーナーが抜けても、次のオーナーは決まりません。",
+      "done": "抜けました。",
+      "screen": "/groups?group={$props.group}",
+      "emit": { "event": "left" },
+      "when": { "path": "$reads.group", "empty": false }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "notice-templates",
+ "title": "通知の文のひな型",
+ "address": "#notice-templates",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"template-list","why":"どの知らせが、どんな文で届くかを見ます。"}],
+ "parts": ["template-list","template-new"],
+ "reads": [
+  {
+   "op": "notice-templates.list",
+   "level": "read",
+   "about": "通知の文のひな型",
+   "route": "GET /api/m5/templates",
+   "input": {},
+   "output": {
+    "templates[].body": {"type":"string","text":"文字","required":true},
+    "templates[].event": {"type":"string","text":"文字","required":true},
+    "templates[].id": {"type":"string","text":"文字","required":true},
+    "templates[].isDefault": {"type":"boolean","text":"真偽","required":true},
+    "templates[].platform": {"type":"string","enum":["all","generic","slack","discord","line"],"text":"`all` `generic` `slack` `discord` `line`","required":true},
+    "templates[].title": {"type":"string","text":"文字","required":true},
+    "templates[].useCodeBlock": {"type":"boolean","text":"真偽","required":true}
+   },
+   "empty": ["ひな型はまだありません。決まった文で送ります。"],
+   "errors": {"Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["template-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "notice-templates.create",
+   "level": "write",
+   "about": "ひな型を作る",
+   "route": "POST /api/m5/templates",
+   "input": {
+    "event": {
+     "type": "string",
+     "enum": ["*","schedule.confirmed","schedule.changed","reservation.created","reservation.updated","reservation.cancelled","reservation.reminder","sync.conflict"],
+     "required": true,
+     "from": ["入力欄「知らせの種類」"]
+    },
+    "platform": {"type":"string","enum":["all","generic","slack","discord","line"],"required":true,"from":["入力欄「送る先」"]},
+    "title": {"type":"string","maxLength":500,"required":true,"from":["入力欄「題名」"]},
+    "body": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「本文」"]},
+    "useCodeBlock": {"type":"boolean","required":true,"from":["入力欄「コードの枠で囲む」","{$input.useCodeBlock}"]},
+    "codeBlockLang": {"type":["string","null"],"required":false,"from":["入力欄「枠の言語」"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Invalid JSON body":"送った中身を読めませんでした。もう一度試してください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["template-new"]
+  }
+ ],
+ "links": ["#notice-template","#notice-templates","#notices","#webhooks"]
+}

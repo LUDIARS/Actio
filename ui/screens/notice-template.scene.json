@@ -1,0 +1,13 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "notice-template",
+  "title": "ひな型 1 つ",
+  "needs": [{ "part": "template-edit", "why": "届く文を直します。" }],
+  "state": { "template": "" },
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "ひな型の一覧へ戻る", "go": "notice-templates" }] },
+    { "type": "text", "value": "一覧から、ひな型を 1 つ選んでください。", "when": { "path": "$state.template", "empty": true } },
+    { "type": "part", "part": "template-edit", "with": { "template": "{$state.template}" }, "when": { "path": "$state.template", "empty": false } }
+  ]
+}

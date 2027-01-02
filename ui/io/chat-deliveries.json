@@ -1,0 +1,88 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "chat-deliveries",
+ "title": "送る物の様子",
+ "about": "チャットへの投稿と、スプリントごとの会話の場所の様子です。",
+ "address": "#chat-deliveries",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"chat-delivery-list","why":"届かなかった投稿を、確かめてから送り直します。"}],
+ "parts": ["chat-delivery-list","chat-surface-list","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "chat.show",
+   "level": "read",
+   "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+   "route": "GET /api/teams/:teamId/chat/state",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "canManage": {"type":"boolean","text":"真偽","required":true},
+    "outbox[].error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "outbox[].id": {"type":"string","text":"文字","required":true},
+    "outbox[].kind": {"type":"string","text":"文字","required":true},
+    "outbox[].state": {"type":"string","enum":["queued","sending","unknown","failed"],"text":"`queued` `sending` `unknown` `failed`","required":true},
+    "surfaces[].lastError": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "surfaces[].logCaughtUp": {"type":"boolean","text":"真偽","required":true},
+    "surfaces[].sprintId": {"type":"string","text":"文字","required":true},
+    "surfaces[].state": {"type":"string","enum":["pending","active","archive_pending","archived"],"text":"`pending` `active` `archive_pending` `archived`","required":true}
+   },
+   "empty": ["待っている物はありません。","まだありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。"
+   },
+   "parts": ["chat-delivery-list","chat-surface-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "chat.retry-delivery",
+   "level": "human",
+   "about": "届いたか分からない投稿を、もう一度送ってよいと決める",
+   "route": "POST /api/teams/:teamId/chat/outbox/:id/retry",
+   "input": {
+    "checkedExternalState": {"type":"boolean","required":true,"from":["入力欄「チャットの側を見て、もう一度送る必要があると判断した」"]},
+    "reason": {"type":"string","maxLength":2000,"required":true,"from":["入力欄「見た事と、送る訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "delivery": {"type":"string","required":true,"from":["{id}"]},
+    "expectedState": {"type":"string","enum":["unknown","failed"],"required":true,"from":["{state}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "配送状態が変わりました。再読み込みしてください": "様子が変わりました。読み直してください。",
+    "議論の発言案は再送しません。新しい会話で再判断します": "議論での発言は送り直しません。新しい会話で、改めて決めます。"
+   },
+   "parts": ["chat-delivery-list"]
+  }
+ ],
+ "links": ["#chat-deliveries","#hub-plan"]
+}

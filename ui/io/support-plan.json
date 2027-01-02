@@ -1,0 +1,173 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "support-plan",
+ "title": "支援計画",
+ "about": "目標までの道筋と、いま足りない物を見ます。タスクやスプリントは変えません。",
+ "address": "#support-plan",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":"","sprint":""},
+ "needs": [
+  {"part":"team-pick","why":"どのチームの物かを決めます。"},
+  {"part":"plan-range-pick","why":"見る範囲を、プロジェクトかスプリントに絞ります。"},
+  {"part":"support-report","why":"足りない物と、次にする事を知ります。"},
+  {"part":"support-plan","why":"目標と到達点が、みんなの思いと合うかを確かめます。"}
+ ],
+ "parts": ["plan-range-pick","support-advice","support-plan","support-report","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "team-projects.list",
+   "level": "read",
+   "about": "チームのプロジェクト",
+   "route": "GET /api/teams/:teamId/projects",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"projects":{"type":"array","text":"並び","required":true},"projects[].code":{"type":"string","text":"文字","required":true},"projects[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["plan-range-pick"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"sprints":{"type":"array","text":"並び","required":true},"sprints[].id":{"type":"string","text":"文字","required":true},"sprints[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["plan-range-pick"]
+  },
+  {
+   "op": "support-plan.show",
+   "level": "read",
+   "about": "スプリントを助ける計画と、いまの評価",
+   "route": "GET /api/teams/:teamId/planning/terpsichore/plan",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]}
+   },
+   "output": {
+    "input.checkpoints[].criteria[].evidence": {"type":"string","text":"文字","required":true},
+    "input.checkpoints[].criteria[].text": {"type":"string","text":"文字","required":true},
+    "input.checkpoints[].criteria[].verified": {"type":"boolean","text":"真偽","required":true},
+    "input.checkpoints[].id": {"type":"string","text":"文字","required":true},
+    "input.checkpoints[].phase": {"type":"string","enum":["provisional","ux"],"text":"`provisional` `ux`","required":true},
+    "input.checkpoints[].taskIds": {"type":"array","text":"文字の並び","required":true},
+    "input.checkpoints[].title": {"type":"string","text":"文字","required":true},
+    "input.definitions[].acceptance": {"type":"array","text":"文字の並び","required":true},
+    "input.definitions[].outOfScope": {"type":"array","text":"文字の並び","required":true},
+    "input.definitions[].outcome": {"type":"string","text":"文字","required":true},
+    "input.definitions[].taskId": {"type":"string","text":"文字","required":true},
+    "input.goal.audience": {"type":"string","text":"文字","required":true},
+    "input.goal.outcome": {"type":"string","text":"文字","required":true},
+    "input.goal.successSignal": {"type":"string","text":"文字","required":true},
+    "report": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "report.backlog[].blockers[].nextAction": {"type":"string","text":"文字","required":false},
+    "report.backlog[].blockers[].reason": {"type":"string","text":"文字","required":false},
+    "report.backlog[].definitionDraft": {"type":"string","text":"文字","required":false},
+    "report.backlog[].gaps": {"type":"array","text":"文字の並び","required":false},
+    "report.backlog[].splitSuggested": {"type":"boolean","text":"真偽","required":false},
+    "report.backlog[].state": {
+     "type": "string",
+     "enum": ["undefined","pending","achieved","needs_definition","blocked","in_progress","verify","ready","refine","done","cancelled","unknown","on_track","at_risk","complete","closed"],
+     "text": "`undefined` `pending` `achieved` `needs_definition` `blocked` `in_progress` `verify` `ready` `refine` `done` `cancelled` `unknown` `on_track` `at_risk` `complete` `closed`",
+     "required": false
+    },
+    "report.backlog[].taskId": {"type":"string","text":"文字","required":false},
+    "report.backlog[].title": {"type":"string","text":"文字","required":false},
+    "report.candidateTaskIds": {"type":"array","text":"文字の並び","required":false},
+    "report.checkpoints[].id": {"type":"string","text":"文字","required":false},
+    "report.checkpoints[].missing": {"type":"array","text":"文字の並び","required":false},
+    "report.checkpoints[].nextAction": {"type":"string","text":"文字","required":false},
+    "report.checkpoints[].state": {
+     "type": "string",
+     "enum": ["undefined","pending","achieved","needs_definition","blocked","in_progress","verify","ready","refine","done","cancelled","unknown","on_track","at_risk","complete","closed"],
+     "text": "`undefined` `pending` `achieved` `needs_definition` `blocked` `in_progress` `verify` `ready` `refine` `done` `cancelled` `unknown` `on_track` `at_risk` `complete` `closed`",
+     "required": false
+    },
+    "report.checkpoints[].title": {"type":"string","text":"文字","required":false},
+    "report.deferred": {"type":"array","text":"文字の並び","required":false},
+    "report.generatedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "report.goalGaps": {"type":"array","text":"文字の並び","required":false},
+    "report.nextActions": {"type":"array","text":"文字の並び","required":false},
+    "report.provisionalState": {
+     "type": "string",
+     "enum": ["undefined","pending","achieved","needs_definition","blocked","in_progress","verify","ready","refine","done","cancelled","unknown","on_track","at_risk","complete","closed"],
+     "text": "`undefined` `pending` `achieved` `needs_definition` `blocked` `in_progress` `verify` `ready` `refine` `done` `cancelled` `unknown` `on_track` `at_risk` `complete` `closed`",
+     "required": false
+    },
+    "report.retroLessons": {"type":"array","text":"文字の並び","required":false},
+    "report.sprints[].cancelled": {"type":"integer","text":"整数","required":false},
+    "report.sprints[].completed": {"type":"integer","text":"整数","required":false},
+    "report.sprints[].findings[].nextAction": {"type":"string","text":"文字","required":false},
+    "report.sprints[].findings[].reason": {"type":"string","text":"文字","required":false},
+    "report.sprints[].id": {"type":"string","text":"文字","required":false},
+    "report.sprints[].name": {"type":"string","text":"文字","required":false},
+    "report.sprints[].pending": {"type":"integer","text":"整数","required":false},
+    "report.sprints[].remainingCapacityMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "report.sprints[].remainingMinutes": {"type":"integer","text":"整数","required":false},
+    "report.sprints[].state": {
+     "type": "string",
+     "enum": ["undefined","pending","achieved","needs_definition","blocked","in_progress","verify","ready","refine","done","cancelled","unknown","on_track","at_risk","complete","closed"],
+     "text": "`undefined` `pending` `achieved` `needs_definition` `blocked` `in_progress` `verify` `ready` `refine` `done` `cancelled` `unknown` `on_track` `at_risk` `complete` `closed`",
+     "required": false
+    },
+    "report.sprints[].unknownEstimates": {"type":"integer","text":"整数","required":false},
+    "report.uxState": {
+     "type": "string",
+     "enum": ["undefined","pending","achieved","needs_definition","blocked","in_progress","verify","ready","refine","done","cancelled","unknown","on_track","at_risk","complete","closed"],
+     "text": "`undefined` `pending` `achieved` `needs_definition` `blocked` `in_progress` `verify` `ready` `refine` `done` `cancelled` `unknown` `on_track` `at_risk` `complete` `closed`",
+     "required": false
+    },
+    "warning": {"type":["string","null"],"text":"文字 (空あり)","required":false}
+   },
+   "empty": ["到達点はありません。","対象のスプリントはありません。","対象のタスクはありません。","到達点はまだありません。","確かめる条件はまだありません。","案はまだありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["support-plan","support-report"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "support-plan.advice",
+   "level": "write",
+   "about": "前の判断の記録から、いまの計画の参考になる物を探す",
+   "route": "POST /api/teams/:teamId/planning/terpsichore/advice",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":false,"from":["{$props.project}"]},
+    "sprint": {"type":"string","required":false,"from":["{$props.sprint}"]}
+   },
+   "confirm": false,
+   "output": {
+    "cards": {"type":"array","text":"並び","required":true},
+    "cards[].confidence": {"type":"number","text":"数","required":true},
+    "cards[].id": {"type":"string","text":"文字","required":true},
+    "cards[].judgment": {"type":"string","text":"文字","required":true},
+    "cards[].rationale": {"type":"string","text":"文字","required":true},
+    "cards[].sourceRef": {"type":"string","text":"文字","required":true}
+   },
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","Invalid JSON body":"送った中身を読めませんでした。もう一度試してください。"},
+   "note": "今の口は計画の全部を受ける。画面の口が、保存してある計画を読んで渡す。外の Genius に件数と題だけを送り、何も変えない。",
+   "parts": ["support-advice"]
+  }
+ ],
+ "links": ["#hand-over","#hub-plan","#support-plan","#support-plan-edit"]
+}

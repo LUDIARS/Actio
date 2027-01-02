@@ -1,0 +1,218 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "implementations",
+ "title": "作った物を確かめる",
+ "about": "仕様とシナリオごとに、タスクの完了と、人の確かめを分けて見ます。",
+ "address": "#implementations",
+ "menu": false,
+ "own": false,
+ "state": {"team":"","project":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"spec-project-pick","why":"どのプロジェクトの仕様かを決めます。"},{"part":"implementation-list","why":"できた物が仕様に合うかを、人が確かめます。"}],
+ "parts": ["implementation-list","spec-project-pick","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "specs.projects",
+   "level": "read",
+   "about": "仕様を持つプロジェクト",
+   "route": "GET /api/teams/:teamId/planning/praeforma/projects",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {"items":{"type":"array","text":"並び","required":true},"items[].id":{"type":"string","text":"文字","required":true},"items[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください": "仕様を持つ Pf につながりません。Actio を動かしている人に、つなぐ設定を見てもらってください。"
+   },
+   "parts": ["spec-project-pick"]
+  },
+  {
+   "op": "implementations.list",
+   "level": "read",
+   "about": "仕様とシナリオごとの、作る作業と人の確認の様子",
+   "route": "GET /api/teams/:teamId/planning/praeforma/projects/:pid/implementation",
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"project":{"type":"string","required":true,"from":["{$props.project}"]}},
+   "output": {
+    "canConfirm": {"type":"boolean","text":"真偽","required":true},
+    "items[].confirmation": {"type":["object","null"],"text":"組 (空あり)","required":true},
+    "items[].confirmation.actorId": {"type":"string","text":"文字","required":false},
+    "items[].confirmation.confirmedAt": {"type":"string","text":"ISO 8601 の時刻","required":false},
+    "items[].confirmation.note": {"type":"string","text":"文字","required":false},
+    "items[].fingerprint": {"type":"string","text":"文字","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].kind": {"type":"string","enum":["spec","scenario"],"text":"`spec` `scenario`","required":true},
+    "items[].specificationRevision": {"type":"string","text":"文字","required":true},
+    "items[].state": {
+     "type": "string",
+     "enum": ["unregistered","in_progress","returned","specification_changed","awaiting_confirmation","completed"],
+     "text": "`unregistered` `in_progress` `returned` `specification_changed` `awaiting_confirmation` `completed`",
+     "required": true
+    },
+    "items[].tasks[].id": {"type":"string","text":"文字","required":true},
+    "items[].tasks[].isBacklog": {"type":"boolean","text":"真偽","required":true},
+    "items[].tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled","missing"],"text":"`open` `in_progress` `blocked` `done` `cancelled` `missing`","required":true},
+    "items[].tasks[].title": {"type":"string","text":"文字","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この条件の仕様とシナリオはありません。","結び付いたタスクはありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Pf に接続できません。PRAEFORMA_URL と Pf の認証設定を確認してください": "仕様を持つ Pf につながりません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "Pf プロジェクトのチームが一致しません": "この仕様のプロジェクトは、別のチームの物です。",
+    "Pf の現行仕様を取得できません。接続設定を確認してください": "いまの仕様を Pf から読めません。Actio を動かしている人に、つなぐ設定を見てもらってください。"
+   },
+   "parts": ["implementation-list"]
+  },
+  {
+   "op": "team-members.list",
+   "level": "read",
+   "about": "チームのメンバー (人と AI)",
+   "route": "GET /api/teams/:teamId/members",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "members": {"type":"array","text":"並び","required":true},
+    "members[].callName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "members[].kind": {"type":"string","enum":["ai","human"],"text":"`ai` `human`","required":true},
+    "members[].userId": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "人の名前は返らない。",
+   "parts": ["implementation-list"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "tasks": {"type":"array","text":"並び","required":true},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["implementation-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "implementations.confirm",
+   "level": "human",
+   "about": "人が確かめて、できあがりにする",
+   "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+   "input": {
+    "note": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「確かめた中身」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["spec","scenario"],"required":true,"from":["{kind}"]},
+    "id": {"type":"string","required":true,"from":["{id}"]},
+    "fingerprint": {"type":"string","required":true,"from":["{fingerprint}"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "仕様・シナリオが見つかりません": "その仕様かシナリオは見つかりません。",
+    "Pf プロジェクトのチームが一致しません": "この仕様のプロジェクトは、別のチームの物です。",
+    "Pf の現行仕様を取得できません。接続設定を確認してください": "いまの仕様を Pf から読めません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "仕様またはタスクが変更されています。再読み込みしてください": "仕様またはタスクが変わっています。読み直してください。",
+    "確認前の Pf 仕様再取得に失敗しました": "記録の前に仕様を読み直せませんでした。もう一度試してください。",
+    "現行仕様のタスク完了後に人間が確認してください": "いまの仕様のタスクが、まだ終わっていません。",
+    "Actio にログインした人間の確認が必要です": "完了にできるのは、Actio にログインした人だけです。"
+   },
+   "note": "今の口は 1 つで、action に confirm を入れて分ける。画面の口が action を足す。",
+   "parts": ["implementation-list"]
+  },
+  {
+   "op": "implementations.add-work",
+   "level": "write",
+   "about": "足りない作業を、バックログに足す",
+   "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+   "input": {
+    "title": {"type":"string","maxLength":200,"required":true,"from":["入力欄「作業の題名」"]},
+    "assigneeId": {"type":"string","required":true,"from":["入力欄「担当」"]},
+    "deadline": {"type":"string","description":"ISO 8601 の時刻","required":true,"from":["入力欄「締め切り」"]},
+    "estimatedMinutes": {"type":"integer","required":true,"from":["入力欄「見積り (分)」"]},
+    "note": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「作業の中身と、仕様との違い」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["spec","scenario"],"required":true,"from":["{kind}"]},
+    "id": {"type":"string","required":true,"from":["{id}"]},
+    "fingerprint": {"type":"string","required":true,"from":["{fingerprint}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "仕様・シナリオが見つかりません": "その仕様かシナリオは見つかりません。",
+    "Pf プロジェクトのチームが一致しません": "この仕様のプロジェクトは、別のチームの物です。",
+    "Pf の現行仕様を取得できません。接続設定を確認してください": "いまの仕様を Pf から読めません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "仕様またはタスクが変更されています。再読み込みしてください": "仕様またはタスクが変わっています。読み直してください。",
+    "確認前の Pf 仕様再取得に失敗しました": "記録の前に仕様を読み直せませんでした。もう一度試してください。",
+    "チームの担当者を指定してください": "担当は、このチームのメンバーから選んでください。"
+   },
+   "note": "今の口は 1 つで、action に backlog を入れて分ける。画面の口が action を足す。",
+   "parts": ["implementation-list"]
+  },
+  {
+   "op": "implementations.link",
+   "level": "write",
+   "about": "ある仕様に、もうあるタスクを結び付ける",
+   "route": "POST /api/teams/:teamId/planning/praeforma/projects/:pid/implementation/:kind/:id",
+   "input": {
+    "taskId": {"type":"string","required":true,"from":["入力欄「タスク」"]},
+    "note": {"type":"string","maxLength":5000,"required":true,"from":["入力欄「結び付ける訳」"]},
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "project": {"type":"string","required":true,"from":["{$props.project}"]},
+    "kind": {"type":"string","enum":["spec","scenario"],"required":true,"from":["{kind}"]},
+    "id": {"type":"string","required":true,"from":["{id}"]},
+    "fingerprint": {"type":"string","required":true,"from":["{fingerprint}"]}
+   },
+   "confirm": false,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "仕様・シナリオが見つかりません": "その仕様かシナリオは見つかりません。",
+    "Pf プロジェクトのチームが一致しません": "この仕様のプロジェクトは、別のチームの物です。",
+    "Pf の現行仕様を取得できません。接続設定を確認してください": "いまの仕様を Pf から読めません。Actio を動かしている人に、つなぐ設定を見てもらってください。",
+    "仕様またはタスクが変更されています。再読み込みしてください": "仕様またはタスクが変わっています。読み直してください。",
+    "確認前の Pf 仕様再取得に失敗しました": "記録の前に仕様を読み直せませんでした。もう一度試してください。",
+    "同じチームのタスクを指定してください": "同じチームのタスクを選んでください。"
+   },
+   "note": "今の口は 1 つで、action に link を入れて分ける。画面の口が action を足す。",
+   "parts": ["implementation-list"]
+  }
+ ],
+ "links": ["#hub-plan","#implementations","#specs","/tasks/{id}/detail"]
+}

@@ -1,0 +1,50 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "hub-plan",
+ "title": "バックログとスプリント",
+ "about": "チームの仕事を積み、期間に分けて進める画面の入口です。",
+ "address": "#hub-plan",
+ "menu": true,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"先にチームを選んでおくと、どの画面もそのチームで開きます。"}],
+ "parts": ["team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  }
+ ],
+ "acts": [],
+ "links": [
+  "#ai-members",
+  "#backlog",
+  "#backlog-groups",
+  "#backlog-new",
+  "#chat-deliveries",
+  "#chat-logs",
+  "#chat-settings",
+  "#hand-over",
+  "#hub-plan",
+  "#implementations",
+  "#intakes",
+  "#remarks",
+  "#specs",
+  "#sprint-new",
+  "#sprints",
+  "#support-plan",
+  "/tasks"
+ ]
+}

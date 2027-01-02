@@ -1,0 +1,56 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "groups",
+ "title": "グループ",
+ "about": "自分が入っているグループの一覧です。",
+ "address": "#groups",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"group-list-mine","why":"開くグループを選びます。"},{"part":"group-join","why":"教わった ID で、グループに入ります。"}],
+ "parts": ["group-join","group-list-mine","group-new"],
+ "reads": [
+  {
+   "op": "groups.mine",
+   "level": "read",
+   "about": "自分が入っているグループ",
+   "route": "GET /api/groups/my",
+   "input": {},
+   "output": {
+    "groups[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "groups[].id": {"type":"string","text":"文字","required":true},
+    "groups[].memberCount": {"type":"integer","text":"整数","required":true},
+    "groups[].name": {"type":"string","text":"文字","required":true},
+    "groups[].role": {"type":"string","enum":["owner","leader","member"],"text":"`owner` `leader` `member`","required":true}
+   },
+   "empty": ["グループに入っていません。ID で入るか、管理者に作ってもらってください。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-list-mine"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "groups.join",
+   "level": "write",
+   "about": "ID でグループに入る",
+   "route": "POST /api/groups/:id/join",
+   "input": {"id":{"type":"string","required":true,"from":["入力欄「グループの ID」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Group not found":"そのグループは見つかりません。ID を確かめてください。","Already a member":"もうこのグループに入っています。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-join"]
+  },
+  {
+   "op": "groups.create",
+   "level": "write",
+   "about": "グループを作る。作った人がオーナーになる",
+   "route": "POST /api/groups",
+   "input": {"name":{"type":"string","maxLength":200,"required":true,"from":["入力欄「名前」"]},"description":{"type":"string","maxLength":2000,"required":false,"from":["入力欄「説明」"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","name is required":"名前を入れてください。","Invalid JSON body":"送った中身を読めませんでした。もう一度試してください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["group-new"]
+  }
+ ],
+ "links": ["#group"]
+}

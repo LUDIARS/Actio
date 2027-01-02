@@ -1,0 +1,54 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "remark-list",
+  "title": "仕様を直す指摘の一覧",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" } },
+  "emits": { "open": ["remark"] },
+  "reads": { "all": { "op": "remarks.list", "input": { "team": "{$props.team}", "project": "{$props.project}", "status": "{$state.status}" } } },
+  "state": { "status": "open" },
+  "words": {
+    "status": { "open": "まだ", "in_progress": "対応中", "resolved": "対応した", "rejected": "却下" },
+    "statusTone": { "open": "bad", "in_progress": "accent", "resolved": "good", "rejected": "soft" }
+  },
+  "body": [
+    {
+      "type": "filter",
+      "state": "status",
+      "label": "状態",
+      "all": "すべて",
+      "options": [
+        { "value": "open", "label": "まだ" },
+        { "value": "in_progress", "label": "対応中" },
+        { "value": "resolved", "label": "対応した" },
+        { "value": "rejected", "label": "却下" }
+      ]
+    },
+    {
+      "type": "text",
+      "value": "まだ {$reads.all.counts.open} 件、対応中 {$reads.all.counts.in_progress} 件、対応した {$reads.all.counts.resolved} 件、却下 {$reads.all.counts.rejected} 件",
+      "tone": "soft",
+      "when": { "path": "$reads.all", "empty": false }
+    },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "empty": "この状態の指摘はありません。",
+      "title": "{title}",
+      "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }],
+      "lines": ["場面 {sceneName|or:不明}、{app.name} {app.build}", "指摘 {annotationCount} 件、{updatedAt|datetime}"],
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.all.registered",
+          "key": "pfTaskId",
+          "where": { "path": "pfTaskId", "is": "{$up.id}" },
+          "title": "Actio に登録してあります。"
+        },
+        { "type": "link", "label": "中身を見る", "emit": { "event": "open", "with": { "remark": "{id}" } } }
+      ]
+    },
+    { "type": "text", "value": "出るのは、新しい 50 件までです。", "tone": "soft", "when": { "path": "$reads.all.hasMore", "is": true } }
+  ]
+}

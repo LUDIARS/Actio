@@ -1,0 +1,82 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "backlog",
+ "title": "バックログ",
+ "about": "チームのタスクを、スプリントごとと、まだ入れていない物に分けて見ます。",
+ "address": "#backlog",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"backlog-list","why":"何が残っていて、どれがどの期間に入っているかを見ます。"}],
+ "parts": ["backlog-list","backlog-task","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "planning.show",
+   "level": "read",
+   "about": "チームのバックログ、まとまり、まとめる候補、スプリントと見込み",
+   "route": "GET /api/teams/:teamId/planning",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "sprints[].endsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].id": {"type":"string","text":"文字","required":true},
+    "sprints[].name": {"type":"string","text":"文字","required":true},
+    "sprints[].startsOn": {"type":"string","text":"文字","required":true},
+    "sprints[].status": {"type":"string","enum":["planning","active","closed"],"text":"`planning` `active` `closed`","required":true},
+    "tasks": {"type":"array","text":"並び","required":true},
+    "tasks[].aiExecutor": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].assigneeId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].blockedBy": {"type":"array","text":"文字の並び","required":true},
+    "tasks[].category": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].criticalPathError": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].deadline": {"type":["integer","null"],"text":"時刻 (秒) (空あり)","required":false},
+    "tasks[].description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].estimatedMinutes": {"type":["integer","null"],"text":"整数 (空あり)","required":false},
+    "tasks[].executorType": {"type":"string","enum":["human","ai"],"text":"`human` `ai`","required":true},
+    "tasks[].id": {"type":"string","text":"文字","required":true},
+    "tasks[].isCriticalPath": {"type":"boolean","text":"真偽","required":true},
+    "tasks[].projectId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].requirements": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].slackDays": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "tasks[].sprintId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "tasks[].status": {"type":"string","enum":["open","in_progress","blocked","done","cancelled"],"text":"`open` `in_progress` `blocked` `done` `cancelled`","required":true},
+    "tasks[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この条件のスプリントはありません。","入っているタスクはありません。","ありません。タスクを足すか、仕様から登録してください。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "タスクは、まとまり・スプリント・プロジェクトを ID だけで持つ。",
+   "parts": ["backlog-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "backlog.move-up",
+   "level": "write",
+   "about": "バックログのタスクを 1 つ上へ動かす",
+   "route": "PUT /api/teams/:teamId/planning/order",
+   "planned": {"route":"PUT /api/teams/:teamId/planning/order","why":"今の口は、チームの全部のタスクの ID を並べ直した物を 1 度に受ける。画面は並びを作れないので、1 件を動かす操作が要る。"},
+   "input": {"team":{"type":"string","required":true,"from":["{$props.team}"]},"task":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","バックログが変更されています。再読み込みしてください":"バックログが変わっています。読み直してください。"},
+   "note": "画面の口が今の並びを読んで 1 つ入れ替え、今の口へ渡せば足りる。今の画面もそうしている (`cpp/areas/screens/planning.cpp` の moveUp)。",
+   "parts": ["backlog-list"]
+  }
+ ],
+ "links": ["#backlog","#backlog-groups","#backlog-new","#hub-plan","#sprint","#sprints","/tasks/{$props.task.id}/detail"]
+}

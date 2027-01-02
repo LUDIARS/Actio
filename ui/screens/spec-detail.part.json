@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "spec-detail",
+  "title": "仕様 1 つの中身",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" }, "spec": { "type": "text" } },
+  "reads": { "spec": { "op": "specs.show", "input": { "team": "{$props.team}", "project": "{$props.project}", "spec": "{$props.spec}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.spec", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$reads.spec.spec.code} {$reads.spec.spec.title}",
+      "body": [
+        { "type": "text", "value": "{$reads.spec.spec.description}", "when": { "path": "$reads.spec.spec.description", "empty": false } },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "版", "value": "{$reads.spec.spec.version}" },
+            { "label": "状態", "value": "{$reads.spec.spec.status}" },
+            { "label": "優先度", "value": "{$reads.spec.spec.priority}" },
+            {
+              "label": "始める前の条件",
+              "value": "{$reads.spec.spec.preconditions|join}",
+              "when": { "path": "$reads.spec.spec.preconditions", "empty": false }
+            },
+            {
+              "label": "終わった後の条件",
+              "value": "{$reads.spec.spec.postconditions|join}",
+              "when": { "path": "$reads.spec.spec.postconditions", "empty": false }
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "$reads.spec.acceptance",
+          "key": "text",
+          "empty": "受け入れの条件は書いてありません。",
+          "title": "{text}",
+          "badges": [{ "value": "使っていない条件", "tone": "soft", "when": { "path": "enabled", "is": false } }]
+        },
+        {
+          "type": "section",
+          "title": "もう登録してあるタスク",
+          "body": [
+            { "type": "text", "value": "{$reads.spec.existingTask.requirements|or:要件は書いてありません。}" },
+            { "type": "text", "value": "いまの見積り (分): {$reads.spec.existingTask.estimatedMinutes|or:未設定}" },
+            { "type": "link", "label": "タスクを開く", "screen": "/tasks/{$reads.spec.existingTask.id}/detail" }
+          ],
+          "when": { "path": "$reads.spec.existingTask", "empty": false }
+        }
+      ],
+      "when": { "path": "$reads.spec", "empty": false }
+    }
+  ]
+}

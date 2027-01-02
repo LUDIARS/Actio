@@ -1,0 +1,55 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "hand-over",
+  "title": "AI に実装を任せる",
+  "about": "先に、プロジェクトの全部を範囲にした支援計画を保存しておきます。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "project-pick", "why": "任せるプロジェクトを選びます。" },
+    { "part": "hand-over-state", "why": "前に任せた作業が終わったかを、先に見ます。" },
+    { "part": "hand-over-start", "why": "任せるタスクを確かめてから始めます。" }
+  ],
+  "state": { "team": "", "project": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "支援計画", "go": "support-plan", "with": { "team": "{$state.team}", "project": "{$state.project}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "hand-over", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "project-pick",
+      "with": { "team": "{$state.team}", "now": "{$state.project}" },
+      "on": { "pick": { "go": "hand-over", "with": { "team": "{$state.team}", "project": "{$event.id}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "text",
+      "value": "プロジェクトを選ぶと、中身が出ます。",
+      "tone": "soft",
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": true }]
+    },
+    {
+      "type": "part",
+      "part": "hand-over-state",
+      "with": { "team": "{$state.team}", "project": "{$state.project}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "hand-over-start",
+      "with": { "team": "{$state.team}", "project": "{$state.project}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }]
+    }
+  ]
+}

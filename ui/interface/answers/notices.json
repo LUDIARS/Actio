@@ -1,0 +1,160 @@
+{
+  "notices.list": {
+    "level": "read",
+    "about": "自分に届いた通知",
+    "route": "GET /api/m5/notifications/history",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/notifications/history",
+    "output": {
+      "notifications": [{ "id": "text", "userId": "text", "event": "text", "channel": "text", "title": "text", "body": "text", "isRead": "flag", "createdAt": "iso" }]
+    },
+    "errors": ["Authentication required", "Database unavailable"],
+    "note": "件数の上限が無く、古い方から返る。"
+  },
+  "notices.read": {
+    "level": "write",
+    "about": "通知を読んだ事にする",
+    "route": "POST /api/m5/notifications/:id/read",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/notifications/{id}/read",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Notification not found", "Forbidden", "Database unavailable"]
+  },
+  "notices.remove": {
+    "level": "human",
+    "about": "通知を消す",
+    "route": "DELETE /api/m5/notifications/:id",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/notifications/{id}",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Notification not found", "Forbidden", "Database unavailable"]
+  },
+  "webhooks.list": {
+    "level": "read",
+    "about": "通知を送る先",
+    "route": "GET /api/m5/webhooks",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "output": {
+      "webhooks": [
+        {
+          "id": "text",
+          "url": "text",
+          "events": ["text"],
+          "isActive": "flag",
+          "failCount": "integer",
+          "lastDeliveredAt?": "iso?",
+          "createdAt": "iso"
+        }
+      ]
+    },
+    "errors": ["Authentication required", "Database unavailable"]
+  },
+  "webhooks.remove": {
+    "level": "human",
+    "about": "通知を送る先を消す",
+    "route": "DELETE /api/m5/webhooks/:id",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/webhooks/{id}",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Webhook not found", "Forbidden", "Database unavailable"]
+  },
+  "notice-templates.list": {
+    "level": "read",
+    "about": "通知の文のひな型",
+    "route": "GET /api/m5/templates",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "output": {
+      "templates": [
+        {
+          "id": "text",
+          "event": "text",
+          "platform": "=all|generic|slack|discord|line",
+          "title": "text",
+          "body": "text",
+          "useCodeBlock": "flag",
+          "codeBlockLang?": "text?",
+          "isDefault": "flag",
+          "createdBy?": "text?",
+          "createdAt": "iso",
+          "updatedAt": "iso"
+        }
+      ]
+    },
+    "errors": ["Database unavailable"]
+  },
+  "notice-templates.create": {
+    "level": "write",
+    "about": "ひな型を作る",
+    "route": "POST /api/m5/templates",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "input": {
+      "event": "=*|schedule.confirmed|schedule.changed|reservation.created|reservation.updated|reservation.cancelled|reservation.reminder|sync.conflict",
+      "platform": "=all|generic|slack|discord|line",
+      "title": "text:500",
+      "body": "text:5000",
+      "useCodeBlock": "flag",
+      "codeBlockLang?": "text?"
+    },
+    "output": {
+      "template": {
+        "id": "text",
+        "event": "text",
+        "platform": "=all|generic|slack|discord|line",
+        "title": "text",
+        "body": "text",
+        "useCodeBlock": "flag",
+        "codeBlockLang?": "text?",
+        "isDefault": "flag",
+        "createdBy?": "text?",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["Authentication required", "Invalid JSON body", "Database unavailable"]
+  },
+  "notice-templates.update": {
+    "level": "write",
+    "about": "ひな型を書き直す",
+    "route": "PUT /api/m5/templates/:id",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/templates/{id}",
+    "input": {
+      "id": "text",
+      "event": "=*|schedule.confirmed|schedule.changed|reservation.created|reservation.updated|reservation.cancelled|reservation.reminder|sync.conflict",
+      "platform": "=all|generic|slack|discord|line",
+      "title": "text:500",
+      "body": "text:5000",
+      "useCodeBlock": "flag",
+      "codeBlockLang?": "text?"
+    },
+    "output": {
+      "template": {
+        "id": "text",
+        "event": "text",
+        "platform": "=all|generic|slack|discord|line",
+        "title": "text",
+        "body": "text",
+        "useCodeBlock": "flag",
+        "codeBlockLang?": "text?",
+        "isDefault": "flag",
+        "createdBy?": "text?",
+        "createdAt": "iso",
+        "updatedAt": "iso"
+      }
+    },
+    "errors": ["Authentication required", "Template not found", "Invalid JSON body", "Database unavailable"]
+  },
+  "notice-templates.remove": {
+    "level": "human",
+    "about": "ひな型を消す",
+    "route": "DELETE /api/m5/templates/:id",
+    "at": "cpp/areas/collab/notify_routes.cpp",
+    "find": "/templates/{id}",
+    "input": { "id": "text" },
+    "output": { "message": "text" },
+    "errors": ["Authentication required", "Template not found", "Cannot delete default template", "Database unavailable"]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "api-guide",
+  "title": "外のアプリから使える口の説明",
+  "reads": { "guide": { "op": "api-guide.show" } },
+  "body": [
+    { "type": "text", "value": "{$reads.guide.description}", "when": { "path": "$reads.guide", "empty": false } },
+    {
+      "type": "section",
+      "title": "タスク",
+      "body": [
+        { "type": "text", "value": "{$reads.guide.modules.tasks.description}", "when": { "path": "$reads.guide", "empty": false } },
+        { "type": "text", "value": "始まりの道 {$reads.guide.modules.tasks.basePath}", "tone": "soft", "when": { "path": "$reads.guide", "empty": false } },
+        {
+          "type": "table",
+          "from": "$reads.guide.modules.tasks.endpoints",
+          "key": "path",
+          "empty": "口はありません。",
+          "columns": [{ "label": "呼び方", "value": "{method}" }, { "label": "道", "value": "{path}" }, { "label": "する事", "value": "{description}" }]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "カレンダー",
+      "body": [
+        { "type": "text", "value": "{$reads.guide.modules.calendar.description}", "when": { "path": "$reads.guide", "empty": false } },
+        {
+          "type": "text",
+          "value": "始まりの道 {$reads.guide.modules.calendar.basePath}",
+          "tone": "soft",
+          "when": { "path": "$reads.guide", "empty": false }
+        },
+        {
+          "type": "table",
+          "from": "$reads.guide.modules.calendar.endpoints",
+          "key": "path",
+          "empty": "口はありません。",
+          "columns": [{ "label": "呼び方", "value": "{method}" }, { "label": "道", "value": "{path}" }, { "label": "する事", "value": "{description}" }]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "前もっての知らせ",
+      "body": [
+        { "type": "text", "value": "{$reads.guide.modules.reminders.description}", "when": { "path": "$reads.guide", "empty": false } },
+        {
+          "type": "text",
+          "value": "始まりの道 {$reads.guide.modules.reminders.basePath}",
+          "tone": "soft",
+          "when": { "path": "$reads.guide", "empty": false }
+        },
+        {
+          "type": "table",
+          "from": "$reads.guide.modules.reminders.endpoints",
+          "key": "path",
+          "empty": "口はありません。",
+          "columns": [{ "label": "呼び方", "value": "{method}" }, { "label": "道", "value": "{path}" }, { "label": "する事", "value": "{description}" }]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "予定の設定",
+      "body": [
+        { "type": "text", "value": "{$reads.guide.modules.schedules.description}", "when": { "path": "$reads.guide", "empty": false } },
+        {
+          "type": "text",
+          "value": "始まりの道 {$reads.guide.modules.schedules.basePath}",
+          "tone": "soft",
+          "when": { "path": "$reads.guide", "empty": false }
+        },
+        {
+          "type": "table",
+          "from": "$reads.guide.modules.schedules.endpoints",
+          "key": "path",
+          "empty": "口はありません。",
+          "columns": [{ "label": "呼び方", "value": "{method}" }, { "label": "道", "value": "{path}" }, { "label": "する事", "value": "{description}" }]
+        }
+      ]
+    }
+  ]
+}

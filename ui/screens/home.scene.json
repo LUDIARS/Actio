@@ -1,0 +1,35 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "home",
+  "title": "ホーム",
+  "about": "今日の予定と、急ぐ仕事を見る所です。",
+  "needs": [{ "part": "today-schedule", "why": "今日どこにいるかを、先に知ります。" }, { "part": "urgent-tasks", "why": "次に手を付ける仕事を、急ぐ順に見ます。" }],
+  "state": { "month": "" },
+  "body": [
+    {
+      "type": "grid",
+      "columns": 2,
+      "body": [{ "type": "part", "part": "today-schedule", "with": { "month": "{$state.month}" } }, { "type": "part", "part": "urgent-tasks" }]
+    },
+    { "type": "part", "part": "month-schedule", "with": { "month": "{$state.month}" }, "on": { "turn": { "set": { "month": "{$event.month}" } } } },
+    {
+      "type": "section",
+      "title": "ほかの画面",
+      "body": [
+        { "type": "part", "part": "pm-count" },
+        {
+          "type": "row",
+          "body": [
+            { "type": "link", "label": "グループの予定", "go": "groups" },
+            { "type": "link", "label": "タスク (今の画面)", "screen": "/tasks" },
+            { "type": "link", "label": "バックログ", "go": "backlog" },
+            { "type": "link", "label": "プロジェクト管理", "go": "pm-projects" },
+            { "type": "link", "label": "通知", "go": "notices" },
+            { "type": "link", "label": "メニューに出す画面", "go": "modules" }
+          ]
+        }
+      ]
+    }
+  ]
+}

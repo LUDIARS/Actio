@@ -1,0 +1,174 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "implementation-list",
+  "title": "仕様とシナリオの、作る作業と確かめの様子",
+  "props": { "team": { "type": "text" }, "project": { "type": "text" } },
+  "reads": {
+    "all": { "op": "implementations.list", "input": { "team": "{$props.team}", "project": "{$props.project}" } },
+    "members": { "op": "team-members.list", "input": { "team": "{$props.team}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "state": { "state": "", "kind": "", "find": "" },
+  "words": {
+    "kind": { "human": "人", "ai": "AI", "spec": "仕様", "scenario": "シナリオ" },
+    "state": {
+      "unregistered": "タスクが未登録",
+      "in_progress": "作っている途中",
+      "returned": "差し戻し、追加の作業あり",
+      "specification_changed": "仕様が変わった。もう一度確かめる",
+      "awaiting_confirmation": "できあがり。人の確かめを待っている",
+      "completed": "人が確かめて完了"
+    },
+    "stateTone": {
+      "unregistered": "soft",
+      "in_progress": "accent",
+      "returned": "warn",
+      "specification_changed": "warn",
+      "awaiting_confirmation": "bad",
+      "completed": "good"
+    },
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル", "missing": "消されたタスク" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft", "missing": "bad" }
+  },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.members", "empty": true }, { "path": "$reads.plan", "empty": true }] }
+    },
+    {
+      "type": "row",
+      "body": [
+        {
+          "type": "filter",
+          "state": "state",
+          "label": "様子",
+          "as": "select",
+          "all": "すべて",
+          "options": [
+            { "value": "unregistered", "label": "タスクが未登録" },
+            { "value": "in_progress", "label": "作っている途中" },
+            { "value": "returned", "label": "差し戻し、追加の作業あり" },
+            { "value": "specification_changed", "label": "仕様が変わった。もう一度確かめる" },
+            { "value": "awaiting_confirmation", "label": "できあがり。人の確かめを待っている" },
+            { "value": "completed", "label": "人が確かめて完了" }
+          ]
+        },
+        {
+          "type": "filter",
+          "state": "kind",
+          "label": "種類",
+          "all": "すべて",
+          "options": [{ "value": "spec", "label": "仕様" }, { "value": "scenario", "label": "シナリオ" }]
+        },
+        { "type": "filter", "state": "find", "label": "題名で探す", "as": "text" }
+      ]
+    },
+    { "type": "text", "value": "完了にできるのは、ログインしたチームのリーダーです。", "tone": "soft", "when": { "path": "$reads.all.canConfirm", "is": false } },
+    {
+      "type": "list",
+      "from": "$reads.all.items",
+      "key": "id",
+      "where": [{ "path": "state", "is": "{$state.state}" }, { "path": "kind", "is": "{$state.kind}" }, { "path": "title", "has": "{$state.find}" }],
+      "empty": "この条件の仕様とシナリオはありません。",
+      "title": "{title}",
+      "badges": [{ "value": "{kind|words:kind}" }, { "value": "{state|words:state}", "tone": "{state|words:stateTone}" }],
+      "lines": [
+        "仕様の版 {specificationRevision}",
+        {
+          "value": "確かめた人 {confirmation.actorId}、{confirmation.confirmedAt|datetime}: {confirmation.note}",
+          "when": { "path": "confirmation", "empty": false }
+        }
+      ],
+      "body": [
+        {
+          "type": "list",
+          "from": "tasks",
+          "key": "id",
+          "empty": "結び付いたタスクはありません。",
+          "title": "{title}",
+          "badges": [
+            { "value": "{status|words:status}", "tone": "{status|words:statusTone}" },
+            { "value": "バックログ", "tone": "soft", "when": { "path": "isBacklog", "is": true } }
+          ],
+          "body": [{ "type": "link", "label": "タスクを開く", "screen": "/tasks/{id}/detail" }]
+        },
+        {
+          "type": "fold",
+          "title": "確かめて完了にする",
+          "body": [
+            {
+              "type": "form",
+              "fields": [{ "name": "note", "label": "確かめた中身", "input": "textarea", "required": true, "max": 5000 }],
+              "submit": {
+                "label": "人が確かめて完了にする",
+                "op": "implementations.confirm",
+                "input": { "team": "{$props.team}", "project": "{$props.project}", "kind": "{kind}", "id": "{id}", "fingerprint": "{fingerprint}" },
+                "look": "main",
+                "confirm": "「{title}」(仕様の版 {specificationRevision}) を、あなたが確かめた物として完了にします。",
+                "done": "記録しました。",
+                "screen": "/tasks/planning?teamId={$props.team}&pf=1&pfProject={$props.project}"
+              }
+            }
+          ],
+          "when": [{ "path": "state", "is": "awaiting_confirmation" }, { "path": "$reads.all.canConfirm", "is": true }]
+        },
+        {
+          "type": "fold",
+          "title": "足りない作業を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "title", "label": "作業の題名", "input": "text", "required": true, "max": 200 },
+                {
+                  "name": "assigneeId",
+                  "label": "担当",
+                  "input": "select",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.members.members", "value": "{userId}", "label": "{callName??userId} ({kind|words:kind})" }
+                },
+                { "name": "deadline", "label": "締め切り", "input": "datetime", "required": true },
+                { "name": "estimatedMinutes", "label": "見積り (分)", "input": "number", "required": true },
+                { "name": "note", "label": "作業の中身と、仕様との違い", "input": "textarea", "required": true, "max": 5000 }
+              ],
+              "submit": {
+                "label": "バックログに足す",
+                "op": "implementations.add-work",
+                "input": { "team": "{$props.team}", "project": "{$props.project}", "kind": "{kind}", "id": "{id}", "fingerprint": "{fingerprint}" },
+                "done": "足しました。"
+              }
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "もうあるタスクを結び付ける",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "taskId",
+                  "label": "タスク",
+                  "input": "select",
+                  "required": true,
+                  "optionsFrom": { "from": "$reads.plan.tasks", "value": "{id}", "label": "{title} ({status|words:status})" }
+                },
+                { "name": "note", "label": "結び付ける訳", "input": "textarea", "required": true, "max": 5000 }
+              ],
+              "submit": {
+                "label": "結び付ける",
+                "op": "implementations.link",
+                "input": { "team": "{$props.team}", "project": "{$props.project}", "kind": "{kind}", "id": "{id}", "fingerprint": "{fingerprint}" },
+                "done": "結び付けました。できあがったら、人が確かめます。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

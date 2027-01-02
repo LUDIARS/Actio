@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "help-notices",
+  "title": "通知の使い方",
+  "body": [
+    {
+      "type": "section",
+      "title": "通知",
+      "body": [
+        { "type": "text", "value": "1. 「通知」の画面に、届いた通知が並びます。" },
+        { "type": "text", "value": "2. Slack や Discord へも送りたい時は、「通知を送る先」を開き、今の画面で送り先の URL を足します。" },
+        { "type": "text", "value": "3. 送る知らせの種類を選びます。" },
+        { "type": "text", "value": "4. 文を変えたい時は、ひな型を作ります。" }
+      ]
+    }
+  ]
+}

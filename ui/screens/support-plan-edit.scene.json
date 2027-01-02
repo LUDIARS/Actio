@@ -1,0 +1,59 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "support-plan-edit",
+  "title": "支援計画を直す",
+  "about": "1 つずつ直して保存します。直した後の評価は、支援計画の画面に出ます。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "support-goal-edit", "why": "だれに何を届けるかを決めます。" },
+    { "part": "support-checkpoints-edit", "why": "目標までの到達点と、確かめる条件を決めます。" }
+  ],
+  "state": { "team": "", "project": "", "sprint": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        {
+          "type": "link",
+          "label": "支援計画へ戻る",
+          "go": "support-plan",
+          "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" }
+        }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "support-plan-edit", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    {
+      "type": "part",
+      "part": "plan-range-pick",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "on": { "pick": { "go": "support-plan-edit", "with": { "team": "{$state.team}", "project": "{$event.project}", "sprint": "{$event.sprint}" } } },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-goal-edit",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-checkpoints-edit",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "support-definitions-edit",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "sprint": "{$state.sprint}" },
+      "when": { "path": "$state.team", "empty": false }
+    }
+  ]
+}

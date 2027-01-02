@@ -1,0 +1,94 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "sprint-change",
+  "title": "スプリントの日程と目標を変える所",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.plan.sprints",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.sprint}" },
+      "empty": "このチームに、このスプリントは見つかりません。",
+      "title": "{name}",
+      "body": [
+        {
+          "type": "fold",
+          "title": "目標を書き直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "goal", "label": "目標", "input": "textarea", "required": true, "max": 5000, "value": "{goal}" },
+                { "name": "reason", "label": "変える訳", "input": "text", "required": true, "max": 2000 }
+              ],
+              "submit": {
+                "label": "書き直す",
+                "op": "sprints.set-goal",
+                "input": { "team": "{$props.team}", "sprint": "{id}", "revision": "{revision}" },
+                "done": "書き直しました。"
+              }
+            }
+          ],
+          "when": { "path": "status", "not": "closed" }
+        },
+        {
+          "type": "fold",
+          "title": "締め切りを延ばす",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "endsOn",
+                  "label": "新しい締め切り",
+                  "input": "date",
+                  "required": true,
+                  "value": "{endsOn}",
+                  "hint": "バッファの終わりの {bufferEndsOn} まで"
+                },
+                { "name": "reason", "label": "変える訳", "input": "text", "required": true, "max": 2000 }
+              ],
+              "submit": {
+                "label": "延ばす",
+                "op": "sprints.extend",
+                "input": { "team": "{$props.team}", "sprint": "{id}", "revision": "{revision}" },
+                "confirm": "「{name}」の締め切りを {endsOn} から {$input.endsOn} へ延ばします。",
+                "done": "延ばしました。"
+              }
+            }
+          ],
+          "when": { "path": "status", "not": "closed" }
+        },
+        {
+          "type": "fold",
+          "title": "日程を組み直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "startsOn", "label": "始める日", "input": "date", "required": true, "value": "{startsOn}" },
+                { "name": "endsOn", "label": "締め切り", "input": "date", "required": true, "value": "{endsOn}" },
+                { "name": "bufferEndsOn", "label": "バッファの終わり", "input": "date", "required": true, "value": "{bufferEndsOn}" },
+                { "name": "cadenceDays", "label": "1 周の日数", "input": "number", "required": true, "value": "{cadenceDays}" },
+                { "name": "capacityMinutes", "label": "1 周の容量 (分)", "input": "number", "value": "{capacityMinutes}", "blank": null },
+                { "name": "reason", "label": "変える訳", "input": "text", "required": true, "max": 2000 }
+              ],
+              "submit": {
+                "label": "組み直す",
+                "op": "sprints.reschedule",
+                "input": { "team": "{$props.team}", "sprint": "{id}", "revision": "{revision}" },
+                "confirm": "「{name}」を {$input.startsOn} ～ {$input.endsOn}、バッファの終わり {$input.bufferEndsOn} に組み直します。",
+                "done": "組み直しました。"
+              }
+            }
+          ],
+          "when": { "path": "status", "not": "closed" }
+        },
+        { "type": "text", "value": "終わったスプリントは変えられません。", "tone": "soft", "when": { "path": "status", "is": "closed" } }
+      ]
+    }
+  ]
+}

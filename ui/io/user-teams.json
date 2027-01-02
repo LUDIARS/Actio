@@ -1,0 +1,92 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "user-teams",
+ "title": "1 人が入るチーム",
+ "address": "#user-teams",
+ "menu": false,
+ "own": false,
+ "state": {"user":""},
+ "needs": [{"part":"user-teams","why":"チームに入れるか外すかを決めます。"}],
+ "parts": ["user-teams"],
+ "reads": [
+  {
+   "op": "users.list",
+   "level": "read",
+   "about": "登録している人。管理者には全員、ほかの人には同じグループの人",
+   "route": "GET /api/auth/users/list",
+   "input": {},
+   "output": {"users[].email":{"type":"string","text":"文字","required":true},"users[].id":{"type":"string","text":"文字","required":true},"users[].name":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"No token provided":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["user-teams"]
+  },
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {"teams[].id":{"type":"string","text":"文字","required":true},"teams[].name":{"type":["string","null"],"text":"文字 (空あり)","required":false}},
+   "empty": ["登録したチームはありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["user-teams"]
+  },
+  {
+   "op": "users.memberships",
+   "level": "read",
+   "about": "1 人が入っているチームと役割",
+   "route": "GET /api/teams/memberships/:userId",
+   "input": {"user":{"type":"string","required":true,"from":["{$props.user}"]}},
+   "output": {"memberships[].role":{"type":"string","enum":["leader","member"],"text":"`leader` `member`","required":true},"memberships[].teamId":{"type":"string","text":"文字","required":true}},
+   "empty": ["入っていません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。","Invalid userId":"その人の ID が正しくありません。"},
+   "parts": ["user-teams"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "users.remove-from-team",
+   "level": "human",
+   "about": "1 人をチームから外す",
+   "route": "DELETE /api/teams/:teamId/members/:userId",
+   "input": {"team":{"type":"string","required":true,"from":["{teamId}"]},"user":{"type":"string","required":true,"from":["{$props.user}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Team not found": "そのチームは見つかりません。",
+    "Member not found": "その人は、このチームのメンバーではありません。",
+    "Invalid userId": "その人の ID が正しくありません。"
+   },
+   "parts": ["user-teams"]
+  },
+  {
+   "op": "users.set-team-role",
+   "level": "human",
+   "about": "1 人をチームに入れるか、チームでの役割を変える",
+   "route": "PUT /api/teams/:teamId/members/:userId",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{id}"]},
+    "user": {"type":"string","required":true,"from":["{$props.user}"]},
+    "role": {"type":"string","enum":["leader","member"],"required":true,"from":["member","leader"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "role is required": "役割を選んでください。",
+    "role must be one of: leader, member": "役割は、リーダーか一般から選んでください。",
+    "Team not found": "そのチームは見つかりません。",
+    "Member not found": "その人は、このチームのメンバーではありません。",
+    "Invalid userId": "その人の ID が正しくありません。"
+   },
+   "parts": ["user-teams"]
+  }
+ ],
+ "links": ["#users"]
+}

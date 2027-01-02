@@ -1,0 +1,25 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "backlog-new",
+  "title": "バックログに足す",
+  "needs": [{ "part": "team-pick", "why": "どのチームの物かを決めます。" }, { "part": "backlog-add", "why": "担当、締め切り、見積りのそろったタスクだけを積みます。" }],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "バックログ", "go": "backlog", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "backlog-new", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    { "type": "part", "part": "backlog-add", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } }
+  ]
+}

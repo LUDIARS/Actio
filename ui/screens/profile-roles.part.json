@@ -1,0 +1,59 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "profile-roles",
+  "title": "グループごとの自分の役割",
+  "reads": { "me": { "op": "profile.show" }, "groups": { "op": "groups.mine" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.me", "empty": true } },
+    {
+      "type": "section",
+      "title": "グループごとの役割",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.groups.groups",
+          "key": "id",
+          "empty": "グループに入っていません。",
+          "title": "{name}",
+          "body": [
+            {
+              "type": "list",
+              "from": "$reads.me.projectRoles",
+              "key": "id",
+              "where": { "path": "groupId", "is": "{$up.id}" },
+              "empty": "役割はまだ書いていません。",
+              "title": "{roleName}"
+            },
+            {
+              "type": "fold",
+              "title": "書き直す",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "roles",
+                      "label": "役割",
+                      "input": "text",
+                      "max": 1000,
+                      "hint": "コンマで区切り、残す役割も全部書きます。空で保存すると、全部外れます。例: デザイナー, PM",
+                      "blank": ""
+                    }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "profile.save-roles",
+                    "input": { "groupId": "{id}" },
+                    "confirm": "グループ「{name}」での役割を、次に書き直します。\n{$input.roles|or:(役割なし)}",
+                    "done": "保存しました。"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

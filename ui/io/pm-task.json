@@ -1,0 +1,103 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "pm-task",
+ "title": "取り込んだタスク 1 つ",
+ "address": "#pm-task",
+ "menu": false,
+ "own": false,
+ "state": {"project":"","task":""},
+ "needs": [{"part":"pm-task-view","why":"する事と納期を読みます。"},{"part":"pm-task-check","why":"始める前に、書き足りない所を見つけます。"}],
+ "parts": ["pm-task-check","pm-task-evidence","pm-task-view"],
+ "reads": [
+  {
+   "op": "pm-tasks.show",
+   "level": "read",
+   "about": "タスク 1 つ",
+   "route": "GET /api/pm/tasks/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.task}"]}},
+   "output": {
+    "assignees": {"type":"array","text":"文字の並び","required":true},
+    "description": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "dueDate": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "estimatedHours": {"type":["number","null"],"text":"数 (空あり)","required":false},
+    "externalId": {"type":"string","text":"文字","required":true},
+    "externalUrl": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "labels": {"type":"array","text":"文字の並び","required":true},
+    "milestoneName": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "priority": {"type":"string","enum":["low","medium","high","critical"],"text":"`low` `medium` `high` `critical`","required":true},
+    "status": {"type":"string","enum":["open","in_progress","review","closed"],"text":"`open` `in_progress` `review` `closed`","required":true},
+    "title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Task not found":"そのタスクは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-task-view"]
+  },
+  {
+   "op": "pm-tasks.validation",
+   "level": "read",
+   "about": "前に確かめた、タスクの書き方の結果",
+   "route": "GET /api/pm/tasks/:id/validation",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.task}"]}},
+   "output": {
+    "issues[].message": {"type":"string","text":"文字","required":true},
+    "issues[].severity": {"type":"string","enum":["error","warning","info"],"text":"`error` `warning` `info`","required":true},
+    "score": {"type":"integer","text":"整数","required":true},
+    "suggestions": {"type":"array","text":"文字の並び","required":true},
+    "validatedAt": {"type":"string","text":"ISO 8601 の時刻","required":true}
+   },
+   "empty": ["直す所はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","No validation found":"まだ確かめていません。「いま確かめる」を押してください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "まだ確かめていない時は、No validation found で断る。",
+   "parts": ["pm-task-check"]
+  },
+  {
+   "op": "pm-tasks.commits",
+   "level": "read",
+   "about": "タスクに関わる変更の記録",
+   "route": "GET /api/pm/tasks/:id/related-commits",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.task}"]}},
+   "output": {
+    "affectedFiles": {"type":"array","text":"文字の並び","required":true},
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "relatedCommits[].author": {"type":"string","text":"文字","required":true},
+    "relatedCommits[].date": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "relatedCommits[].hash": {"type":"string","text":"文字","required":true},
+    "relatedCommits[].message": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["関わる変更は見つかりません。"],
+   "errors": {"Authentication required":"ログインしてください。","Task not found":"そのタスクは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "GitHub を読むので、時間がかかる。",
+   "parts": ["pm-task-evidence"]
+  },
+  {
+   "op": "pm-tasks.tests",
+   "level": "read",
+   "about": "タスクに当たるテスト",
+   "route": "GET /api/pm/tasks/:id/test-coverage",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.task}"]}},
+   "output": {
+    "error": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "testCoverage": {"type":"string","enum":["found","missing","unknown"],"text":"`found` `missing` `unknown`","required":true},
+    "testFiles": {"type":"array","text":"文字の並び","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Task not found":"そのタスクは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "GitHub を読むので、時間がかかる。",
+   "parts": ["pm-task-evidence"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "pm-tasks.validate",
+   "level": "write",
+   "about": "タスクの書き方を確かめ、結果を残す",
+   "route": "POST /api/pm/tasks/:id/validate",
+   "input": {"id":{"type":"string","required":true,"from":["{$props.task}"]}},
+   "confirm": false,
+   "output": {"score":{"type":"integer","text":"整数","required":true}},
+   "errors": {"Authentication required":"ログインしてください。","Task not found":"そのタスクは見つかりません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["pm-task-check"]
+  }
+ ],
+ "links": ["#pm-project"]
+}

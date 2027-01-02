@@ -1,0 +1,44 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "pm-project",
+  "title": "プロジェクト 1 つ",
+  "needs": [
+    { "part": "pm-sync", "why": "外のタスクと合っているかを見て、合わせます。" },
+    { "part": "pm-conflict-count", "why": "決めないと合わせられない物があるかを知ります。" },
+    { "part": "pm-task-list", "why": "取り込んだタスクを探します。" }
+  ],
+  "state": { "project": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "プロジェクトの一覧へ戻る", "go": "pm-projects" },
+        { "type": "link", "label": "分析", "go": "pm-progress", "with": { "project": "{$state.project}" } }
+      ]
+    },
+    { "type": "text", "value": "一覧から、プロジェクトを 1 つ選んでください。", "when": { "path": "$state.project", "empty": true } },
+    {
+      "type": "part",
+      "part": "pm-sync",
+      "with": { "project": "{$state.project}" },
+      "on": { "removed": { "go": "pm-projects" } },
+      "when": { "path": "$state.project", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "pm-conflict-count",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "pm-conflicts", "with": { "project": "{$state.project}" } } },
+      "when": { "path": "$state.project", "empty": false }
+    },
+    {
+      "type": "part",
+      "part": "pm-task-list",
+      "with": { "project": "{$state.project}" },
+      "on": { "open": { "go": "pm-task", "with": { "project": "{$state.project}", "task": "{$event.task}" } } },
+      "when": { "path": "$state.project", "empty": false }
+    },
+    { "type": "part", "part": "pm-reminders", "with": { "project": "{$state.project}" }, "when": { "path": "$state.project", "empty": false } }
+  ]
+}

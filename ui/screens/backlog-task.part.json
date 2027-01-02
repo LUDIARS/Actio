@@ -1,0 +1,51 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "backlog-task",
+  "title": "バックログのタスク 1 件",
+  "about": "一覧の中に置く。読む物は持たない。",
+  "props": { "task": { "type": "object" } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "進行中", "blocked": "ブロック", "done": "完了", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" },
+    "executor": { "human": "人", "ai": "AI" }
+  },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "text", "value": "{$props.task.status|words:status}", "tone": "{$props.task.status|words:statusTone}" },
+        { "type": "text", "value": "クリティカルパス", "tone": "bad", "when": { "path": "$props.task.isCriticalPath", "is": true } },
+        { "type": "text", "value": "依存が循環しています", "tone": "bad", "when": { "path": "$props.task.criticalPathError", "is": "cycle" } },
+        {
+          "type": "text",
+          "value": "余裕 {$props.task.slackDays} 日",
+          "tone": "soft",
+          "when": [{ "path": "$props.task.slackDays", "empty": false }, { "path": "$props.task.isCriticalPath", "not": "true" }]
+        }
+      ]
+    },
+    {
+      "type": "fold",
+      "title": "内容",
+      "body": [
+        { "type": "text", "value": "{$props.task.description|or:内容は書いてありません。}" },
+        { "type": "text", "value": "確認条件: {$props.task.requirements}", "when": { "path": "$props.task.requirements", "empty": false } },
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "期限", "value": "{$props.task.deadline|seconds|datetime|or:未設定}" },
+            { "label": "担当", "value": "{$props.task.assigneeId|or:未設定}" },
+            { "label": "見積り (分)", "value": "{$props.task.estimatedMinutes|or:未設定}" },
+            { "label": "作業する人", "value": "{$props.task.executorType|words:executor}" },
+            { "label": "作業する AI", "value": "{$props.task.aiExecutor}", "when": { "path": "$props.task.aiExecutor", "empty": false } },
+            { "label": "プロジェクト", "value": "{$props.task.projectId|or:なし}" },
+            { "label": "カテゴリ", "value": "{$props.task.category}", "when": { "path": "$props.task.category", "empty": false } },
+            { "label": "先に要るタスク", "value": "{$props.task.blockedBy|join}", "when": { "path": "$props.task.blockedBy", "empty": false } }
+          ]
+        }
+      ]
+    },
+    { "type": "link", "label": "今の画面で開く", "screen": "/tasks/{$props.task.id}/detail" }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "sprint-phase",
+  "title": "スプリントの進行と承認",
+  "about": "計画、実装、受入確認、振り返り、次の計画の順に、人の判断で進めます。",
+  "needs": [
+    { "part": "phase-state", "why": "いま何を待っているかを知ります。" },
+    { "part": "phase-work", "why": "承認する前に、対象とできあがりの根拠を読みます。" },
+    { "part": "phase-notes", "why": "振り返りを書き、次に始める計画を選びます。" },
+    { "part": "phase-decide", "why": "段を進めるか、戻すかを決めます。" }
+  ],
+  "state": { "team": "", "sprint": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "スプリントの一覧へ戻る", "go": "sprints", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "このスプリントを開く", "go": "sprint", "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" } },
+        { "type": "link", "label": "次の計画を作る", "go": "sprint-new", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    { "type": "text", "value": "一覧から、スプリントを 1 つ選んでください。", "when": { "path": "$state.sprint", "empty": true } },
+    {
+      "type": "part",
+      "part": "phase-state",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "phase-work",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "phase-notes",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "phase-decide",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "phase-history",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "scrum-master",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "autonomous-sprint",
+      "with": { "team": "{$state.team}", "sprint": "{$state.sprint}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.sprint", "empty": false }]
+    }
+  ]
+}

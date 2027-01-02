@@ -1,0 +1,28 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "database",
+ "title": "データベースの表",
+ "address": "#database",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"database-tables","why":"調べる表を選びます。"}],
+ "parts": ["database-tables"],
+ "reads": [
+  {
+   "op": "database.tables",
+   "level": "read",
+   "about": "データベースの表の名前",
+   "route": "GET /api/admin/db/tables",
+   "planned": {"route":"GET /api/admin/db/tables","why":"今の口は、表の名前を文字だけの並びで返す。一覧の要素は、1 件を見分ける欄が要る。"},
+   "input": {},
+   "output": {"tables[].name":{"type":"string","text":"文字","required":true}},
+   "empty": ["表はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","テーブル一覧の取得に失敗しました":"表の一覧を読めませんでした。"},
+   "note": "画面の口が { name } の並びに直して渡せば足りる。",
+   "parts": ["database-tables"]
+  }
+ ],
+ "acts": [],
+ "links": ["#database-table","#hub-admin"]
+}

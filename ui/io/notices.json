@@ -1,0 +1,58 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "notices",
+ "title": "通知",
+ "address": "#notices",
+ "menu": true,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"notice-list","why":"まだ読んでいない知らせを見つけます。"}],
+ "parts": ["notice-list"],
+ "reads": [
+  {
+   "op": "notices.list",
+   "level": "read",
+   "about": "自分に届いた通知",
+   "route": "GET /api/m5/notifications/history",
+   "input": {},
+   "output": {
+    "notifications[].body": {"type":"string","text":"文字","required":true},
+    "notifications[].channel": {"type":"string","text":"文字","required":true},
+    "notifications[].createdAt": {"type":"string","text":"ISO 8601 の時刻","required":true},
+    "notifications[].event": {"type":"string","text":"文字","required":true},
+    "notifications[].id": {"type":"string","text":"文字","required":true},
+    "notifications[].isRead": {"type":"boolean","text":"真偽","required":true},
+    "notifications[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["通知はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "note": "件数の上限が無く、古い方から返る。",
+   "parts": ["notice-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "notices.read",
+   "level": "write",
+   "about": "通知を読んだ事にする",
+   "route": "POST /api/m5/notifications/:id/read",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Notification not found":"その通知は見つかりません。もう消されています。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["notice-list"]
+  },
+  {
+   "op": "notices.remove",
+   "level": "human",
+   "about": "通知を消す",
+   "route": "DELETE /api/m5/notifications/:id",
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]}},
+   "confirm": true,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Notification not found":"その通知は見つかりません。もう消されています。","Forbidden":"この操作をする役割がありません。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["notice-list"]
+  }
+ ],
+ "links": ["#notice-templates","#notices","#webhooks"]
+}

@@ -1,0 +1,8 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "profile",
+  "title": "プロフィール",
+  "needs": [{ "part": "profile-base", "why": "ほかの人に見える名前と紹介を直します。" }, { "part": "profile-roles", "why": "グループごとに、自分が何の係かを伝えます。" }],
+  "body": [{ "type": "part", "part": "profile-base" }, { "type": "part", "part": "profile-roles" }, { "type": "part", "part": "profile-notices" }]
+}

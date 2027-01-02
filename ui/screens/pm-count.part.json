@@ -1,0 +1,16 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "pm-count",
+  "title": "外とつないだプロジェクトの数",
+  "reads": { "projects": { "op": "pm-projects.list" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "path": "$reads.projects", "empty": true }
+    },
+    { "type": "stat", "label": "外とつないだプロジェクト", "value": "{$reads.projects.projects|count}", "when": { "path": "$reads.projects", "empty": false } }
+  ]
+}

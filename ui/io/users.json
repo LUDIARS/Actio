@@ -1,0 +1,44 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "users",
+ "title": "登録している人",
+ "address": "#users",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"user-list","why":"その人の役割と、入っているグループを確かめます。"}],
+ "parts": ["user-list"],
+ "reads": [
+  {
+   "op": "users.list",
+   "level": "read",
+   "about": "登録している人。管理者には全員、ほかの人には同じグループの人",
+   "route": "GET /api/auth/users/list",
+   "input": {},
+   "output": {
+    "users[].email": {"type":"string","text":"文字","required":true},
+    "users[].groups[].id": {"type":"string","text":"文字","required":true},
+    "users[].groups[].name": {"type":"string","text":"文字","required":true},
+    "users[].id": {"type":"string","text":"文字","required":true},
+    "users[].name": {"type":"string","text":"文字","required":true},
+    "users[].role": {"type":"string","enum":["admin","group_leader","general"],"text":"`admin` `group_leader` `general`","required":true}
+   },
+   "empty": ["この条件の人はいません。","グループに入っていません。"],
+   "errors": {"No token provided":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["user-list"]
+  },
+  {
+   "op": "account.me",
+   "level": "read",
+   "about": "ログインしている人",
+   "route": "GET /api/auth/me",
+   "input": {},
+   "output": {"id":{"type":"string","text":"文字","required":true}},
+   "empty": [],
+   "errors": {"No token provided":"ログインしてください。","User not found":"その人は見つかりません。"},
+   "parts": ["user-list"]
+  }
+ ],
+ "acts": [],
+ "links": ["#hub-admin","#user-teams"]
+}

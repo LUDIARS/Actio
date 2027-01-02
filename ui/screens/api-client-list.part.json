@@ -1,0 +1,67 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "api-client-list",
+  "title": "外のアプリに出した鍵",
+  "reads": { "clients": { "op": "api-clients.list" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.clients.clients",
+      "key": "id",
+      "empty": "出した鍵はありません。",
+      "title": "{name}",
+      "badges": [
+        { "value": "使える", "tone": "good", "when": { "path": "isActive", "is": true } },
+        { "value": "止めてある", "tone": "soft", "when": { "path": "isActive", "is": false } }
+      ],
+      "lines": ["ID {clientId}", "使える事: {scopes|join}", "作った日時 {createdAt|datetime}、最後に使った日時 {lastUsedAt|datetime|or:まだ無い}"],
+      "body": [
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "止める",
+              "op": "api-clients.switch",
+              "input": { "id": "{id}", "isActive": false },
+              "confirm": "「{name}」の鍵を止めます。このアプリは、すぐ Actio を使えなくなります。",
+              "done": "止めました。",
+              "screen": "/api-keys",
+              "when": { "path": "isActive", "is": true }
+            },
+            {
+              "type": "action",
+              "label": "使えるようにする",
+              "op": "api-clients.switch",
+              "input": { "id": "{id}", "isActive": true },
+              "confirm": "「{name}」の鍵を、もう一度使えるようにします。",
+              "done": "使えるようにしました。",
+              "screen": "/api-keys",
+              "when": { "path": "isActive", "is": false }
+            },
+            {
+              "type": "action",
+              "label": "消す",
+              "op": "api-clients.remove",
+              "input": { "id": "{id}" },
+              "look": "danger",
+              "confirm": "「{name}」の鍵を消します。戻せません。このアプリは、すぐ Actio を使えなくなります。",
+              "done": "消しました。",
+              "screen": "/api-keys"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "今の画面で鍵を出す", "screen": "/api-keys?new=1" }, { "type": "link", "label": "今の画面で鍵を出し直す", "screen": "/api-keys" }]
+    },
+    {
+      "type": "text",
+      "value": "使える事の語は、calendar がカレンダー、reminders が前もっての知らせ、schedules が予定の設定、tasks がタスク、autonomous-sprint がスプリントを自動で回す事、scrum-master が段の判断です。鍵の値は 1 度しか出ないので、出す所は今の画面に残します。",
+      "tone": "soft"
+    }
+  ]
+}

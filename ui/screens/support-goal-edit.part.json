@@ -1,0 +1,50 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-goal-edit",
+  "title": "目指す事と、残す課題を直す所",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "reads": { "form": { "op": "support-plan.form", "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" } } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.form", "empty": true } },
+    {
+      "type": "section",
+      "title": "目指す事",
+      "body": [
+        {
+          "type": "form",
+          "fields": [
+            { "name": "audience", "label": "だれのためか", "input": "text", "required": true, "max": 2000, "value": "{$reads.form.audience}" },
+            { "name": "outcome", "label": "届ける体験や変化", "input": "textarea", "required": true, "max": 5000, "value": "{$reads.form.outcome}" },
+            {
+              "name": "successSignal",
+              "label": "何を見れば達成か",
+              "input": "textarea",
+              "required": true,
+              "max": 5000,
+              "value": "{$reads.form.successSignal}"
+            },
+            {
+              "name": "deferred",
+              "label": "今回残す課題",
+              "input": "textarea",
+              "max": 10000,
+              "value": "{$reads.form.deferred}",
+              "hint": "1 行に 1 つ書きます。",
+              "blank": ""
+            },
+            { "name": "staleDays", "label": "更新が無い事を知らせる日数", "input": "number", "value": "{$reads.form.staleDays}" }
+          ],
+          "submit": {
+            "label": "保存する",
+            "op": "support-plan.save-goal",
+            "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}", "revision": "{$reads.form.revision}" },
+            "look": "main",
+            "done": "保存しました。"
+          },
+          "when": { "path": "$reads.form", "empty": false }
+        }
+      ]
+    }
+  ]
+}

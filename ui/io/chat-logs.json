@@ -1,0 +1,84 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "chat-logs",
+ "title": "会話を読むチャンネル",
+ "address": "#chat-logs",
+ "menu": false,
+ "own": false,
+ "state": {"team":""},
+ "needs": [{"part":"team-pick","why":"どのチームの物かを決めます。"},{"part":"chat-channel-list","why":"読むチャンネルを選び、AI を議論に加えるかを決めます。"}],
+ "parts": ["chat-channel-list","team-pick"],
+ "reads": [
+  {
+   "op": "teams.list",
+   "level": "read",
+   "about": "自分が入っているチームと、そこでの役割",
+   "route": "GET /api/teams",
+   "input": {},
+   "output": {
+    "teams": {"type":"array","text":"並び","required":true},
+    "teams[].id": {"type":"string","text":"文字","required":true},
+    "teams[].name": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "teams[].role": {"type":"string","text":"文字","required":true}
+   },
+   "empty": [],
+   "errors": {"Authentication required":"ログインしてください。","Database unavailable":"データベースにつながりません。少し待って、もう一度試してください。"},
+   "parts": ["team-pick"]
+  },
+  {
+   "op": "chat.show",
+   "level": "read",
+   "about": "チームのチャットのつなぎ先、受付、送った物の様子",
+   "route": "GET /api/teams/:teamId/chat/state",
+   "input": {"team":{"type":"string","maxLength":200,"required":true,"from":["{$props.team}"]}},
+   "output": {
+    "canManage": {"type":"boolean","text":"真偽","required":true},
+    "channels[].id": {"type":"string","text":"文字","required":true},
+    "channels[].parentId": {"type":["string","null"],"text":"文字 (空あり)","required":false},
+    "discussionSettings[].channelId": {"type":"string","text":"文字","required":true},
+    "discussionSettings[].enabled": {"type":"boolean","text":"真偽","required":true},
+    "discussionSettings[].revision": {"type":"integer","text":"整数","required":true}
+   },
+   "empty": ["つないだチャンネルはありません。"],
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。"
+   },
+   "parts": ["chat-channel-list"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "chat.join-discussion",
+   "level": "human",
+   "about": "チャンネルの議論に AI を加えるか、外す",
+   "route": "PUT /api/teams/:teamId/chat/discussion/:channel",
+   "input": {
+    "team": {"type":"string","required":true,"from":["{$props.team}"]},
+    "channel": {"type":"string","required":true,"from":["{channelId}","{id}"]},
+    "enabled": {"type":"boolean","required":true,"from":["false","true"]},
+    "revision": {"type":"integer","required":true,"from":["{revision}","0"]}
+   },
+   "confirm": true,
+   "output": {},
+   "errors": {
+    "Authentication required": "ログインしてください。",
+    "Forbidden": "この操作をする役割がありません。",
+    "Database unavailable": "データベースにつながりません。少し待って、もう一度試してください。",
+    "人間のログインで操作してください": "ログインした人だけが行えます。",
+    "入力内容を確認してください": "入力内容を確認してください。",
+    "チャット処理を完了できませんでした": "チャットの処理を終えられませんでした。少し待って、もう一度試してください。",
+    "Invalid JSON body": "送った中身を読めませんでした。もう一度試してください。",
+    "内容が更新されています。再読み込みして確認してください": "内容が更新されています。読み直してください。",
+    "管理対象のチャンネルを選択してください": "管理対象のチャンネルを選択してください。",
+    "Diが未設定です。議論参加を有効にできません": "議論を判断する仕組みが設定されていないので、加えられません。"
+   },
+   "parts": ["chat-channel-list"]
+  }
+ ],
+ "links": ["#chat-log","#chat-logs","#hub-plan","#intakes"]
+}

@@ -1,0 +1,98 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "phase-work",
+  "title": "承認の前に確かめる中身",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": { "now": { "op": "phase.show", "input": { "team": "{$props.team}", "sprint": "{$props.sprint}" } } },
+  "words": {
+    "status": { "open": "未着手", "in_progress": "実装中", "blocked": "止まっている", "done": "できあがり", "cancelled": "キャンセル" },
+    "statusTone": { "open": "soft", "in_progress": "accent", "blocked": "bad", "done": "good", "cancelled": "soft" }
+  },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.now", "empty": true } },
+    {
+      "type": "section",
+      "title": "{$reads.now.sprint.name}",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "目標", "value": "{$reads.now.sprint.goal|or:未設定}" },
+            { "label": "期間", "value": "{$reads.now.sprint.startsOn} ～ {$reads.now.sprint.endsOn}" },
+            { "label": "容量 (分)", "value": "{$reads.now.sprint.capacityMinutes|or:未設定}" }
+          ]
+        },
+        {
+          "type": "list",
+          "from": "$reads.now.tasks",
+          "key": "id",
+          "empty": "入っているタスクがありません。スプリントの画面で入れてください。",
+          "title": "{title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }],
+          "lines": ["{projectId|or:プロジェクトなし}、見積り (分) {estimatedMinutes|or:未設定}"],
+          "body": [
+            {
+              "type": "fold",
+              "title": "中身と確かめる事",
+              "body": [
+                { "type": "text", "value": "{description|or:内容は書いてありません。}" },
+                { "type": "text", "value": "確認条件: {requirements|or:未設定}" },
+                { "type": "text", "value": "できあがりの根拠: {completionEvidence}", "when": { "path": "completionEvidence", "empty": false } },
+                {
+                  "type": "text",
+                  "value": "できあがりの根拠は、まだ書いてありません。",
+                  "tone": "warn",
+                  "when": [{ "path": "status", "is": "done" }, { "path": "completionEvidence", "empty": true }]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.now", "empty": false }
+    },
+    {
+      "type": "section",
+      "title": "次に始める計画: {$reads.now.nextPlan.sprint.name}",
+      "body": [
+        {
+          "type": "detail",
+          "rows": [
+            { "label": "目標", "value": "{$reads.now.nextPlan.sprint.goal|or:未設定}" },
+            { "label": "期間", "value": "{$reads.now.nextPlan.sprint.startsOn} ～ {$reads.now.nextPlan.sprint.endsOn}" },
+            { "label": "容量 (分)", "value": "{$reads.now.nextPlan.sprint.capacityMinutes|or:未設定}" }
+          ]
+        },
+        { "type": "text", "value": "次の計画の対象の全部を確かめられていません。", "tone": "bad", "when": { "path": "$reads.now.nextPlan.complete", "is": false } },
+        {
+          "type": "list",
+          "from": "$reads.now.nextPlan.tasks",
+          "key": "id",
+          "empty": "次の計画には、まだタスクが入っていません。",
+          "title": "{title}",
+          "badges": [{ "value": "{status|words:status}", "tone": "{status|words:statusTone}" }],
+          "lines": ["{projectId|or:プロジェクトなし}、見積り (分) {estimatedMinutes|or:未設定}"],
+          "body": [
+            {
+              "type": "fold",
+              "title": "中身と確かめる事",
+              "body": [
+                { "type": "text", "value": "{description|or:内容は書いてありません。}" },
+                { "type": "text", "value": "確認条件: {requirements|or:未設定}" },
+                { "type": "text", "value": "できあがりの根拠: {completionEvidence}", "when": { "path": "completionEvidence", "empty": false } },
+                {
+                  "type": "text",
+                  "value": "できあがりの根拠は、まだ書いてありません。",
+                  "tone": "warn",
+                  "when": [{ "path": "status", "is": "done" }, { "path": "completionEvidence", "empty": true }]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "when": { "path": "$reads.now.nextPlan", "empty": false }
+    }
+  ]
+}

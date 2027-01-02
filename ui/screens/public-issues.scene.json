@@ -1,0 +1,9 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "public-issues",
+  "title": "パブリックイシュー",
+  "about": "ログインしていない人にも見える画面です。",
+  "needs": [{ "part": "public-issue-list", "why": "報告した不具合がどうなったかを、だれでも確かめられます。" }],
+  "body": [{ "type": "part", "part": "public-issue-list" }]
+}

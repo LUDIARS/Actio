@@ -1,0 +1,73 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "user-teams",
+  "title": "1 人が入るチームを決める所",
+  "props": { "user": { "type": "text" } },
+  "reads": { "users": { "op": "users.list" }, "teams": { "op": "teams.list" }, "held": { "op": "users.memberships", "input": { "user": "{$props.user}" } } },
+  "words": { "role": { "leader": "リーダー", "member": "一般", "admin": "管理者" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.held", "empty": true } },
+    {
+      "type": "list",
+      "from": "$reads.users.users",
+      "key": "id",
+      "where": { "path": "id", "is": "{$props.user}" },
+      "title": "{name}",
+      "lines": ["{email}"]
+    },
+    {
+      "type": "list",
+      "from": "$reads.teams.teams",
+      "key": "id",
+      "empty": "登録したチームはありません。",
+      "title": "{name??id}",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.held.memberships",
+          "key": "teamId",
+          "where": { "path": "teamId", "is": "{$up.id}" },
+          "empty": "入っていません。",
+          "title": "{role|words:role} として入っています。",
+          "body": [
+            {
+              "type": "action",
+              "label": "外す",
+              "op": "users.remove-from-team",
+              "input": { "team": "{teamId}", "user": "{$props.user}" },
+              "look": "danger",
+              "confirm": "この人を、チーム「{$up.name??$up.id}」から外します。チームの予定とタスクが見られなくなります。",
+              "done": "外しました。",
+              "screen": "/admin/users"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "body": [
+            {
+              "type": "action",
+              "label": "一般として入れる",
+              "op": "users.set-team-role",
+              "input": { "team": "{id}", "user": "{$props.user}", "role": "member" },
+              "confirm": "この人を、チーム「{name??id}」の一般にします。もう入っている時は、役割が変わります。",
+              "done": "決めました。",
+              "screen": "/admin/users"
+            },
+            {
+              "type": "action",
+              "label": "リーダーとして入れる",
+              "op": "users.set-team-role",
+              "input": { "team": "{id}", "user": "{$props.user}", "role": "leader" },
+              "confirm": "この人を、チーム「{name??id}」のリーダーにします。もう入っている時は、役割が変わります。",
+              "done": "決めました。",
+              "screen": "/admin/users"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "text", "value": "決められるのは、Actio を動かしている PC の持ち主か管理者です。", "tone": "soft" }
+  ]
+}

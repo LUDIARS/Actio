@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "pm-projects",
+  "title": "プロジェクト管理",
+  "about": "GitHub か Notion のタスクを取り込んだプロジェクトです。",
+  "needs": [{ "part": "pm-project-list", "why": "開くプロジェクトを選びます。" }],
+  "body": [
+    {
+      "type": "part",
+      "part": "pm-project-list",
+      "on": {
+        "open": { "go": "pm-project", "with": { "project": "{$event.project}" } },
+        "report": { "go": "pm-progress", "with": { "project": "{$event.project}" } }
+      }
+    }
+  ]
+}

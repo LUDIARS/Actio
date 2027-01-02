@@ -1,0 +1,63 @@
+{
+  "settings.show": {
+    "level": "read",
+    "about": "Actio の全体の設定",
+    "route": "GET /api/settings",
+    "why": "今の口は「app.name」のように点の入った名前で返す。宣言の道は点で奥へ進むので、指せない。",
+    "output": { "appName": "text", "refreshTokenDays": "integer", "accessTokenMinutes": "integer" },
+    "errors": ["Authentication required", "Forbidden", "設定の取得に失敗しました"],
+    "note": "画面の口が、今の口の app.name、session.refreshTokenDays、session.accessTokenMinutes を、点の無い名前に直して渡せば足りる。値の無い時は、今の画面と同じ初めの値を入れる。"
+  },
+  "settings.save": {
+    "level": "human",
+    "about": "Actio の全体の設定を保存する",
+    "route": "PUT /api/settings",
+    "why": "読む方と同じで、今の口は点の入った名前で受ける。",
+    "input": { "appName": "text:200", "refreshTokenDays": "integer", "accessTokenMinutes": "integer" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "設定の保存に失敗しました", "settings オブジェクトが必要です", "Invalid JSON body"],
+    "note": "日は 1 から 365、分は 5 から 1440。全員のログインの長さが変わる。"
+  },
+  "menu.list": {
+    "level": "read",
+    "about": "メニューに出す画面の一覧と、出しているか",
+    "route": "GET /api/menu",
+    "why": "今はブラウザごとの cookie だけで持ち、口が無い (`cpp/areas/screens/menu.cpp`、`admin_modules.cpp`)。",
+    "output": { "canSwitch": "flag", "items": [{ "id": "text", "title": "text", "about": "text", "category": "=schedule|task|other", "shown": "flag" }] },
+    "errors": ["Authentication required", "Forbidden"]
+  },
+  "menu.switch": {
+    "level": "write",
+    "about": "画面をメニューに出すか、隠す",
+    "route": "PUT /api/menu/:id",
+    "why": "今はブラウザごとの cookie だけで持ち、口が無い。",
+    "input": { "id": "text", "shown": "flag" },
+    "output": { "ok": "flag" },
+    "errors": ["Authentication required", "Forbidden", "Invalid JSON body"],
+    "note": "今の画面では、そのブラウザだけが変わる。口を作る時に、全員の物にするか、自分だけの物にするかを決める。"
+  },
+  "database.tables": {
+    "level": "read",
+    "about": "データベースの表の名前",
+    "route": "GET /api/admin/db/tables",
+    "why": "今の口は、表の名前を文字だけの並びで返す。一覧の要素は、1 件を見分ける欄が要る。",
+    "output": { "tables": [{ "name": "text" }] },
+    "errors": ["Authentication required", "Forbidden", "テーブル一覧の取得に失敗しました"],
+    "note": "画面の口が { name } の並びに直して渡せば足りる。"
+  },
+  "database.rows": {
+    "level": "read",
+    "about": "表の中身を 1 ページずつ",
+    "route": "GET /api/admin/db/tables/:table",
+    "why": "今の口は、表ごとに違う名前の欄で返す。欄の名前が決まらないので、画面に並べられない。",
+    "input": { "table": "text", "offset?": "integer" },
+    "output": {
+      "table": "text",
+      "totalRows": "integer",
+      "pages": [{ "value": "text", "label": "text" }],
+      "rows": [{ "n": "integer", "cells": [{ "column": "text", "value?": "text?" }] }]
+    },
+    "errors": ["Authentication required", "Forbidden", "無効なテーブル名です", "テーブルが見つかりません", "テーブルデータの取得に失敗しました"],
+    "note": "画面の口が、1 行を { n, cells } に直して渡せば足りる。1 ページは 50 行。pages は「1 から 50 行」のように選べるページで、value は初めの行の数。"
+  }
+}

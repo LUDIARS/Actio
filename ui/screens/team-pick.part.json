@@ -1,0 +1,29 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "team-pick",
+  "title": "チームを選ぶ所",
+  "props": { "now": { "type": "text", "default": "" } },
+  "emits": { "pick": ["id"] },
+  "reads": { "teams": { "op": "teams.list" } },
+  "state": { "team": "{$props.now}" },
+  "words": { "role": { "leader": "リーダー", "member": "一般", "admin": "管理者" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.teams", "empty": true } },
+    {
+      "type": "filter",
+      "state": "team",
+      "label": "チーム",
+      "as": "select",
+      "all": "選んでください",
+      "optionsFrom": { "from": "$reads.teams.teams", "value": "{id}", "label": "{name??id} ({role|words:role})" },
+      "emit": { "event": "pick", "with": { "id": "{$state.team}" } }
+    },
+    {
+      "type": "text",
+      "value": "入っているチームがありません。チームを管理している人に、メンバーへの追加を頼んでください。",
+      "tone": "warn",
+      "when": [{ "path": "$reads.teams.teams", "empty": true }, { "path": "$reads.teams", "empty": false }]
+    }
+  ]
+}

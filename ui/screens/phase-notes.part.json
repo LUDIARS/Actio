@@ -1,0 +1,69 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "phase-notes",
+  "title": "振り返りと次の計画を書く所",
+  "about": "承認の前に保存する。段は進まない。",
+  "props": { "team": { "type": "text" }, "sprint": { "type": "text" } },
+  "reads": {
+    "now": { "op": "phase.show", "input": { "team": "{$props.team}", "sprint": "{$props.sprint}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "words": { "sprint": { "planning": "計画中", "active": "進行中", "closed": "終了" } },
+  "body": [
+    {
+      "type": "text",
+      "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。",
+      "tone": "soft",
+      "when": { "any": [{ "path": "$reads.now", "empty": true }, { "path": "$reads.plan", "empty": true }] }
+    },
+    {
+      "type": "section",
+      "title": "振り返りと次の計画",
+      "body": [
+        { "type": "text", "value": "{$reads.now.retrospective}", "when": { "path": "$reads.now.retrospective", "empty": false } },
+        {
+          "type": "fold",
+          "title": "書き直す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                {
+                  "name": "retrospective",
+                  "label": "成果、足りなかった事、学び、直す事",
+                  "input": "textarea",
+                  "max": 20000,
+                  "value": "{$reads.now.retrospective}",
+                  "blank": ""
+                },
+                {
+                  "name": "nextSprintId",
+                  "label": "次に始める計画",
+                  "input": "select",
+                  "value": "{$reads.now.nextSprintId}",
+                  "optionsFrom": { "from": "$reads.plan.sprints", "value": "{id}", "label": "{name} ({status|words:sprint}、{startsOn} ～ {endsOn})" },
+                  "hint": "計画中の物だけを選べます。",
+                  "blank": null
+                },
+                { "name": "reason", "label": "書き直す訳", "input": "text", "required": true, "max": 4000 }
+              ],
+              "submit": {
+                "label": "保存する",
+                "op": "phase.save-notes",
+                "input": {
+                  "team": "{$props.team}",
+                  "sprint": "{$props.sprint}",
+                  "expectedRevision": "{$reads.now.state.revision}",
+                  "sourceFingerprint": "{$reads.now.state.sourceFingerprint}"
+                },
+                "done": "保存しました。段を進めるには、別に承認してください。"
+              }
+            }
+          ],
+          "when": [{ "path": "$reads.now.sprint.status", "not": "closed" }, { "path": "$reads.now", "empty": false }]
+        }
+      ]
+    }
+  ]
+}

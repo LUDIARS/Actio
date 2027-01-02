@@ -1,0 +1,11 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "database",
+  "title": "データベースの表",
+  "needs": [{ "part": "database-tables", "why": "調べる表を選びます。" }],
+  "body": [
+    { "type": "row", "body": [{ "type": "link", "label": "管理の入口へ戻る", "go": "hub-admin" }] },
+    { "type": "part", "part": "database-tables", "on": { "open": { "go": "database-table", "with": { "table": "{$event.table}" } } } }
+  ]
+}

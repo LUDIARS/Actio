@@ -1,0 +1,48 @@
+{
+ "format": "actio-ui-io/1",
+ "scene": "modules",
+ "title": "メニューに出す画面",
+ "address": "#modules",
+ "menu": false,
+ "own": false,
+ "state": {},
+ "needs": [{"part":"menu-items","why":"使わない画面を隠して、メニューを短くします。"}],
+ "parts": ["menu-items"],
+ "reads": [
+  {
+   "op": "menu.list",
+   "level": "read",
+   "about": "メニューに出す画面の一覧と、出しているか",
+   "route": "GET /api/menu",
+   "planned": {"route":"GET /api/menu","why":"今はブラウザごとの cookie だけで持ち、口が無い (`cpp/areas/screens/menu.cpp`、`admin_modules.cpp`)。"},
+   "input": {},
+   "output": {
+    "canSwitch": {"type":"boolean","text":"真偽","required":true},
+    "items[].about": {"type":"string","text":"文字","required":true},
+    "items[].category": {"type":"string","enum":["schedule","task","other"],"text":"`schedule` `task` `other`","required":true},
+    "items[].id": {"type":"string","text":"文字","required":true},
+    "items[].shown": {"type":"boolean","text":"真偽","required":true},
+    "items[].title": {"type":"string","text":"文字","required":true}
+   },
+   "empty": ["この分類の画面はありません。"],
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。"},
+   "parts": ["menu-items"]
+  }
+ ],
+ "acts": [
+  {
+   "op": "menu.switch",
+   "level": "write",
+   "about": "画面をメニューに出すか、隠す",
+   "route": "PUT /api/menu/:id",
+   "planned": {"route":"PUT /api/menu/:id","why":"今はブラウザごとの cookie だけで持ち、口が無い。"},
+   "input": {"id":{"type":"string","required":true,"from":["{id}"]},"shown":{"type":"boolean","required":true,"from":["false","true"]}},
+   "confirm": false,
+   "output": {},
+   "errors": {"Authentication required":"ログインしてください。","Forbidden":"この操作をする役割がありません。","Invalid JSON body":"送った中身を読めませんでした。もう一度試してください。"},
+   "note": "今の画面では、そのブラウザだけが変わる。口を作る時に、全員の物にするか、自分だけの物にするかを決める。",
+   "parts": ["menu-items"]
+  }
+ ],
+ "links": ["#hub-admin"]
+}

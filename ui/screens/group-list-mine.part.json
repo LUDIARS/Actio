@@ -1,0 +1,21 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "group-list-mine",
+  "title": "自分のグループ",
+  "emits": { "open": ["id"] },
+  "reads": { "groups": { "op": "groups.mine" } },
+  "words": { "role": { "owner": "オーナー", "leader": "リーダー", "member": "一般" }, "roleTone": { "owner": "accent", "leader": "warn", "member": "plain" } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.groups.groups",
+      "key": "id",
+      "empty": "グループに入っていません。ID で入るか、管理者に作ってもらってください。",
+      "title": "{name}",
+      "badges": [{ "value": "{role|words:role}", "tone": "{role|words:roleTone}" }],
+      "lines": ["{memberCount} 人", { "value": "{description}", "when": { "path": "description", "empty": false } }],
+      "body": [{ "type": "link", "label": "開く", "emit": { "event": "open", "with": { "id": "{id}" } } }]
+    }
+  ]
+}

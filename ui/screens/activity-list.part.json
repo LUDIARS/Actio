@@ -1,0 +1,18 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "activity-list",
+  "title": "操作の記録",
+  "reads": { "activity": { "op": "activity.list", "input": { "limit": 50 } } },
+  "body": [
+    {
+      "type": "list",
+      "from": "$reads.activity.logs",
+      "key": "timestamp",
+      "empty": "記録はまだありません。",
+      "title": "{action}",
+      "lines": ["{detail}", "{timestamp|datetime}、{userName|or:名前が分からない人}"]
+    },
+    { "type": "text", "value": "データを変えた操作の、新しい 50 件です。", "tone": "soft" }
+  ]
+}

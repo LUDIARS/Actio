@@ -1,0 +1,27 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "remark",
+  "title": "指摘 1 件",
+  "needs": [{ "part": "remark-detail", "why": "指摘の文と絵を見て、何を直すかを読み取ります。" }, { "part": "remark-register", "why": "担当と締め切りを決めて、タスクにします。" }],
+  "state": { "team": "", "project": "", "remark": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [{ "type": "link", "label": "指摘の一覧へ戻る", "go": "remarks", "with": { "team": "{$state.team}", "project": "{$state.project}" } }]
+    },
+    { "type": "text", "value": "一覧から、指摘を 1 件選んでください。", "when": { "path": "$state.remark", "empty": true } },
+    {
+      "type": "part",
+      "part": "remark-detail",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "remark": "{$state.remark}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }, { "path": "$state.remark", "empty": false }]
+    },
+    {
+      "type": "part",
+      "part": "remark-register",
+      "with": { "team": "{$state.team}", "project": "{$state.project}", "remark": "{$state.remark}" },
+      "when": [{ "path": "$state.team", "empty": false }, { "path": "$state.project", "empty": false }, { "path": "$state.remark", "empty": false }]
+    }
+  ]
+}

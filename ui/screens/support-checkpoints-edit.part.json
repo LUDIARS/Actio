@@ -1,0 +1,217 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "part",
+  "name": "support-checkpoints-edit",
+  "title": "到達点と、確かめる条件を直す所",
+  "props": { "team": { "type": "text" }, "project": { "type": "text", "default": "" }, "sprint": { "type": "text", "default": "" } },
+  "reads": {
+    "form": { "op": "support-plan.form", "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}" } },
+    "plan": { "op": "planning.show", "input": { "team": "{$props.team}" } }
+  },
+  "words": { "phase": { "provisional": "今回の暫定完成", "ux": "目指す体験" } },
+  "body": [
+    { "type": "text", "value": "まだ読めていない物があります。変わらない時は、見られる役割ではないか、相手が答えていません。", "tone": "soft", "when": { "path": "$reads.plan", "empty": true } },
+    {
+      "type": "section",
+      "title": "道筋",
+      "body": [
+        {
+          "type": "list",
+          "from": "$reads.form.checkpoints",
+          "key": "id",
+          "empty": "到達点はまだありません。",
+          "title": "{title}",
+          "badges": [{ "value": "{phase|words:phase}" }],
+          "body": [
+            {
+              "type": "fold",
+              "title": "名前とタスクを直す",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    { "name": "title", "label": "到達点の名前", "input": "text", "required": true, "max": 200, "value": "{title}" },
+                    {
+                      "name": "phase",
+                      "label": "段",
+                      "input": "select",
+                      "required": true,
+                      "value": "{phase}",
+                      "options": [{ "value": "provisional", "label": "今回の暫定完成" }, { "value": "ux", "label": "目指す体験" }]
+                    },
+                    {
+                      "name": "taskIds",
+                      "label": "結び付けるタスク",
+                      "input": "checks",
+                      "value": "{taskIds}",
+                      "optionsFrom": { "from": "$reads.plan.tasks", "value": "{id}", "label": "{title}" },
+                      "blank": []
+                    },
+                    {
+                      "name": "dependsOn",
+                      "label": "先に達成する到達点",
+                      "input": "checks",
+                      "value": "{dependsOn}",
+                      "optionsFrom": { "from": "$reads.form.checkpoints", "value": "{id}", "label": "{title}" },
+                      "blank": []
+                    }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "support-plan.save-checkpoint",
+                    "input": {
+                      "team": "{$props.team}",
+                      "project": "{$props.project}",
+                      "sprint": "{$props.sprint}",
+                      "revision": "{$reads.form.revision}",
+                      "checkpoint": "{id}"
+                    },
+                    "done": "保存しました。"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "fold",
+              "title": "確かめる条件を書き直す",
+              "body": [
+                {
+                  "type": "form",
+                  "fields": [
+                    {
+                      "name": "criteria",
+                      "label": "確かめる条件",
+                      "input": "textarea",
+                      "required": true,
+                      "max": 10000,
+                      "value": "{criteria}",
+                      "hint": "1 行に 1 つ、する事と、そうなるはずの結果を書きます。"
+                    }
+                  ],
+                  "submit": {
+                    "label": "保存する",
+                    "op": "support-plan.save-criteria",
+                    "input": {
+                      "team": "{$props.team}",
+                      "project": "{$props.project}",
+                      "sprint": "{$props.sprint}",
+                      "revision": "{$reads.form.revision}",
+                      "checkpoint": "{id}"
+                    },
+                    "done": "保存しました。"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "from": "items",
+              "key": "text",
+              "empty": "条件はまだありません。",
+              "title": "{text}",
+              "badges": [
+                { "value": "確かめた", "tone": "good", "when": { "path": "verified", "is": true } },
+                { "value": "まだ", "tone": "soft", "when": { "path": "verified", "is": false } }
+              ],
+              "lines": [{ "value": "証拠: {evidence}", "when": { "path": "evidence", "empty": false } }],
+              "body": [
+                {
+                  "type": "fold",
+                  "title": "確かめた事を書く",
+                  "body": [
+                    {
+                      "type": "form",
+                      "fields": [
+                        {
+                          "name": "evidence",
+                          "label": "証拠",
+                          "input": "textarea",
+                          "required": true,
+                          "max": 5000,
+                          "value": "{evidence}",
+                          "hint": "記録や、できた物への道を書きます。"
+                        },
+                        { "name": "verified", "label": "いまの成果物で確かめた", "input": "checkbox", "value": "{verified}" }
+                      ],
+                      "submit": {
+                        "label": "保存する",
+                        "op": "support-plan.verify-criterion",
+                        "input": {
+                          "team": "{$props.team}",
+                          "project": "{$props.project}",
+                          "sprint": "{$props.sprint}",
+                          "revision": "{$reads.form.revision}",
+                          "checkpoint": "{$up.id}",
+                          "text": "{text}",
+                          "verified": "{$input.verified}"
+                        },
+                        "done": "保存しました。"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "action",
+              "label": "到達点を消す",
+              "op": "support-plan.remove-checkpoint",
+              "input": {
+                "team": "{$props.team}",
+                "project": "{$props.project}",
+                "sprint": "{$props.sprint}",
+                "revision": "{$reads.form.revision}",
+                "checkpoint": "{id}"
+              },
+              "look": "danger",
+              "confirm": "到達点「{title}」と、中の条件と証拠を消します。戻せません。",
+              "done": "消しました。",
+              "screen": "/tasks/planning?teamId={$props.team}"
+            }
+          ]
+        },
+        {
+          "type": "fold",
+          "title": "到達点を足す",
+          "body": [
+            {
+              "type": "form",
+              "fields": [
+                { "name": "title", "label": "到達点の名前", "input": "text", "required": true, "max": 200 },
+                {
+                  "name": "phase",
+                  "label": "段",
+                  "input": "select",
+                  "required": true,
+                  "value": "provisional",
+                  "options": [{ "value": "provisional", "label": "今回の暫定完成" }, { "value": "ux", "label": "目指す体験" }]
+                },
+                {
+                  "name": "taskIds",
+                  "label": "結び付けるタスク",
+                  "input": "checks",
+                  "optionsFrom": { "from": "$reads.plan.tasks", "value": "{id}", "label": "{title}" },
+                  "blank": []
+                },
+                {
+                  "name": "dependsOn",
+                  "label": "先に達成する到達点",
+                  "input": "checks",
+                  "optionsFrom": { "from": "$reads.form.checkpoints", "value": "{id}", "label": "{title}" },
+                  "blank": []
+                }
+              ],
+              "submit": {
+                "label": "足す",
+                "op": "support-plan.save-checkpoint",
+                "input": { "team": "{$props.team}", "project": "{$props.project}", "sprint": "{$props.sprint}", "revision": "{$reads.form.revision}" },
+                "done": "足しました。"
+              },
+              "when": { "path": "$reads.form", "empty": false }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

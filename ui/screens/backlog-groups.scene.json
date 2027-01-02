@@ -1,0 +1,31 @@
+{
+  "format": "ludiars-ui/1",
+  "kind": "scene",
+  "name": "backlog-groups",
+  "title": "同じ系統のタスク",
+  "about": "似たタスクをまとめて、同じ期間に入れやすくします。",
+  "needs": [
+    { "part": "team-pick", "why": "どのチームの物かを決めます。" },
+    { "part": "group-list", "why": "いま何がまとまっているかを見ます。" },
+    { "part": "group-make", "why": "似たタスクを選んで、1 つにまとめます。" }
+  ],
+  "state": { "team": "" },
+  "body": [
+    {
+      "type": "row",
+      "body": [
+        { "type": "link", "label": "計画の入口へ戻る", "go": "hub-plan", "with": { "team": "{$state.team}" } },
+        { "type": "link", "label": "バックログ", "go": "backlog", "with": { "team": "{$state.team}" } }
+      ]
+    },
+    {
+      "type": "part",
+      "part": "team-pick",
+      "with": { "now": "{$state.team}" },
+      "on": { "pick": { "go": "backlog-groups", "with": { "team": "{$event.id}" } } }
+    },
+    { "type": "text", "value": "チームを選ぶと、中身が出ます。", "tone": "soft", "when": { "path": "$state.team", "empty": true } },
+    { "type": "part", "part": "group-list", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } },
+    { "type": "part", "part": "group-make", "with": { "team": "{$state.team}" }, "when": { "path": "$state.team", "empty": false } }
+  ]
+}
